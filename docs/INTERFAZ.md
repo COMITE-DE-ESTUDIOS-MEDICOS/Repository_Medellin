@@ -196,6 +196,20 @@ salida que se acaba de pedir. Comprobado en Chrome con un clic real.
 Para que otro formulario suene al enviarse basta el atributo; para otra pantalla al
 abrirse, lo mismo. No hace falta tocar JavaScript.
 
+## Errores que una pantalla pinta ella misma
+
+`partials/alertas.blade.php` muestra todos los errores de validación en la lista
+«Revisa los siguientes puntos» y en un toast. Si una pantalla tiene su propio aviso
+para un error (por ejemplo, el recuadro de «otra persona cambió la ficha» al corregir
+un Usuario HC), lo declara y el layout no lo repite:
+
+```blade
+@section('errores_propios', 'revision')
+```
+
+Se pueden poner varios campos separados por coma. Si todos los errores son propios,
+no sale ni la lista ni el toast.
+
 ## Cómo medir el desbordamiento sin ojo clínico
 
 Adivinar cuál elemento saca el scroll cuesta más que medirlo. Con Chrome sin interfaz

@@ -32,6 +32,26 @@ function iniciarDocumento(form) {
     aplicar();
 }
 
+// Corregir (UHC-13): la fecha de fallecimiento solo se muestra, y solo viaja, con «Fallecida».
+function iniciarEstadoVital(form) {
+    const estado = form.querySelector('[name="estado_vital"]');
+    const bloque = form.querySelector('[data-fecha-fallecimiento]');
+    const fecha = bloque?.querySelector('input');
+
+    if (!estado || !bloque || !fecha) {
+        return;
+    }
+
+    const aplicar = () => {
+        const fallecida = estado.value === 'fallecida';
+        bloque.classList.toggle('hidden', !fallecida);
+        fecha.disabled = !fallecida;
+    };
+
+    estado.addEventListener('change', aplicar);
+    aplicar();
+}
+
 function iniciarCoincidencias(form) {
     const url = form.dataset.coincidenciasUrl;
     const destino = form.querySelector('[data-coincidencias]');
@@ -160,6 +180,7 @@ function iniciarVisorFoto(form) {
 
 document.querySelectorAll('[data-usuario-hc-form]').forEach((form) => {
     iniciarDocumento(form);
+    iniciarEstadoVital(form);
     iniciarCoincidencias(form);
     iniciarEnvioUnico(form);
     iniciarVisorFoto(form);
