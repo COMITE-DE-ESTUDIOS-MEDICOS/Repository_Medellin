@@ -6,6 +6,7 @@ use App\Enums\AccionAuditoria;
 use App\Models\CambioUsuarioHc;
 use App\Models\IdentidadUsuarioHc;
 use App\Models\UsuarioHc;
+use App\Notifications\FallecidaConEstadiaActiva;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -76,6 +77,12 @@ class FichasUsuariosHc
 
             $this->guardarIdentidades($ficha, $antes);
             $this->historial($ficha, $filas, $motivo);
+
+            // CA-26: no se egresa; se avisa para que lo haga quien corresponde.
+            if ($ficha->wasChanged('estado_vital') && $ficha->estaFallecida()
+                && $estadia = $ficha->estadiaActiva()->first()) {
+                FallecidaConEstadiaActiva::enviar($ficha, $estadia);
+            }
 
             return $this->auditar($ficha, array_column($filas, 'etiqueta'), $motivo);
         });
