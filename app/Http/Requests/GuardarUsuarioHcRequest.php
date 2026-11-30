@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\UsuarioHc;
 use App\Rules\LadoMaximoImagen;
 use App\Services\ContextoDependencia;
+use App\Services\FichasUsuariosHc;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -107,7 +108,7 @@ class GuardarUsuarioHcRequest extends FormRequest
     private function reglasDeCorreccion(?UsuarioHc $ficha): array
     {
         return $ficha === null ? [] : [
-            'motivo' => ['nullable', 'string', 'max:1000'],
+            'motivo' => ['nullable', 'string', 'max:'.FichasUsuariosHc::MOTIVO_MAXIMO],
             'revision' => ['required', 'integer', 'min:0'],
             'quitar_foto' => ['nullable', 'boolean'],
             'estado_vital' => ['required', Rule::in([UsuarioHc::VIVA, UsuarioHc::FALLECIDA])],

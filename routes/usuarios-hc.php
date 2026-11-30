@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\UsuarioHcCaracterizacionController;
 use App\Http\Controllers\UsuarioHcController;
 use App\Http\Controllers\UsuarioHcFotoController;
 use App\Models\UsuarioHc;
@@ -26,5 +27,8 @@ Route::get('{usuarioHc}/editar', [UsuarioHcController::class, 'edit'])->whereNum
 // UHC-09: la foto vigente. Cada apertura queda en la auditoría; ficha de otra dependencia, 404.
 Route::get('{usuarioHc}/foto', [UsuarioHcFotoController::class, 'ver'])->whereNumber('usuarioHc')
     ->middleware('can:view,usuarioHc')->name('foto');
+// UHC-14: la caracterización (sensible: Edición en adelante y el componente que conoce la ficha).
+Route::get('{usuarioHc}/caracterizacion', [UsuarioHcCaracterizacionController::class, 'ver'])->whereNumber('usuarioHc')
+    ->middleware('can:verCaracterizacion,usuarioHc')->name('caracterizacion');
 Route::put('{usuarioHc}', [UsuarioHcController::class, 'update'])->whereNumber('usuarioHc')
     ->middleware('can:update,usuarioHc')->name('update');

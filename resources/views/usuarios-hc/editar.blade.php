@@ -64,7 +64,7 @@
         <fieldset>
             <legend class="mb-2 text-sm font-semibold text-[var(--text)]">Motivo de la corrección</legend>
             <label for="motivo" class="sr-only">Motivo de la corrección</label>
-            <textarea id="motivo" name="motivo" rows="3" maxlength="1000" required aria-describedby="motivo-ayuda @error('motivo') motivo-error @enderror" @error('motivo') aria-invalid="true" @enderror class="{{ $campo }}">{{ old('motivo') }}</textarea>
+            <textarea id="motivo" name="motivo" rows="3" maxlength="{{ \App\Services\FichasUsuariosHc::MOTIVO_MAXIMO }}" required aria-describedby="motivo-ayuda @error('motivo') motivo-error @enderror" @error('motivo') aria-invalid="true" @enderror class="{{ $campo }}">{{ old('motivo') }}</textarea>
             <p id="motivo-ayuda" class="mt-1 text-xs text-[var(--muted)]">Escribe por qué corriges la ficha. Queda en el historial y en la auditoría (sin los valores).</p>
             @error('motivo')<p id="motivo-error" class="{{ $error }}">{{ $message }}</p>@enderror
         </fieldset>

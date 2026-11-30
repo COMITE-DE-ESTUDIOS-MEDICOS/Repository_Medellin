@@ -118,6 +118,14 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
                     ->authorize('view')
                     ->visible(fn () => Route::has('usuarios-hc.show'))
                     ->url(fn (UsuarioHc $record) => route('usuarios-hc.show', $record)),
+                // UHC-14: la caracterización es sensible; solo Edición en adelante la ve (verCaracterizacion).
+                Action::make('caracterizacion')
+                    ->label('Caracterización')
+                    ->icon('heroicon-m-clipboard-document-list')
+                    ->link()
+                    ->authorize('verCaracterizacion')
+                    ->visible(fn () => Route::has('usuarios-hc.caracterizacion'))
+                    ->url(fn (UsuarioHc $record) => route('usuarios-hc.caracterizacion', $record)),
                 Action::make('editar')
                     ->label('Editar')
                     ->icon('heroicon-m-pencil-square')
