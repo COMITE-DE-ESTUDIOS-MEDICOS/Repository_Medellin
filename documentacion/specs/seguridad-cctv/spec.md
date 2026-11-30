@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | Historia | DOC-33 |
-| Tipo | Historia de usuario · módulo nuevo · cambia RN-01, RN-43, RN-48 y RN-49 · propone RN-67 y RN-68 · v1.1 cambia RN-67 |
+| Tipo | Historia de usuario · módulo nuevo · cambia RN-01, RN-43, RN-48 y RN-49 · propone RN-67 y RN-68 · v1.1 cambia RN-67 · v1.2 cambia RN-67 y RN-68 |
 | Estado | **Aprobada** |
-| Versión | 1.1 |
+| Versión | 1.2 |
 | Fuentes | Pedido de Edwar, 2026-11-27, y sus decisiones del mismo día (quién cierra, quién registra, tiempos, evidencias; v1.1: asignación opcional por cédula y nodo del que atiende) |
 | Base | DOC-20 (casos de derivación), DOC-23 (comuna), DOC-24 (soporte opcional), DOC-25 (módulos por componente) |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1) |
+| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1); 2026-11-30 (v1.2) |
 
 ## Problema
 
@@ -47,6 +47,7 @@ con un responsable que cierra los casos.
 | Registrar un caso, corregir sus datos, compartir el enlace | Responsable de Seguridad CCTV, Coordinación y Administración |
 | Atender el caso | Por el enlace (punto 5): la persona asignada; si no hay asignada, cualquier persona de campo del componente en turno |
 | Cerrar el caso | Responsable de Seguridad CCTV, Coordinación y Administración |
+| Cerrar sin enlace un caso Abierto (v1.2) | Responsable de Seguridad CCTV, Coordinación y Administración |
 | Anular el caso (con motivo) | Coordinación y Administración |
 
 Lectura no entra al módulo. Edición sin la casilla solo consulta.
@@ -125,6 +126,25 @@ La persona de campo abre el enlace en el celular y:
 
 - **Cerrar:** solo un caso **Atendido**. Lo cierra el responsable, Coordinación o
   Administración, después de revisar las evidencias. Queda quién y cuándo.
+- **Cerrar sin enlace (v1.2):** un caso **Abierto** lo puede cerrar directamente el
+  responsable, Coordinación o Administración, sin que nadie lo atienda por el enlace (se
+  resolvió desde la central, la persona no pudo enviar el formulario…). En la ficha, botón
+  **«Cerrar sin enlace»**, con:
+
+  | Campo | Obligatorio | Cómo |
+  |---|---|---|
+  | Hora de respuesta | Sí | Fecha y hora; por defecto, ahora. No futura ni antes del requerimiento |
+  | Quién lo atendió | No | Persona de campo activa del componente, **por cédula** (la misma búsqueda del registro); viene puesta la asignada si hay. No tiene que estar en turno. Vacío: «Atendido desde la oficina» |
+  | Motivo | Sí | Por qué se cierra sin el enlace, hasta 1000 caracteres |
+  | Justificación en caso de no cumplir | No | Como en el enlace |
+
+  El caso pasa **directo a Cerrado**: queda la hora de respuesta, el tiempo de respuesta
+  (cuenta en el reporte como los demás), quién lo atendió (si se dio), el nodo (el del caso
+  o, si no tenía, el de quien lo atendió) y quién lo cerró, cuándo y con qué motivo. La ficha
+  lo muestra como **«Cerrado sin enlace»** con el motivo. Las evidencias se completan después
+  desde sus tarjetas en la ficha (DOC-34), por quienes ven las imágenes.
+- **Pasarlo a otra persona:** ya existe: «Corregir» cambia o quita la persona asignada (v1.1).
+  El responsable elige en cada caso: pasarlo o cerrarlo sin enlace.
 - **Corregir:** mientras el caso no esté cerrado ni anulado, quienes registran corrigen los
   datos del registro y la justificación. Cambiar la fecha y hora del requerimiento exige
   **motivo**, no puede quedar futura ni después de la hora de respuesta, y recalcula el tiempo.
@@ -140,7 +160,7 @@ La persona de campo abre el enlace en el celular y:
 
 | Estado | Qué significa | Puede pasar a | Quién lo cambia |
 |---|---|---|---|
-| Abierto | Registrado, espera la atención | Atendido, Anulado | A Atendido: la persona de campo (por el enlace). A Anulado: Coordinación, Administración |
+| Abierto | Registrado, espera la atención | Atendido, Cerrado (v1.2), Anulado | A Atendido: la persona de campo (por el enlace). A Cerrado, sin enlace: responsable, Coordinación, Administración. A Anulado: Coordinación, Administración |
 | Atendido | Se envió la atención; el tiempo quedó fijo | Cerrado, Anulado | A Cerrado: responsable, Coordinación, Administración. A Anulado: Coordinación, Administración |
 | Cerrado | Revisado y terminado | Anulado | Coordinación, Administración |
 | Anulado | Retirado con motivo; no cuenta en reportes | — | — |
@@ -229,6 +249,9 @@ Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian 
 | CA-23 | (v1.1) Sin persona asignada, cualquier persona de campo del componente en turno ve el caso y lo atiende (lo de CA-07 a CA-09 sigue igual) | Por construir (CCTV-13) |
 | CA-24 | (v1.1) Un caso registrado sin nodo, al atenderse, queda con el nodo de la persona que lo atendió; uno registrado con nodo conserva el suyo aunque lo atienda alguien de otro nodo | Por construir (CCTV-13) |
 | CA-25 | (v1.1) «Corregir», mientras el caso no esté cerrado ni anulado, quita la persona asignada (después la atiende cualquiera en turno) o la cambia por otra cédula (después solo la nueva atiende); también quita o cambia el nodo. Cada cambio queda auditado con el antes y el después | Por construir (CCTV-13) |
+| CA-26 | (v1.2) El responsable, Coordinación y Administración cierran sin enlace un caso Abierto con hora de respuesta (no futura ni antes del requerimiento) y motivo; Edición sin la casilla y Lectura no; un caso Atendido, Cerrado o Anulado no se cierra sin enlace | Hecha: `CerrarSinEnlaceTest::test_ca26_…` |
+| CA-27 | (v1.2) Cerrado sin enlace, el caso queda Cerrado con su tiempo de respuesta, quién lo atendió (si se dio, persona de campo activa del componente por cédula, sin exigir turno), el nodo del caso o el de esa persona, y el motivo; la ficha dice «Cerrado sin enlace»; cuenta en los tiempos del reporte; queda en la auditoría | Hecha: `CerrarSinEnlaceTest::test_ca27_…` |
+| CA-28 | (v1.2) Si mientras se cierra sin enlace la persona de campo envía la atención por el enlace, gana el primero: el segundo recibe «Este caso ya fue atendido» (o «ya fue cerrado») y no deja nada guardado | Hecha: `CerrarSinEnlaceTest::test_ca28_…` |
 
 ## Reglas que cambian
 
@@ -255,6 +278,11 @@ Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian 
 - **RN-68 (nueva). Seguridad CCTV: tiempo sin meta.** La fecha y hora del requerimiento la
   escribe quien registra (no futura); la hora de respuesta es la del servidor al enviar la
   atención. El tiempo de respuesta es solo trazabilidad: no hay meta, vencimiento ni avisos.
+  **v1.2 cambia RN-68:** «…la hora de respuesta es la del servidor al enviar la atención por
+  el enlace o, si el caso se cierra sin enlace, la que escribe quien lo cierra (no futura ni
+  antes del requerimiento)».
+- **v1.2 cambia RN-67:** se agrega «Un caso Abierto lo pueden cerrar sin enlace, con motivo,
+  quienes cierran (responsable, Coordinación y Administración)».
 - **Glosario:** «Caso CCTV», «Responsable de Seguridad CCTV» y el tipo de enlace «Seguridad
   CCTV» en «Enlace por cédula».
 - **Estados del dominio:** se agrega la tabla «Caso de Seguridad CCTV» (punto 8).
@@ -292,7 +320,8 @@ CCTV; para derivaciones nada cambia).
 | C-02 | Alertas por tiempo (por ejemplo, un caso abierto más de N horas), si se fija una meta |
 | C-04 | Comentarios en la ficha, como en los casos de derivación (DOC-23) |
 | C-05 | Reabrir un caso cerrado, con motivo |
-| C-06 | Cierre a mano en contingencia por el superadministrador, como en derivaciones |
+| C-06 | ~~Cierre a mano en contingencia por el superadministrador~~ → entra en v1.2 como «Cerrar sin enlace», para responsable, Coordinación y Administración |
+| C-08 | (v1.2) Columna «Cerrado sin enlace» y su motivo en el Excel |
 | C-07 | Gráficas en el reporte (por mes, por entidad) |
 
 ## Historial de cambios
@@ -302,3 +331,4 @@ CCTV; para derivaciones nada cambia).
 | 0.1 | 2026-11-27 | Borrador con el pedido y las decisiones de Edwar |
 | 1.0 | 2026-11-27 | Aprobada por Edwar. PA-04 cambia: el enlace muestra el caso (excepción RN-48, se agregan CA-18 y la propuesta de cambio a RN-48; se retira C-03). PA-09: imágenes solo para responsables, Coordinación y Administración (CA-19). PA-01 y PA-03 confirmadas; las demás PA con su respuesta por defecto |
 | 1.1 | 2026-11-27 | Aprobada por Edwar. Persona asignada y nodo opcionales; asignación por cédula; con asignada solo ella atiende («Este caso está asignado a otra persona»); sin asignada, cualquiera en turno; sin nodo toma el de quien atiende; «Corregir» quita o cambia la asignación. Cambian PA-02, PA-03, PA-05, CA-05 y RN-67; nuevas PA-12 (propuesta, no bloquea) y CA-20 a CA-25. Se construye en CCTV-13 (incluye el manual) |
+| 1.2 | 2026-11-30 | Aprobada por Edwar, con las recomendaciones (Excel en C-08). Pedido de Edwar: el responsable (Freddy) puede pasar un caso abierto a otra persona (ya existe con «Corregir») o cerrarlo él mismo. Nuevo «Cerrar sin enlace» para un caso Abierto: hora de respuesta, quién lo atendió opcional por cédula, motivo obligatorio; pasa directo a Cerrado y las evidencias se completan desde las tarjetas (DOC-34). Cambian RN-67, RN-68 y la tabla de estados; nuevas CA-26 a CA-28; C-06 entra; nuevo C-08 |

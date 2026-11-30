@@ -15,7 +15,7 @@
     <a href="{{ route('admin.turnos.cctv.index') }}" class="hover:text-[var(--text)]">Seguridad CCTV</a>
     <span>/</span>
     <span class="font-medium text-[var(--text)]">{{ $caso->codigo() }}</span>
-    <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1" style="color: {{ $color }}; --tw-ring-color: {{ $color }}">{{ ucfirst($caso->estado) }}</span>
+    <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1" style="color: {{ $color }}; --tw-ring-color: {{ $color }}">{{ $caso->motivo_cierre_sin_enlace ? 'Cerrado sin enlace' : ucfirst($caso->estado) }}</span>
 
     <div class="ml-auto flex flex-wrap gap-2">
         @can('update', $caso)
@@ -48,9 +48,11 @@
         <div class="{{ $fila }}">
             <dt class="{{ $dt }}">Quién lo atendió</dt>
             <dd class="{{ $dd }}">
-                @if($caso->atendido_at)
+                @if($caso->nombre)
                     {{ $caso->nombre }} · CC {{ $caso->cedula }}{{ $caso->cargo ? ' · '.$caso->cargo : '' }}
                     <span class="block text-xs text-[var(--muted)]">{{ $caso->nodo?->nombre }}</span>
+                @elseif($caso->atendido_at)
+                    Atendido desde la oficina
                 @else
                     <span class="text-[var(--muted)]">Todavía nadie: el caso está abierto.</span>
                 @endif
@@ -73,6 +75,9 @@
         @if($caso->cerrado_at)
             <div class="{{ $fila }}"><dt class="{{ $dt }}">Cerrado por</dt><dd class="{{ $dd }}">{{ $caso->cerrador?->name ?? '—' }} · {{ $caso->cerrado_at->fechaHora() }}</dd></div>
         @endif
+        @if($caso->motivo_cierre_sin_enlace)
+            <div class="{{ $fila }}"><dt class="{{ $dt }}">Cerrado sin enlace</dt><dd class="{{ $dd }}">{{ $caso->motivo_cierre_sin_enlace }}</dd></div>
+        @endif
         @if($caso->anulado_at)
             <div class="{{ $fila }}"><dt class="{{ $dt }}">Anulado por</dt><dd class="{{ $dd }}">{{ $caso->anulador?->name ?? '—' }} · {{ $caso->anulado_at->fechaHora() }}<span class="mt-1 block text-xs text-[var(--muted)]">Motivo: {{ $caso->motivo_anulacion }}</span></dd></div>
         @endif
@@ -90,6 +95,49 @@
                         sello="Seguridad CCTV" />
                 @endforeach
             </section>
+        @endcan
+
+        @can('cerrarSinEnlace', $caso)
+            <details class="rounded-lg bg-[var(--card)] ring-1 ring-[var(--border)]" @if($errors->cierreSinEnlace->any()) open @endif>
+                <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-[var(--text)]">Cerrar sin enlace</summary>
+                <form method="POST" action="{{ route('admin.turnos.cctv.cerrar-sin-enlace', $caso) }}" class="space-y-3 border-t border-[var(--border)] p-4"
+                      onsubmit="return confirm('¿Cerrar {{ $caso->codigo() }} sin enlace? Ya no se podrá corregir.')">
+                    @csrf @method('PATCH')
+                    <p class="text-xs text-[var(--muted)]">Para un caso que se resolvió sin que nadie enviara la atención por el enlace. Pasa directo a Cerrado y queda en la auditoría.</p>
+
+                    <div>
+                        <label for="atendido_at" class="block text-sm font-medium text-[var(--text)]">Hora de respuesta *</label>
+                        <input id="atendido_at" name="atendido_at" type="datetime-local" required class="liquid-input w-full text-sm"
+                               max="{{ now()->format('Y-m-d\TH:i') }}" min="{{ $caso->requerido_at->format('Y-m-d\TH:i') }}" value="{{ old('atendido_at', now()->format('Y-m-d\TH:i')) }}">
+                        @error('atendido_at', 'cierreSinEnlace')<p class="text-xs text-[var(--danger)]">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div data-asignado data-consulta="{{ route('admin.turnos.cctv.persona') }}" data-csrf="{{ csrf_token() }}">
+                        <label for="cedula" class="block text-sm font-medium text-[var(--text)]">Cédula de quien lo atendió (opcional)</label>
+                        <input id="cedula" name="cedula" type="text" inputmode="numeric" maxlength="20" autocomplete="off"
+                               value="{{ old('cedula', $caso->asignado?->documento) }}" class="liquid-input w-full text-sm">
+                        <p data-asignado-nombre aria-live="polite" class="mt-1 text-sm font-medium text-[var(--text)]">{{ $caso->asignado?->nombre }}</p>
+                        <p class="text-xs text-[var(--muted)]">Persona de campo activa de este componente; no tiene que estar en turno. Vacía: «Atendido desde la oficina».</p>
+                        @error('cedula', 'cierreSinEnlace')<p class="text-xs text-[var(--danger)]">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="motivo_cierre" class="block text-sm font-medium text-[var(--text)]">Motivo *</label>
+                        <textarea id="motivo_cierre" name="motivo_cierre_sin_enlace" rows="3" required maxlength="1000" class="liquid-input w-full text-sm">{{ old('motivo_cierre_sin_enlace') }}</textarea>
+                        <p class="text-xs text-[var(--muted)]">Por qué se cierra sin el enlace.</p>
+                        @error('motivo_cierre_sin_enlace', 'cierreSinEnlace')<p class="text-xs text-[var(--danger)]">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="justificacion" class="block text-sm font-medium text-[var(--text)]">Justificación en caso de no cumplir (opcional)</label>
+                        <textarea id="justificacion" name="justificacion" rows="2" maxlength="5000" class="liquid-input w-full text-sm">{{ old('justificacion') }}</textarea>
+                        @error('justificacion', 'cierreSinEnlace')<p class="text-xs text-[var(--danger)]">{{ $message }}</p>@enderror
+                    </div>
+
+                    <button class="liquid-button-primary rounded-md px-3 py-1.5 text-sm font-medium">Cerrar sin enlace</button>
+                </form>
+            </details>
+            @include('admin.seguridad-cctv._buscar-persona')
         @endcan
 
         @can('anular', $caso)

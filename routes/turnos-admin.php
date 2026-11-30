@@ -132,6 +132,7 @@ Route::middleware("can:modulo,'seguridad_cctv'")->prefix('cctv')->name('cctv.')-
     Route::get('{caso}/editar', [CasoCctvController::class, 'edit'])->name('edit');
     Route::put('{caso}', [CasoCctvController::class, 'update'])->name('update');
     Route::patch('{caso}/cerrar', [FichaCctvController::class, 'cerrar'])->name('cerrar');
+    Route::patch('{caso}/cerrar-sin-enlace', [FichaCctvController::class, 'cerrarSinEnlace'])->name('cerrar-sin-enlace');
     Route::patch('{caso}/anular', [FichaCctvController::class, 'anular'])->name('anular');
     Route::post('{caso}/evidencias/{n}', [EvidenciaFichaController::class, 'cctv'])
         ->whereIn('n', ['1', '2', '3'])->middleware('throttle:30,1')->name('evidencia');
