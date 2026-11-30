@@ -4,9 +4,14 @@ namespace App\Services;
 
 use App\Enums\AccionAuditoria;
 use App\Models\CambioUsuarioHc;
+use App\Models\CaracterizacionUsuarioHc;
+use App\Models\Cie10;
 use App\Models\FotoUsuarioHc;
 use App\Models\IdentidadUsuarioHc;
+use App\Models\Pais;
+use App\Models\RespuestaUsuarioHc;
 use App\Models\UsuarioHc;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Http\UploadedFile;
@@ -15,6 +20,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -25,6 +31,9 @@ use Throwable;
 class FichasUsuariosHc
 {
     /** Los campos de la identificación que se corrigen, con la etiqueta que va al historial y a la auditoría. */
+    /** Largo máximo del motivo, igual que en los formularios (GuardarUsuarioHcRequest y la caracterización). */
+    public const MOTIVO_MAXIMO = 1000;
+
     public const IDENTIFICACION = [
         'tipo_documento' => 'Tipo de documento',
         'numero_documento' => 'Número de documento',
@@ -36,6 +45,15 @@ class FichasUsuariosHc
         'alias' => 'Alias',
         'estado_vital' => 'Estado vital',
         'fecha_fallecimiento' => 'Fecha de fallecimiento',
+    ];
+
+    /** Las columnas de la caracterización que no son listas (usuario_hc_caracterizaciones), con su etiqueta. */
+    public const COLUMNAS = [
+        'fecha_nacimiento' => 'Fecha de nacimiento',
+        'fecha_ingreso_sistema' => 'Fecha de ingreso al Sistema Habitante de Calle',
+        'calle_anios' => 'Tiempo en calle: años',
+        'calle_meses' => 'Tiempo en calle: meses',
+        'calle_semanas' => 'Tiempo en calle: semanas',
     ];
 
     /** Archivos escritos en el trabajo en curso, para quitarlos si este falla. */
@@ -253,6 +271,394 @@ class FichasUsuariosHc
         });
     }
 
+    /**
+     * Guarda la caracterización (plan D7 y D8): autoriza, comprueba la revisión, valida, compara, pide el
+     * motivo solo si cambia o quita un dato que ya tenía (PA-04), guarda y deja una fila de historial por
+     * campo (por opción que sale o entra en las de varias, PA-28). Devuelve las etiquetas de lo que
+     * cambió; sin cambios no escribe nada y devuelve [].
+     *
+     * $datos trae solo lo que el formulario manda; lo que no llega no se toca. Formato:
+     * - COLUMNAS: 'fecha_nacimiento', 'fecha_ingreso_sistema' ('Y-m-d' o null) y 'calle_anios',
+     *   'calle_meses', 'calle_semanas' (entero >= 0 o null).
+     * - Cada clave de UsuarioHc::CAMPOS: 'una' → código o null; 'varias' y 'varias_con_principal' → lista
+     *   de códigos ([] = vacío).
+     * - 'diagnosticos_medicina_general_principal': el código principal, uno de los elegidos.
+     * Vacío es «no informado» (null o []). Errores: ValidationException con la clave del campo.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return list<string>
+     */
+    public function guardarCaracterizacion(UsuarioHc $ficha, array $datos, int $revision, ?string $motivo): array
+    {
+        Gate::authorize('update', $ficha);
+
+        return DB::transaction(function () use ($ficha, $datos, $revision, $motivo) {
+            $this->exigirRevision($ficha, $revision);
+
+            $actual = $this->respuestasActuales($ficha);
+            $car = $ficha->caracterizacion;
+            $nuevos = $this->validarCaracterizacion($datos, $actual);
+            $filas = $this->compararCaracterizacion($car, $actual, $nuevos);
+            if ($filas === []) {
+                return [];
+            }
+
+            $motivo = collect($filas)->contains('pide_motivo', true)
+                ? $this->exigirMotivo($motivo)
+                : ($this->recortarMotivo($motivo) ?: null);
+
+            // Atómico en cualquier motor (CA-15), como al corregir la identificación.
+            if (UsuarioHc::whereKey($ficha->getKey())->where('revision', $revision)->increment('revision') === 0) {
+                $this->rechazarRevision();
+            }
+
+            $this->escribirCaracterizacion($ficha, $car, $actual, $nuevos, array_column($filas, null, 'campo'));
+            $ficha->forceFill(['revision' => $revision + 1, 'actualizado_por' => auth()->id()])->save();
+            $ficha->unsetRelation('caracterizacion');
+
+            $this->historial($ficha, $filas, $motivo);
+
+            return $this->auditar($ficha, array_values(array_unique(array_column($filas, 'etiqueta'))), $motivo);
+        });
+    }
+
+    /**
+     * Lo que la pantalla necesita para llenar el formulario, sin conocer las tablas (plan D8).
+     * - revision: la que se manda de vuelta al guardar.
+     * - edad: años cumplidos o «Sin información» (CA-12).
+     * - valores: [campo => código|null] (una), [campo => [códigos]] (varias), las columnas de COLUMNAS
+     *   ('Y-m-d' o entero, null si no informado) y 'diagnosticos_medicina_general_principal'.
+     * - textos: [campo => [código => texto guardado]] de lo que la ficha ya tiene (CA-18, CA-33).
+     * - opciones: [campo => [código => texto]]; las listas con « (retirada)» en las que la ficha ya tiene y
+     *   se retiraron. Los campos de catálogo traen solo lo que la ficha ya tiene: lo demás se busca.
+     * - ocultos: campos de catálogo que no se muestran porque el catálogo está vacío (PA-06).
+     *
+     * @return array{revision: int, edad: int|string, valores: array, textos: array, opciones: array, ocultos: list<string>}
+     */
+    public function caracterizacion(UsuarioHc $ficha): array
+    {
+        Gate::authorize('verCaracterizacion', $ficha);
+
+        $car = $ficha->caracterizacion;
+        $actual = $this->respuestasActuales($ficha);
+        $hay = ['cie10' => Cie10::query()->exists(), 'paises' => Pais::query()->exists()];
+        $valores = $textos = $opciones = $ocultos = [];
+
+        foreach (array_keys(self::COLUMNAS) as $columna) {
+            $valor = $car?->{$columna};
+            $valores[$columna] = $valor instanceof CarbonInterface ? $valor->format('Y-m-d') : $valor;
+        }
+
+        foreach (UsuarioHc::CAMPOS as $campo => $def) {
+            $textos[$campo] = array_map(fn (array $r) => $r['texto'], $actual[$campo] ?? []);
+            $codigos = array_map('strval', array_keys($textos[$campo]));
+            $valores[$campo] = $def['tipo'] === 'una' ? ($codigos[0] ?? null) : $codigos;
+            if ($def['tipo'] === 'varias_con_principal') {
+                $valores[$campo.'_principal'] = null;
+                foreach ($actual[$campo] ?? [] as $codigo => $r) {
+                    if ($r['principal']) {
+                        $valores[$campo.'_principal'] = (string) $codigo;
+                    }
+                }
+            }
+
+            if (($catalogo = $this->catalogo($campo)) !== null) {
+                $opciones[$campo] = $textos[$campo];
+                if (! $hay[$catalogo]) {
+                    $ocultos[] = $campo;
+                }
+            } else {
+                $opciones[$campo] = UsuarioHc::opciones($this->lista($campo), $textos[$campo]);
+            }
+        }
+
+        return ['revision' => (int) $ficha->revision, 'edad' => $car?->edad ?? CaracterizacionUsuarioHc::SIN_INFORMACION,
+            'valores' => $valores, 'textos' => $textos, 'opciones' => $opciones, 'ocultos' => $ocultos];
+    }
+
+    /**
+     * La búsqueda de un selector de catálogo ('cie10' o 'paises'): cada palabra en el nombre, o el código
+     * por su comienzo; solo habilitados. Devuelve [código => texto], el mismo texto que se guarda.
+     *
+     * @return array<string, string>
+     */
+    public function buscarCatalogo(string $catalogo, ?string $texto, int $limite = 50): array
+    {
+        $modelo = $this->modeloCatalogo($catalogo);
+        $palabras = array_slice(array_filter(explode(' ', UsuarioHc::normalizarTexto($texto))), 0, UsuarioHc::BUSQUEDA_MAX_PALABRAS);
+        if ($palabras === []) {
+            return [];
+        }
+        $codigo = substr(UsuarioHc::normalizarCodigo($texto), 0, UsuarioHc::BUSQUEDA_MAX_CARACTERES);
+
+        // Las palabras y el código solo traen [a-z0-9] o [A-Z0-9]: no hay % ni _ que escapar.
+        return $modelo::query()->where('habilitado', 1)
+            ->where(fn ($q) => $q->where(function ($q) use ($palabras) {
+                foreach ($palabras as $palabra) {
+                    $q->where('nombre_busqueda', 'like', "%{$palabra}%");
+                }
+            })->orWhere('codigo', 'like', "{$codigo}%"))
+            ->orderBy('codigo')->limit(max(1, min($limite, 100)))->get()
+            ->mapWithKeys(fn ($fila) => [(string) $fila->codigo => $this->etiquetaCatalogo($catalogo, $fila)])->all();
+    }
+
+    /** [campo => [código => ['texto' => ..., 'principal' => bool]]] de lo que la ficha tiene hoy. */
+    private function respuestasActuales(UsuarioHc $ficha): array
+    {
+        $respuestas = [];
+        foreach (RespuestaUsuarioHc::where('usuario_hc_id', $ficha->getKey())->orderBy('id')->get() as $fila) {
+            $respuestas[$fila->campo][$fila->opcion] = ['texto' => $fila->texto, 'principal' => $fila->principal];
+        }
+
+        return $respuestas;
+    }
+
+    /** 'cie10', 'paises' o null si el campo sale de una lista de la configuración. */
+    private function catalogo(string $campo): ?string
+    {
+        $fuente = UsuarioHc::CAMPOS[$campo]['fuente'];
+
+        return str_starts_with($fuente, 'catalogo:') ? substr($fuente, 9) : null;
+    }
+
+    /** El bloque de la configuración de un campo que no es de catálogo (opciones, retiradas, excluyentes). */
+    private function lista(string $campo): array
+    {
+        $fuente = UsuarioHc::CAMPOS[$campo]['fuente'];
+
+        return $fuente === 'comunas'
+            ? ['opciones' => config('repositorio.comunas')]
+            : config('repositorio.usuarios_hc.'.substr($fuente, 7), []);
+    }
+
+    private function modeloCatalogo(string $catalogo): string
+    {
+        return match ($catalogo) {
+            'cie10' => Cie10::class,
+            'paises' => Pais::class,
+            default => throw new InvalidArgumentException("Catálogo desconocido: {$catalogo}"),
+        };
+    }
+
+    /** El texto que se ofrece y se guarda: código y descripción en el CIE-10, el nombre en países. */
+    private function etiquetaCatalogo(string $catalogo, Cie10|Pais $fila): string
+    {
+        return mb_substr($catalogo === 'cie10' ? "{$fila->codigo} - {$fila->nombre}" : $fila->nombre, 0, 255);
+    }
+
+    /** @return array<string, string> [código => texto] de los códigos habilitados que existen. */
+    private function catalogoHabilitado(string $catalogo, array $codigos): array
+    {
+        if ($codigos === []) {
+            return [];
+        }
+
+        return $this->modeloCatalogo($catalogo)::query()->where('habilitado', 1)->whereIn('codigo', $codigos)->get()
+            ->mapWithKeys(fn ($fila) => [(string) $fila->codigo => $this->etiquetaCatalogo($catalogo, $fila)])->all();
+    }
+
+    /**
+     * Revisa lo que llegó (plan D8) y lo deja listo: ['columnas' => [col => valor|null], 'listas' => [campo
+     * => [código => texto a guardar]], 'principales' => [campo => código|null]]. Un código se acepta si
+     * está vigente en la lista (o habilitado en el catálogo) o si la ficha ya lo tiene (CA-18); el texto
+     * de uno que ya tenía es el guardado (CA-33). Junta todos los errores en una sola excepción.
+     */
+    private function validarCaracterizacion(array $datos, array $actual): array
+    {
+        $errores = $columnas = $listas = $principales = [];
+        $hoy = Carbon::today(config('repositorio.horario.zona'))->toDateString();
+
+        foreach (self::COLUMNAS as $columna => $etiqueta) {
+            if (! array_key_exists($columna, $datos)) {
+                continue;
+            }
+            $valor = $datos[$columna];
+            $valor = $valor instanceof CarbonInterface ? $valor->format('Y-m-d') : (is_string($valor) ? trim($valor) : $valor);
+            $columnas[$columna] = null;
+            if ($valor === null || $valor === '') {
+                continue;
+            }
+
+            if (str_starts_with($columna, 'fecha')) {
+                // Piso técnico: un año de cuatro cifras que ningún motor rechace; no es una regla de negocio.
+                $valida = is_string($valor) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $valor, $m)
+                    && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) && (int) $m[1] >= 1900;
+                if (! $valida) {
+                    $errores[$columna] = "Escribe una fecha válida en «{$etiqueta}».";
+                } elseif ($columna === 'fecha_nacimiento' && $valor > $hoy) {
+                    $errores[$columna] = 'La fecha de nacimiento no puede ser futura.';
+                } else {
+                    $columnas[$columna] = $valor;
+                }
+            } else {
+                // Entero desde cero y cabe en la columna (smallint sin signo); nada se convierte ni se rellena (CA-11).
+                $entero = is_int($valor) ? $valor : (is_string($valor) && ctype_digit($valor) && strlen($valor) <= 5 ? (int) $valor : -1);
+                if ($entero < 0 || $entero > 65535) {
+                    $errores[$columna] = "«{$etiqueta}» debe ser un número entero desde 0.";
+                } else {
+                    $columnas[$columna] = $entero;
+                }
+            }
+        }
+
+        foreach (UsuarioHc::CAMPOS as $campo => $def) {
+            if (! array_key_exists($campo, $datos)) {
+                continue;
+            }
+            $etiqueta = $def['etiqueta'];
+            $crudo = is_array($datos[$campo]) ? $datos[$campo] : [$datos[$campo]];
+            $codigos = array_values(array_unique(array_filter(
+                array_map(fn ($c) => is_scalar($c) ? trim((string) $c) : '', $crudo), fn (string $c) => $c !== '')));
+
+            if ($def['tipo'] === 'una' && count($codigos) > 1) {
+                $errores[$campo] = "En «{$etiqueta}» elige una sola opción.";
+
+                continue;
+            }
+
+            $guardadas = array_map(fn (array $r) => $r['texto'], $actual[$campo] ?? []);
+            $catalogo = $this->catalogo($campo);
+            $lista = $catalogo === null ? $this->lista($campo) : [];
+            $ofrecidas = $catalogo === null ? UsuarioHc::opciones($lista, $guardadas) : [];
+            $deCatalogo = $catalogo === null ? [] : $this->catalogoHabilitado($catalogo, array_filter($codigos, fn (string $c) => ! array_key_exists($c, $guardadas)));
+
+            $textos = [];
+            foreach ($codigos as $codigo) {
+                $texto = match (true) {
+                    array_key_exists($codigo, $guardadas) => $guardadas[$codigo],
+                    $catalogo !== null => $deCatalogo[$codigo] ?? null,
+                    default => isset($ofrecidas[$codigo]) ? ($lista['opciones'][$codigo] ?? null) : null,
+                };
+                if ($texto === null) {
+                    $errores[$campo] = "Elige una opción de la lista en «{$etiqueta}».";
+
+                    continue 2;
+                }
+                $textos[$codigo] = $texto;
+            }
+
+            if ($catalogo === null && UsuarioHc::chocanExcluyentes($lista, $codigos)) {
+                $excluyente = array_values(array_intersect($codigos, array_map('strval', $lista['excluyentes'])))[0];
+                $errores[$campo] = "En «{$etiqueta}», «{$textos[$excluyente]}» no se puede elegir junto con otras opciones.";
+
+                continue;
+            }
+
+            if ($def['tipo'] === 'varias_con_principal') {
+                $principal = $datos[$campo.'_principal'] ?? null;
+                $principal = is_scalar($principal) ? trim((string) $principal) : '';
+                if ($codigos !== [] && ! in_array($principal, $codigos, true)) {
+                    $errores[$campo.'_principal'] = 'Marca cuál de los diagnósticos es el principal.';
+
+                    continue;
+                }
+                $principales[$campo] = $codigos === [] ? null : $principal;
+            }
+
+            $listas[$campo] = $textos;
+        }
+
+        if ($errores !== []) {
+            throw ValidationException::withMessages($errores);
+        }
+
+        return ['columnas' => $columnas, 'listas' => $listas, 'principales' => $principales];
+    }
+
+    /**
+     * Las filas del historial de lo que de verdad cambia. 'pide_motivo' (PA-04): el campo ya tenía valor
+     * (en las de varias, ya tenía alguna opción); llenar uno vacío no lo pide, pero queda igual.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function compararCaracterizacion(?CaracterizacionUsuarioHc $car, array $actual, array $nuevos): array
+    {
+        $filas = [];
+        $fila = fn (string $etiqueta, string $campo, ?string $codigoAntes, ?string $codigoDespues, ?string $antes, ?string $despues, bool $pide) => [
+            'seccion' => 'caracterizacion', 'etiqueta' => $etiqueta, 'campo' => $campo, 'codigo_antes' => $codigoAntes,
+            'codigo_despues' => $codigoDespues, 'antes' => $antes, 'despues' => $despues, 'pide_motivo' => $pide,
+        ];
+
+        foreach ($nuevos['columnas'] as $columna => $despues) {
+            $antes = $car?->{$columna};
+            $antes = $antes instanceof CarbonInterface ? $antes->format('Y-m-d') : ($antes === null ? null : (string) $antes);
+            $despues = $despues === null ? null : (string) $despues;
+            if ($antes !== $despues) {
+                $filas[] = $fila(self::COLUMNAS[$columna], $columna, null, null, $antes, $despues, $antes !== null);
+            }
+        }
+
+        foreach ($nuevos['listas'] as $campo => $textos) {
+            $def = UsuarioHc::CAMPOS[$campo];
+            $antes = array_map(fn (array $r) => $r['texto'], $actual[$campo] ?? []);
+            $sale = array_diff_key($antes, $textos);
+            $entra = array_diff_key($textos, $antes);
+            $tenia = $antes !== [];
+
+            if ($def['tipo'] === 'una') {
+                if ($sale !== [] || $entra !== []) {
+                    $filas[] = $fila($def['etiqueta'], $campo, ($c = array_key_first($antes)) === null ? null : (string) $c,
+                        ($d = array_key_first($textos)) === null ? null : (string) $d, $antes ? reset($antes) : null, $textos ? reset($textos) : null, $tenia);
+                }
+
+                continue;
+            }
+
+            foreach ($sale as $codigo => $texto) {
+                $filas[] = $fila($def['etiqueta'], $campo, (string) $codigo, null, $texto, null, $tenia);
+            }
+            foreach ($entra as $codigo => $texto) {
+                $filas[] = $fila($def['etiqueta'], $campo, null, (string) $codigo, null, $texto, $tenia);
+            }
+
+            if ($def['tipo'] === 'varias_con_principal') {
+                $antesPrincipal = null;
+                foreach ($actual[$campo] ?? [] as $codigo => $r) {
+                    $antesPrincipal = $r['principal'] ? (string) $codigo : $antesPrincipal;
+                }
+                $despuesPrincipal = $nuevos['principales'][$campo];
+                if ($antesPrincipal !== $despuesPrincipal) {
+                    $filas[] = $fila($def['etiqueta'].' (principal)', $campo.'_principal', $antesPrincipal, $despuesPrincipal,
+                        $antesPrincipal === null ? null : $antes[$antesPrincipal], $despuesPrincipal === null ? null : $textos[$despuesPrincipal],
+                        $antesPrincipal !== null);
+                }
+            }
+        }
+
+        return $filas;
+    }
+
+    /** Escribe las columnas y las respuestas que cambian; las demás filas no se tocan (conservan su texto). */
+    private function escribirCaracterizacion(UsuarioHc $ficha, ?CaracterizacionUsuarioHc $car, array $actual, array $nuevos, array $cambiados): void
+    {
+        $columnas = array_intersect_key($nuevos['columnas'], $cambiados);
+        if ($columnas !== []) {
+            ($car ?? new CaracterizacionUsuarioHc(['usuario_hc_id' => $ficha->getKey()]))->forceFill($columnas)->save();
+        }
+
+        foreach ($nuevos['listas'] as $campo => $textos) {
+            if (! isset($cambiados[$campo]) && ! isset($cambiados[$campo.'_principal'])) {
+                continue;
+            }
+            $propias = RespuestaUsuarioHc::where('usuario_hc_id', $ficha->getKey())->where('campo', $campo);
+
+            if (($sale = array_keys(array_diff_key($actual[$campo] ?? [], $textos))) !== []) {
+                (clone $propias)->whereIn('opcion', array_map('strval', $sale))->delete();
+            }
+            foreach (array_diff_key($textos, $actual[$campo] ?? []) as $codigo => $texto) {
+                RespuestaUsuarioHc::create(['usuario_hc_id' => $ficha->getKey(), 'campo' => $campo,
+                    'fuente' => Str::after(UsuarioHc::CAMPOS[$campo]['fuente'], ':'), 'opcion' => (string) $codigo,
+                    'texto' => $texto, 'principal' => false]);
+            }
+            if (UsuarioHc::CAMPOS[$campo]['tipo'] === 'varias_con_principal') {
+                (clone $propias)->update(['principal' => false]);
+                if (($principal = $nuevos['principales'][$campo]) !== null) {
+                    (clone $propias)->where('opcion', $principal)->update(['principal' => true]);
+                }
+            }
+        }
+    }
+
     /** Aviso claro si la ficha cambió desde que se abrió el formulario (CA-15). */
     private function exigirRevision(UsuarioHc $ficha, int $revision): void
     {
@@ -264,9 +670,23 @@ class FichasUsuariosHc
     /** La identificación siempre pide motivo (PA-04, CA-37). También el espacio duro cuenta como vacío. */
     private function exigirMotivo(?string $motivo): string
     {
-        $motivo = preg_replace('/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', (string) $motivo) ?? '';
+        $motivo = $this->recortarMotivo($motivo);
         if ($motivo === '') {
             throw ValidationException::withMessages(['motivo' => 'Escribe el motivo de la corrección.']);
+        }
+
+        return $motivo;
+    }
+
+    /**
+     * Quita los espacios de los extremos y aplica el tope de largo. El tope va aquí, y no solo en los
+     * formularios, porque la caracterización (Livewire) y DOC-27 llaman al servicio sin un FormRequest.
+     */
+    private function recortarMotivo(?string $motivo): string
+    {
+        $motivo = preg_replace('/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', (string) $motivo) ?? '';
+        if (mb_strlen($motivo) > self::MOTIVO_MAXIMO) {
+            throw ValidationException::withMessages(['motivo' => 'El motivo puede tener hasta '.self::MOTIVO_MAXIMO.' caracteres.']);
         }
 
         return $motivo;
@@ -353,7 +773,7 @@ class FichasUsuariosHc
      * El historial, igual para cualquier guardado: una fila por campo, con el mismo autor, motivo y
      * hora. Sección «identificacion» (o «foto») y el componente del contexto (para el líder, donde está parado).
      */
-    private function historial(UsuarioHc $ficha, array $filas, string $motivo): void
+    private function historial(UsuarioHc $ficha, array $filas, ?string $motivo): void
     {
         foreach ($filas as $fila) {
             CambioUsuarioHc::create([
@@ -378,11 +798,11 @@ class FichasUsuariosHc
      * @param  list<string>  $etiquetas
      * @return list<string>
      */
-    private function auditar(UsuarioHc $ficha, array $etiquetas, string $motivo): array
+    private function auditar(UsuarioHc $ficha, array $etiquetas, ?string $motivo): array
     {
         $this->auditor->registrar(AccionAuditoria::UsuarioHcActualizado, $ficha,
             // Sin el nombre: si lo corregido es el nombre, la descripción diría el valor nuevo (CA-30).
-            "Corrigió la ficha n.º {$ficha->getKey()}", ['cambios' => $etiquetas, 'motivo' => $motivo]);
+            "Corrigió la ficha n.º {$ficha->getKey()}", ['cambios' => $etiquetas] + ($motivo !== null ? ['motivo' => $motivo] : []));
 
         return $etiquetas;
     }
