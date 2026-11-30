@@ -126,8 +126,41 @@ function iniciarEnvioUnico(form) {
     });
 }
 
+/**
+ * Visor de la foto (UHC-09): la miniatura y «Ver en grande» abren la foto en un modal.
+ *    La imagen grande se pide solo al abrir la primera vez (cada vista queda en la auditoría).
+ *    Se cierra con la ✕, con Esc o con un clic en el fondo oscuro.
+ */
+function iniciarVisorFoto(form) {
+    const visor = form.querySelector('[data-foto-visor]');
+    const grande = visor?.querySelector('[data-foto-grande]');
+
+    if (!visor || !grande || typeof visor.showModal !== 'function') {
+        return;
+    }
+
+    form.querySelectorAll('[data-foto-abrir]').forEach((boton) => {
+        boton.addEventListener('click', () => {
+            if (!grande.getAttribute('src')) {
+                grande.src = grande.dataset.src;
+            }
+            visor.showModal();
+        });
+    });
+
+    visor.querySelector('[data-foto-cerrar]')?.addEventListener('click', () => visor.close());
+
+    // El clic en el fondo llega al propio <dialog>; un clic sobre la foto llega a sus hijos.
+    visor.addEventListener('click', (evento) => {
+        if (evento.target === visor) {
+            visor.close();
+        }
+    });
+}
+
 document.querySelectorAll('[data-usuario-hc-form]').forEach((form) => {
     iniciarDocumento(form);
     iniciarCoincidencias(form);
     iniciarEnvioUnico(form);
+    iniciarVisorFoto(form);
 });
