@@ -1,19 +1,22 @@
-{{-- DOC-26 (UHC-07): formulario mínimo para probar el servidor. UHC-08 lo completa (aviso de coincidencias, número que se oculta con «Sin documento», foto, estilos). --}}
+{{-- DOC-26 (UHC-08): crear una ficha. Sin foto todavía (UHC-09). El aviso de coincidencias lo pone resources/js/usuario-hc.js. --}}
 @extends('layouts.app')
 @section('titulo', 'Nueva ficha')
 
 @section('contenido')
 <div class="mx-auto max-w-2xl">
-    <h1 class="mb-4 text-lg font-semibold text-[var(--text)]">Nueva ficha de Usuario HC</h1>
+    <h1 class="text-lg font-semibold text-[var(--text)]">Nueva ficha de Usuario HC</h1>
+    <p class="mb-4 text-sm text-[var(--muted)]">Registra a la persona una sola vez. Mientras escribes, te avisamos si ya hay una ficha parecida.</p>
 
-    <form method="POST" action="{{ route('usuarios-hc.store') }}" class="space-y-4 rounded-xl bg-[var(--card)] p-5 ring-1 ring-[var(--border)]">
+    <form method="POST" action="{{ route('usuarios-hc.store') }}" data-usuario-hc-form data-coincidencias-url="{{ route('usuarios-hc.coincidencias') }}" class="space-y-5 rounded-xl bg-[var(--card)] p-4 ring-1 ring-[var(--border)] sm:p-5">
         @csrf
 
         @include('usuarios-hc._identificacion')
 
-        <div class="flex gap-3">
+        <div data-coincidencias aria-live="polite"></div>
+
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+            <a href="{{ route('usuarios-hc.index') }}" class="rounded-lg px-4 py-2 text-center text-sm text-[var(--muted)]">Cancelar</a>
             <button type="submit" class="liquid-button-primary rounded-lg px-4 py-2 text-sm font-semibold">Crear ficha</button>
-            <a href="{{ route('usuarios-hc.index') }}" class="rounded-lg px-4 py-2 text-sm text-[var(--muted)]">Cancelar</a>
         </div>
     </form>
 </div>

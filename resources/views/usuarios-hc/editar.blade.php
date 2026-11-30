@@ -12,7 +12,7 @@
 <div class="mx-auto max-w-2xl">
     <h1 class="mb-4 text-lg font-semibold text-[var(--text)]">Corregir la ficha de {{ $ficha->nombre_completo }}</h1>
 
-    <form method="POST" action="{{ route('usuarios-hc.update', $ficha) }}" class="space-y-4 rounded-xl bg-[var(--card)] p-5 ring-1 ring-[var(--border)]">
+    <form method="POST" action="{{ route('usuarios-hc.update', $ficha) }}" data-usuario-hc-form class="space-y-4 rounded-xl bg-[var(--card)] p-5 ring-1 ring-[var(--border)]">
         @csrf
         @method('PUT')
         {{-- La revisión con que se ABRIÓ el formulario: al volver con un error (también el de «otra

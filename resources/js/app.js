@@ -18,3 +18,4 @@ import './menu-opciones';
 import './sonidos';
 import './notificaciones';
 import './toasts';
+import './usuario-hc';

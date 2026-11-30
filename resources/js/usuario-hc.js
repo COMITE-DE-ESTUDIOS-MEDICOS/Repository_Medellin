@@ -1,0 +1,133 @@
+/**
+ * Ficha de Usuario HC (DOC-26, UHC-08).
+ *
+ * 1. «Sin documento»: el número de documento se oculta, se vacía y se deshabilita para que no viaje.
+ *    El servidor ya lo dibuja oculto al volver con errores; esto solo lo mantiene al cambiar el tipo.
+ * 2. Aviso de coincidencias (solo al crear): mientras se escribe, pregunta al servidor por POST
+ *    (los datos personales nunca van en la URL) y pone el aviso en el contenedor. Si falla, calla:
+ *    nunca bloquea crear.
+ */
+
+const CODIGO_SIN_DOCUMENTO = 'SD';
+const CAMPOS = ['primer_nombre', 'primer_apellido', 'alias', 'tipo_documento', 'numero_documento', 'numero_ficha'];
+
+function iniciarDocumento(form) {
+    const tipo = form.querySelector('[name="tipo_documento"]');
+    const bloque = form.querySelector('[data-numero-documento]');
+    const numero = bloque?.querySelector('input');
+
+    if (!tipo || !bloque || !numero) {
+        return;
+    }
+
+    const aplicar = () => {
+        const sin = tipo.value === CODIGO_SIN_DOCUMENTO;
+        bloque.classList.toggle('hidden', sin);
+        // Deshabilitado no viaja al servidor. No se vacía: si fue un clic equivocado y se vuelve
+        // a otro tipo, el número escrito sigue ahí.
+        numero.disabled = sin;
+    };
+
+    tipo.addEventListener('change', aplicar);
+    aplicar();
+}
+
+function iniciarCoincidencias(form) {
+    const url = form.dataset.coincidenciasUrl;
+    const destino = form.querySelector('[data-coincidencias]');
+
+    if (!url || !destino) {
+        return;
+    }
+
+    const token = document.querySelector('meta[name="csrf-token"]')?.content;
+    let espera = null;
+    let peticion = null;
+
+    const valor = (nombre) => (form.elements[nombre]?.value ?? '').trim();
+
+    const hayAlgoUtil = () => (valor('primer_nombre') !== '' && valor('primer_apellido') !== '')
+        || valor('alias') !== ''
+        || (valor('numero_documento') !== '' && valor('tipo_documento') !== CODIGO_SIN_DOCUMENTO)
+        || valor('numero_ficha') !== '';
+
+    const consultar = async () => {
+        peticion?.abort();
+
+        if (!hayAlgoUtil()) {
+            destino.innerHTML = '';
+            return;
+        }
+
+        const control = new AbortController();
+        peticion = control;
+        const datos = new FormData();
+        // Con «Sin documento» el número oculto tampoco viaja en el aviso.
+        const sinDocumento = valor('tipo_documento') === CODIGO_SIN_DOCUMENTO;
+        CAMPOS.forEach((nombre) => datos.append(nombre, nombre === 'numero_documento' && sinDocumento ? '' : valor(nombre)));
+
+        try {
+            const respuesta = await fetch(url, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': token ?? '', Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                body: datos,
+                signal: control.signal,
+            });
+
+            // Una redirección (sesión vencida, inicio de sesión) no es un aviso: no se pinta.
+            if (respuesta.ok && !respuesta.redirected && peticion === control) {
+                destino.innerHTML = await respuesta.text();
+            }
+        } catch {
+            // 419, 429 o sin red: sin aviso, crear sigue funcionando.
+        }
+    };
+
+    CAMPOS.forEach((nombre) => {
+        form.elements[nombre]?.addEventListener('input', () => {
+            clearTimeout(espera);
+            espera = setTimeout(consultar, 400);
+        });
+        form.elements[nombre]?.addEventListener('change', () => {
+            clearTimeout(espera);
+            espera = setTimeout(consultar, 400);
+        });
+    });
+
+    // Al volver con errores, el formulario ya trae datos: avisar sin esperar a que escriba.
+    if (hayAlgoUtil()) {
+        consultar();
+    }
+}
+
+// Doble clic en «Guardar»: el segundo envío crearía otra ficha igual (con «Sin documento» no hay
+// nada único que lo detenga). Si el navegador frena el envío por un campo inválido, no hay
+// evento submit y el botón sigue activo.
+function iniciarEnvioUnico(form) {
+    form.addEventListener('submit', (evento) => {
+        if (form.dataset.enviando === '1') {
+            evento.preventDefault();
+            return;
+        }
+        form.dataset.enviando = '1';
+        form.querySelectorAll('button[type="submit"]').forEach((boton) => {
+            boton.disabled = true;
+            boton.setAttribute('aria-busy', 'true');
+        });
+    });
+
+    // Al volver con «atrás», el navegador puede restaurar la página desde su caché con el botón apagado.
+    window.addEventListener('pageshow', () => {
+        delete form.dataset.enviando;
+        form.querySelectorAll('button[type="submit"]').forEach((boton) => {
+            boton.disabled = false;
+            boton.removeAttribute('aria-busy');
+        });
+    });
+}
+
+document.querySelectorAll('[data-usuario-hc-form]').forEach((form) => {
+    iniciarDocumento(form);
+    iniciarCoincidencias(form);
+    iniciarEnvioUnico(form);
+});

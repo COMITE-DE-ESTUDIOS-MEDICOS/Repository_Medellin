@@ -152,6 +152,15 @@ class UsuarioHcController extends Controller
                 ->collect()->sortBy('nombre_completo');
         }
 
-        return view('usuarios-hc._coincidencias', ['fichas' => $exactas->concat($porNombre)->take(10)->values()]);
+        // Las que impedirán guardar (CA-06): el mismo tipo y número de documento, o la misma ficha.
+        // El aviso no puede decirle a la persona que «igual puede crear» en ese caso.
+        $tipo = $d['tipo_documento'] ?? null;
+        $bloquean = $exactas->filter(fn (UsuarioHc $f) => ($documento !== '' && $f->tipo_documento === $tipo && $f->documento_normalizado === $documento)
+            || ($ficha !== '' && $f->ficha_normalizada === $ficha))->pluck('id')->all();
+
+        return view('usuarios-hc._coincidencias', [
+            'fichas' => $exactas->concat($porNombre)->take(10)->values(),
+            'bloquean' => $bloquean,
+        ]);
     }
 }
