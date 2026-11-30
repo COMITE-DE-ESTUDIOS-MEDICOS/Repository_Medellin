@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Livewire\IngresosEgresos;
+
+use App\Models\Estadia;
+use App\Models\Sede;
+use App\Models\UsuarioHc;
+use App\Services\RegistroEstadias;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
+use Livewire\Component;
+
+/**
+ * DOC-27 (IYE-05): las estadías del componente de la sesión, con las ventanas de
+ * registrar ingreso y egreso. Todo se escribe por RegistroEstadias; aquí solo se
+ * pide, se avisa y, si una regla falla, se deja la ventana abierta con lo escrito.
+ */
+class Estadias extends Component implements HasActions, HasSchemas, HasTable
+{
+    use InteractsWithActions;
+    use InteractsWithSchemas;
+    use InteractsWithTable;
+
+    /** Cubre cada clic de la tabla, que no repite el «can:» de la ruta. */
+    public function boot(): void
+    {
+        abort_unless(Gate::allows('viewAny', Estadia::class), 403, 'No tienes permiso para ver Ingresos y egresos.');
+    }
+
+    /** «?tableAction=registrarIngreso&actionComponent=estadias» abre la ventana desde Usuarios HC (plan D7). */
+    public function getDefaultActionUrlIdentifier(): ?string
+    {
+        return 'estadias';
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            // Los dos scopes de Estadia: solo el componente de la sesión (CA-22).
+            ->query(Estadia::query()->with('usuarioHc'))
+            ->paginated([25, 50, 100])
+            ->defaultSort('ingreso_en', 'desc')
+            ->columns([
+                TextColumn::make('usuarioHc.nombre_completo')->label('Nombre')->weight('medium')->wrap(),
+                TextColumn::make('usuarioHc.numero_documento')->label('Documento')->placeholder('Sin documento'),
+                TextColumn::make('ingreso_en')->label('Ingreso')->formatStateUsing(fn ($state) => $state->fechaHora()),
+                TextColumn::make('egreso_en')->label('Egreso')->placeholder('—')->formatStateUsing(fn ($state) => $state->fechaHora()),
+                TextColumn::make('dias')->label('Días')->placeholder('—'),
+                TextColumn::make('motivo_egreso_texto')->label('Motivo de egreso')->placeholder('—')->wrap(),
+                TextColumn::make('estado')->label('Estado')->badge()
+                    ->formatStateUsing(fn (string $state) => ucfirst($state))
+                    ->color(fn (string $state) => match ($state) {
+                        Estadia::ACTIVA => 'success',
+                        Estadia::EGRESADA => 'gray',
+                        default => 'danger',
+                    }),
+                TextColumn::make('sede_nombre')->label('Sede'),
+            ])
+            ->headerActions([$this->registrarIngreso()])
+            ->recordActions([
+                Action::make('verUsuario')
+                    ->label('Ver usuario HC')
+                    ->icon('heroicon-m-user')
+                    ->link()
+                    ->authorize('view')
+                    ->visible(fn () => Route::has('usuarios-hc.show'))
+                    ->url(fn (Estadia $record) => route('usuarios-hc.show', $record->usuario_hc_id)),
+                $this->registrarEgreso(),
+            ])
+            ->emptyStateHeading('Todavía no hay ingresos registrados')
+            ->emptyStateDescription('Cuando alguien ingrese a una sede, aparecerá aquí.');
+    }
+
+    private function registrarIngreso(): Action
+    {
+        return Action::make('registrarIngreso')
+            ->label('Registrar ingreso')
+            ->icon('heroicon-m-arrow-right-end-on-rectangle')
+            ->authorize('create', Estadia::class)
+            ->modalHeading('Registrar ingreso')
+            ->modalSubmitActionLabel('Guardar ingreso')
+            ->fillForm(fn (array $arguments) => [
+                'usuario_hc_id' => $this->personasQueIngresan()->whereKey($arguments['usuario_hc'] ?? 0)->value('usuarios_hc.id'),
+                'sede_id' => ($sedes = $this->sedesActivas())->count() === 1 ? $sedes->keys()->first() : null,
+            ])
+            ->schema([
+                Select::make('usuario_hc_id')
+                    ->label('Persona')
+                    ->required()
+                    ->searchable()
+                    ->getSearchResultsUsing(fn (string $search) => $this->personasQueIngresan()->buscar($search)->limit(20)->get()
+                        ->mapWithKeys(fn (UsuarioHc $persona) => [$persona->id => $this->etiqueta($persona)])->all())
+                    ->getOptionLabelUsing(fn ($value) => $this->etiqueta(UsuarioHc::find($value)))
+                    ->helperText('Busca por nombre, documento, número de ficha o alias. No salen las personas que ya están dentro ni las fallecidas.'),
+                Select::make('sede_id')->label('Sede')->required()->options(fn () => $this->sedesActivas()),
+                $this->campoFechaHora('ingreso_en', 'Fecha y hora de ingreso'),
+                Select::make('procedencia')->label('Componente de procedencia')->required()->live()->options($this->lista('componentes_hc')),
+                Select::make('comuna')->label('Comuna o corregimiento de procedencia')->searchable()
+                    ->options(config('repositorio.comunas'))
+                    ->visible(fn (Get $get) => $get('procedencia') === Estadia::PROCEDENCIA_CALLE),
+                Select::make('proyeccion')->label('Proyección de egreso')->options($this->lista('componentes_hc')),
+                CheckboxList::make('condiciones')->label('Condiciones identificadas al ingreso')->options($this->lista('condiciones')),
+                Select::make('orientacion')->label('Orientación al ingreso')->options($this->lista('orientacion')),
+                Textarea::make('observacion_ingreso')->label('Observación'),
+            ])
+            ->action(function (array $data, Action $action) {
+                [, $aviso] = $this->intentar($action, fn () => app(RegistroEstadias::class)->registrarIngreso($data));
+                Notification::make()->success()->title('Ingreso registrado')->send();
+                $this->avisarCapacidad($aviso);
+            });
+    }
+
+    private function registrarEgreso(): Action
+    {
+        return Action::make('registrarEgreso')
+            ->label('Registrar egreso')
+            ->icon('heroicon-m-arrow-right-start-on-rectangle')
+            ->authorize('registrarEgreso')
+            ->modalHeading(fn (Estadia $record) => "Registrar egreso de {$record->usuarioHc->nombre_completo}")
+            ->modalSubmitActionLabel('Guardar egreso')
+            ->fillForm(fn (Estadia $record) => ['revision' => $record->revision])
+            ->schema([
+                Hidden::make('revision'),
+                $this->campoFechaHora('egreso_en', 'Fecha y hora de egreso'),
+                Select::make('motivo_egreso')->label('Motivo de egreso')->required()->live()->options($this->lista('motivos_egreso'))
+                    ->afterStateUpdated(fn (?string $state, Get $get, Set $set) => $state === Estadia::MOTIVO_FALLECIMIENTO && blank($get('fecha_fallecimiento'))
+                        ? $set('fecha_fallecimiento', substr((string) $get('egreso_en'), 0, 10))
+                        : null),
+                Select::make('destino')->label('Componente destino')->required()->options($this->lista('componentes_hc'))
+                    ->visible(fn (Get $get) => $get('motivo_egreso') === Estadia::MOTIVO_DERIVACION),
+                TextInput::make('fecha_fallecimiento')->label('Fecha de fallecimiento')->type('date')
+                    ->extraInputAttributes(['max' => now(config('repositorio.horario.zona'))->toDateString()])
+                    ->helperText('Si no se conoce, déjala vacía.')
+                    ->visible(fn (Get $get) => $get('motivo_egreso') === Estadia::MOTIVO_FALLECIMIENTO),
+                Textarea::make('observacion_egreso')->label('Observación'),
+            ])
+            ->action(function (array $data, Action $action, Estadia $record) {
+                $this->intentar($action, fn () => app(RegistroEstadias::class)->registrarEgreso($record->id, (int) $data['revision'], $data));
+                Notification::make()->success()->title('Egreso registrado')->send();
+            });
+    }
+
+    /** Fecha y hora en 24 h del navegador, vacía al abrir y sin sugerencia (CA-02); el servicio la lleva al minuto. */
+    private function campoFechaHora(string $nombre, string $etiqueta): TextInput
+    {
+        return TextInput::make($nombre)->label($etiqueta)->type('datetime-local')->required()
+            ->extraInputAttributes(['max' => now(config('repositorio.horario.zona'))->format('Y-m-d\TH:i')]);
+    }
+
+    /** CA-20: si el servicio rechaza, se dice por qué y la ventana sigue abierta con lo escrito. */
+    private function intentar(Action $action, Closure $guardar): mixed
+    {
+        try {
+            return $guardar();
+        } catch (ValidationException $e) {
+            Notification::make()->danger()->title('No se guardó')->body(collect($e->errors())->flatten()->first())->send();
+            $action->halt();
+        }
+    }
+
+    private function avisarCapacidad(?string $aviso): void
+    {
+        if ($aviso !== null) {
+            Notification::make()->warning()->title('Sede llena')->body($aviso)->send();
+        }
+    }
+
+    /** Personas vivas sin estadía activa en ningún componente (CA-03). */
+    private function personasQueIngresan(): Builder
+    {
+        return UsuarioHc::query()
+            ->where('estado_vital', UsuarioHc::VIVA)
+            ->whereNotIn('usuarios_hc.id', Estadia::entreComponentes()->where('estado', Estadia::ACTIVA)->select('usuario_hc_id'));
+    }
+
+    private function etiqueta(?UsuarioHc $persona): string
+    {
+        return $persona ? "{$persona->nombre_completo} · {$persona->documentoLegible()}" : '';
+    }
+
+    /** @return Collection<int, string> nombre por id de las sedes activas del componente */
+    private function sedesActivas(): Collection
+    {
+        return Sede::where('activa', true)->orderBy('nombre')->pluck('nombre', 'id');
+    }
+
+    /** @return array<string, string> las opciones vigentes de una lista de la configuración */
+    private function lista(string $nombre): array
+    {
+        return UsuarioHc::opciones(config("repositorio.ingresos_egresos.{$nombre}"));
+    }
+
+    public function render(): View
+    {
+        return view('livewire.tabla-filament');
+    }
+}
