@@ -15,7 +15,7 @@
 | Contratista o entidad externa | Quien envía documentos al Comité | Un enlace de carga temporal, sin cuenta | Envía documentos o fotos declarando quién es |
 | Talento Humano | Área del Comité | — (por ahora no usa Documenta) | Define jornadas, descansos y reglas laborales; responde por escrito (F-05) |
 | Nómina | Área del Comité | — (recibe el Excel) | Liquida con el reporte de turnos; calcula los valores (D-11) |
-| Superadministrador | Cuenta de plataforma | Cuenta | Administración en todas las dependencias; solo otro superadmin la gestiona. Desde DOC-25, el único que da el rol Administración, crea componentes y decide sus módulos (ACC-07 y ACC-09, pendientes) |
+| Superadministrador | Cuenta de plataforma | Cuenta | Administración en todas las dependencias; solo otro superadmin la gestiona. Desde DOC-25, el único que da el rol Administración, crea componentes y decide sus módulos |
 
 ## Roles de la aplicación
 

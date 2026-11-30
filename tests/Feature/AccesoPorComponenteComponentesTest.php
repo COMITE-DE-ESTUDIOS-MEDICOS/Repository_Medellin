@@ -142,7 +142,7 @@ class AccesoPorComponenteComponentesTest extends TestCase
         $prueba = Livewire::test(Componentes::class)
             ->callAction(TestAction::make(EditAction::class)->table($this->basica), ['modulos' => ['documentos']])
             ->assertHasFormErrors(['modulos']);
-        $this->assertSame('Documentos ya es de Calle: no se puede usar en dos componentes (RN-51).', $prueba->errors()->first('mountedActions.0.data.modulos'));
+        $this->assertSame('Documentos ya es de Calle: no se puede usar en dos componentes.', $prueba->errors()->first('mountedActions.0.data.modulos'));
 
         $this->assertSame([], $this->modulos($this->basica));
 

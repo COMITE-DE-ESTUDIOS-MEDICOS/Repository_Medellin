@@ -97,7 +97,7 @@ class UsuariosHcCrearTest extends TestCase
         $r = $this->crear(['numero_documento' => '  ab0012 ']);
         $r->assertSessionHasErrors(['numero_documento' => 'Ya existe una ficha con ese documento: Juan Pérez, ficha F-120']);
         $this->crear(['numero_documento' => '77', 'numero_ficha' => 'F120'])
-            ->assertSessionHasErrors(['numero_ficha' => 'Ya existe una ficha con ese número de ficha: Juan Pérez, Cédula de ciudadanía AB0012']);
+            ->assertSessionHasErrors(['numero_ficha' => 'Ya existe una ficha con ese número: Juan Pérez, Cédula de ciudadanía AB0012']);
         $this->assertSame(1, UsuarioHc::count());
 
         // Mismo número con otro tipo: sí.

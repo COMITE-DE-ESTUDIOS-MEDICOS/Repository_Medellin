@@ -4,12 +4,18 @@ namespace App\Services;
 
 use App\Enums\AccionAuditoria;
 use App\Models\CambioUsuarioHc;
+use App\Models\FotoUsuarioHc;
 use App\Models\IdentidadUsuarioHc;
 use App\Models\UsuarioHc;
 use Carbon\CarbonInterface;
+use Closure;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * DOC-26 (plan D7): los guardados de una ficha, con historial y auditoría.
@@ -32,6 +38,9 @@ class FichasUsuariosHc
         'fecha_fallecimiento' => 'Fecha de fallecimiento',
     ];
 
+    /** Archivos escritos en el trabajo en curso, para quitarlos si este falla. */
+    private array $escritas = [];
+
     public function __construct(private readonly Auditor $auditor, private readonly ContextoDependencia $contexto) {}
 
     /**
@@ -40,14 +49,20 @@ class FichasUsuariosHc
      * etiquetas de lo que cambió; sin cambios no escribe nada y devuelve [].
      * El componente de registro no se toca (CA-20).
      *
+     * La foto (D10) entra en el mismo guardado: una foto nueva la cambia, $quitarFoto la quita (con
+     * una foto nueva, esta manda). Es identificación: lleva motivo, historial y revisión como lo demás.
+     *
      * @param  array<string, mixed>  $datos  los campos de IDENTIFICACION que llegaron del formulario
      * @return list<string>
      */
-    public function corregir(UsuarioHc $ficha, array $datos, int $revision, ?string $motivo): array
+    public function corregir(UsuarioHc $ficha, array $datos, int $revision, ?string $motivo, ?UploadedFile $foto = null, bool $quitarFoto = false): array
     {
         Gate::authorize('update', $ficha);
 
-        return DB::transaction(function () use ($ficha, $datos, $revision, $motivo) {
+        $jpeg = $foto !== null ? $this->comoJpeg($foto) : null;
+        $quitar = $jpeg === null && $quitarFoto && $ficha->foto_id !== null;
+
+        return $this->protegiendoArchivos(fn () => DB::transaction(function () use ($ficha, $datos, $revision, $motivo, $jpeg, $quitar) {
             $this->exigirRevision($ficha, $revision);
 
             $nuevos = $this->nuevosValores($ficha, $datos);
@@ -55,6 +70,11 @@ class FichasUsuariosHc
                 $this->exigirEstado($nuevos['estado_vital']);
             }
             $filas = $this->comparar($ficha, $nuevos);
+            if ($jpeg !== null || $quitar) {
+                $filas['foto'] = ['etiqueta' => 'Foto', 'campo' => 'foto', 'seccion' => 'foto', 'codigo_antes' => null,
+                    'codigo_despues' => null, 'antes' => $ficha->foto_id ? 'Con foto' : 'Sin foto',
+                    'despues' => $jpeg !== null ? 'Foto nueva' : 'Sin foto'];
+            }
             if ($filas === []) {
                 return [];
             }
@@ -72,13 +92,134 @@ class FichasUsuariosHc
             if (isset($nuevos['tipo_documento']) && $nuevos['tipo_documento'] !== $ficha->tipo_documento) {
                 $ficha->tipo_documento_texto = config("repositorio.usuarios_hc.tipos_documento.opciones.{$nuevos['tipo_documento']}");
             }
+            if ($jpeg !== null || $quitar) {
+                $nuevos['foto_id'] = $jpeg !== null ? $this->guardarFoto($ficha, $jpeg)->getKey() : null;
+            }
             $ficha->forceFill($nuevos + ['revision' => $revision + 1, 'actualizado_por' => auth()->id()])->save();
 
             $this->guardarIdentidades($ficha, $antes);
             $this->historial($ficha, $filas, $motivo);
 
             return $this->auditar($ficha, array_column($filas, 'etiqueta'), $motivo);
-        });
+        }));
+    }
+
+    /**
+     * La foto de una ficha recién creada (no lleva motivo: es la creación). Para quien ya autorizó y
+     * corre dentro de su transacción y de protegiendoArchivos().
+     */
+    public function ponerFotoInicial(UsuarioHc $ficha, string $jpeg): void
+    {
+        $foto = $this->guardarFoto($ficha, $jpeg);
+        $ficha->forceFill(['foto_id' => $foto->getKey()])->save();
+    }
+
+    /** La foto lista para guardar, antes de abrir la transacción: decodificarla toma tiempo y memoria. */
+    public function prepararFoto(UploadedFile $foto): string
+    {
+        return $this->comoJpeg($foto);
+    }
+
+    /** Si el trabajo falla, los archivos que alcanzó a escribir se quitan: sin fila no hay a qué apuntar. */
+    public function protegiendoArchivos(Closure $trabajo): mixed
+    {
+        $this->escritas = [];
+        try {
+            return $trabajo();
+        } catch (Throwable $e) {
+            Storage::disk(config('repositorio.disco'))->delete($this->escritas);
+            throw $e;
+        }
+    }
+
+    /**
+     * La foto como JPEG, vuelta a codificar con GD: así se va el EXIF, coordenadas incluidas, aunque no
+     * haya pasado por el navegador (CA-32). Sin GD se rechaza, no se guarda con su ubicación (P-18).
+     * Lo transparente se pasa a fondo blanco.
+     */
+    private function comoJpeg(UploadedFile $foto): string
+    {
+        if (! function_exists('imagecreatefromstring') || ! function_exists('imagejpeg')) {
+            throw ValidationException::withMessages(['foto' => 'El servidor no puede procesar fotos en este momento; avisa a soporte.']);
+        }
+
+        // GD descomprime la imagen entera y lo que no es JPEG se copia a un lienzo blanco: con una foto
+        // de 4096 px no cabe en 128 MB. Se calcula antes, para no caer en un 500. Medido (2026-11-30):
+        // JPEG ~5 bytes por píxel (4096 px: 64-74 MB); PNG con el lienzo ~12 (4096 px: 194 MB).
+        $medidas = @getimagesize($foto->getRealPath());
+        if ($medidas === false) {
+            throw ValidationException::withMessages(['foto' => 'No se pudo leer la foto. Prueba con otra imagen.']);
+        }
+        $porPixel = $foto->getMimeType() === 'image/jpeg' ? 5 : 12;
+        $this->asegurarMemoria($medidas[0] * $medidas[1] * $porPixel + 2 * (int) $foto->getSize() + 16 * 1024 * 1024);
+
+        $origen = @imagecreatefromstring((string) file_get_contents($foto->getRealPath()));
+        if ($origen === false) {
+            throw ValidationException::withMessages(['foto' => 'No se pudo leer la foto. Prueba con otra imagen.']);
+        }
+
+        // Un JPEG no tiene transparencia: se codifica tal cual, sin una segunda copia en memoria
+        // (una foto de 4096 px son ~64 MB por copia).
+        if ($foto->getMimeType() !== 'image/jpeg') {
+            $lienzo = imagecreatetruecolor(imagesx($origen), imagesy($origen));
+            imagefill($lienzo, 0, 0, imagecolorallocate($lienzo, 255, 255, 255));
+            imagecopy($lienzo, $origen, 0, 0, 0, 0, imagesx($origen), imagesy($origen));
+            $origen = $lienzo;
+            unset($lienzo);
+        }
+
+        ob_start();
+        imagejpeg($origen, null, 85);
+
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * Si a esta petición no le alcanza la memoria para la foto, la sube solo para ella, hasta el tope
+     * de la configuración. Si ni así alcanza, rechaza con un mensaje claro.
+     */
+    private function asegurarMemoria(int $bytes): void
+    {
+        $limite = $this->enBytes((string) ini_get('memory_limit'));
+        $necesita = memory_get_usage(true) + $bytes;
+        if ($limite < 0 || $necesita <= $limite) {
+            return;
+        }
+
+        $tope = (int) config('repositorio.memoria_maxima_foto_mb', 512) * 1024 * 1024;
+        if ($necesita > $tope || ini_set('memory_limit', (string) (int) ceil($necesita / 1048576).'M') === false) {
+            throw ValidationException::withMessages(['foto' => 'La foto es demasiado grande para procesarla. Prueba con una más pequeña o tómala con la cámara desde aquí.']);
+        }
+    }
+
+    /** «128M», «1G», «-1» → bytes (-1 = sin límite). */
+    private function enBytes(string $valor): int
+    {
+        $valor = trim($valor);
+        if ($valor === '' || $valor === '-1') {
+            return -1;
+        }
+        $numero = (int) $valor;
+
+        return match (strtolower(substr($valor, -1))) {
+            'g' => $numero * 1024 ** 3,
+            'm' => $numero * 1024 ** 2,
+            'k' => $numero * 1024,
+            default => $numero,
+        };
+    }
+
+    /** Archivo nuevo y fila nueva: nunca se sobrescribe ni se borra una foto anterior (CA-22). */
+    private function guardarFoto(UsuarioHc $ficha, string $jpeg): FotoUsuarioHc
+    {
+        $ruta = "usuarios-hc/{$ficha->dependencia_id}/{$ficha->getKey()}/".Str::uuid().'.jpg';
+        if (! Storage::disk(config('repositorio.disco'))->put($ruta, $jpeg)) {
+            throw ValidationException::withMessages(['foto' => 'No se pudo guardar la foto. Inténtalo de nuevo.']);
+        }
+        $this->escritas[] = $ruta;
+
+        return FotoUsuarioHc::create(['usuario_hc_id' => $ficha->getKey(), 'ruta' => $ruta,
+            'tamano' => strlen($jpeg), 'subida_por' => auth()->id()]);
     }
 
     /**
@@ -210,7 +351,7 @@ class FichasUsuariosHc
 
     /**
      * El historial, igual para cualquier guardado: una fila por campo, con el mismo autor, motivo y
-     * hora. Sección «identificacion» y el componente del contexto (para el líder, donde está parado).
+     * hora. Sección «identificacion» (o «foto») y el componente del contexto (para el líder, donde está parado).
      */
     private function historial(UsuarioHc $ficha, array $filas, string $motivo): void
     {
@@ -219,7 +360,7 @@ class FichasUsuariosHc
                 'usuario_hc_id' => $ficha->getKey(),
                 'user_id' => auth()->id(),
                 'componente_id' => $this->contexto->componenteId(),
-                'seccion' => 'identificacion',
+                'seccion' => $fila['seccion'] ?? 'identificacion',
                 'campo' => $fila['campo'],
                 'codigo_antes' => $fila['codigo_antes'],
                 'codigo_despues' => $fila['codigo_despues'],

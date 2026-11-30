@@ -26,13 +26,16 @@ class UsuarioHcController extends Controller
         ]);
     }
 
-    public function store(GuardarUsuarioHcRequest $request): RedirectResponse
+    public function store(GuardarUsuarioHcRequest $request, FichasUsuariosHc $fichas): RedirectResponse
     {
         $datos = $request->safe()->only(['tipo_documento', 'numero_documento', 'numero_ficha', 'primer_nombre',
             'segundo_nombre', 'primer_apellido', 'segundo_apellido', 'alias']);
 
+        // La foto se recodifica antes de abrir la transacción (tiempo y memoria), como al corregir.
+        $jpeg = $request->hasFile('foto') ? $fichas->prepararFoto($request->file('foto')) : null;
+
         try {
-            $ficha = DB::transaction(function () use ($datos, $request) {
+            $ficha = $fichas->protegiendoArchivos(fn () => DB::transaction(function () use ($datos, $request, $fichas, $jpeg) {
                 $ficha = new UsuarioHc($datos + [
                     'dependencia_id' => $this->contexto->id(),
                     'tipo_documento_texto' => config("repositorio.usuarios_hc.tipos_documento.opciones.{$datos['tipo_documento']}"),
@@ -43,10 +46,14 @@ class UsuarioHcController extends Controller
                 $ficha->componente_registro_id = $this->contexto->componenteId();
                 $ficha->save();
 
+                if ($jpeg !== null) {
+                    $fichas->ponerFotoInicial($ficha, $jpeg);
+                }
+
                 $this->auditor->registrar(AccionAuditoria::UsuarioHcCreado, $ficha, "Creó la ficha de {$ficha->nombre_completo}");
 
                 return $ficha;
-            });
+            }));
         } catch (QueryException $e) {
             throw $this->repetido($e, $request, $datos);
         }
@@ -69,7 +76,8 @@ class UsuarioHcController extends Controller
         $datos = $request->safe()->only(array_keys(FichasUsuariosHc::IDENTIFICACION));
 
         try {
-            $cambios = $fichas->corregir($usuarioHc, $datos, (int) $request->validated('revision'), $request->validated('motivo'));
+            $cambios = $fichas->corregir($usuarioHc, $datos, (int) $request->validated('revision'), $request->validated('motivo'),
+                $request->file('foto'), $request->boolean('quitar_foto'));
         } catch (QueryException $e) {
             throw $this->repetido($e, $request, $datos);
         }

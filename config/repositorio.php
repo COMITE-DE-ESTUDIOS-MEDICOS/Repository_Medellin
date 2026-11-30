@@ -229,6 +229,10 @@ return [
     | App\Models\UsuarioHc::CAMPOS.
     */
 
+    // Tope de memoria para recodificar una foto de Usuario HC (UHC-09): si al PHP no le alcanza, se
+    // sube solo para esa petición hasta aquí; si la foto pide más, se rechaza con un mensaje claro.
+    'memoria_maxima_foto_mb' => (int) env('REPOSITORIO_MEMORIA_FOTO_MB', 512),
+
     'usuarios_hc' => [
 
         'tipos_documento' => [

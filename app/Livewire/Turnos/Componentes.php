@@ -355,7 +355,7 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                 ->first(fn (Componente $c) => $c->tieneModulo('documentos'));
 
             if ($otro) {
-                $fail("Documentos ya es de {$otro->nombre}: no se puede usar en dos componentes (RN-51).");
+                $fail("Documentos ya es de {$otro->nombre}: no se puede usar en dos componentes.");
             }
         };
     }

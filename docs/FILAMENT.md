@@ -30,8 +30,9 @@ Documentación oficial: <https://filamentphp.com/docs> (secciones *Tables*, *For
    `withoutGlobalScope(ComponenteScope::class)`, **nunca** `withoutGlobalScopes()`, que quita
    también el de dependencia. Hoy solo lo hacen el selector de componente
    (`EstablecerDependencia`, `InicioController`) y los componentes de «Enviar aviso»
-   (`AvisoController`); con ACC-07 y ACC-09 se suman el campo «Componente» de Usuarios y
-   `Componentes::nombreUnico()` (plan D4). DOC-26 (plan D1) suma la relación
+   (`AvisoController`), el campo «Componente» de Usuarios (`User::componentesAsignablesEn()`,
+   `UsuarioController::componenteElegido()`), `Componentes::nombreUnico()` y
+   `Componentes::documentosEnUno()` (plan D4). DOC-26 (plan D1) suma la relación
    `UsuarioHc::componenteRegistro()` y las opciones del filtro «Componente» de la lista de
    Usuarios HC (`UsuariosHc\Listado::componentesConElModulo()`): la lista cruza componentes
    dentro de la dependencia, nunca dependencias (spec DOC-26 §6.1).

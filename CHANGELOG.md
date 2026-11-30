@@ -14,9 +14,6 @@ Cada viñeta, corta y para quien no programa.
   «Sin publicar» (DOC-25): al fusionar a main, cambia el título por el número de la versión;
   el aviso de la campana solo lee secciones «## vN.N». Este comentario va fuera de la sección
   para que no salga en el aviso.
-  Pendiente de ACC-10, agregar cuando esté construido: «Los avisos de casos vencidos y de
-  supervisiones importantes llegan a Edición y Coordinación del componente y también a
-  Administración».
 -->
 
 ## Sin publicar
@@ -32,6 +29,7 @@ Cada viñeta, corta y para quien no programa.
 - El menú muestra arriba el **componente** en el que estás. Administración trabaja en todos: toca «Componente» y elige otro.
 - **Auditoría:** Coordinación ve solo lo de su componente, incluidas las marcas por QR, lo que llega por los enlaces y los cierres automáticos.
 - **Usuarios:** al dar acceso o editar a alguien se elige su componente. Coordinación lo pone en el suyo; el rol Administración solo lo da el superadministrador.
+- Los avisos de casos vencidos y de supervisiones importantes llegan a Edición y Coordinación del componente y también a Administración.
 - **Enviar aviso:** se marcan los componentes a los que va (llega a las personas de esos componentes y a Administración), y cada envío queda en la auditoría.
 
 ## v2.2
