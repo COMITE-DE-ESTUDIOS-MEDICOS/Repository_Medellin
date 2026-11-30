@@ -7,6 +7,7 @@ use App\Http\Requests\GuardarUsuarioHcRequest;
 use App\Models\UsuarioHc;
 use App\Services\Auditor;
 use App\Services\ContextoDependencia;
+use App\Services\FichasUsuariosHc;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,23 +48,55 @@ class UsuarioHcController extends Controller
                 return $ficha;
             });
         } catch (QueryException $e) {
-            // Dos personas guardaron lo mismo a la vez: gana el índice único (23000).
-            if ($e->getCode() !== '23000') {
-                throw $e;
-            }
-            // El texto del error trae los nombres de todas las columnas: se pregunta de nuevo cuál choca.
-            $documento = ($datos['numero_documento'] ?? null) !== null ? $request->mensajeRepetido('numero_documento') : null;
-            $ficha = $documento === null && ($datos['numero_ficha'] ?? null) !== null ? $request->mensajeRepetido('numero_ficha') : null;
-
-            throw ValidationException::withMessages(match (true) {
-                $documento !== null => ['numero_documento' => $documento],
-                $ficha !== null => ['numero_ficha' => $ficha],
-                default => ['numero_documento' => 'Ya existe una ficha con ese documento o ese número de ficha.'],
-            });
+            throw $this->repetido($e, $request, $datos);
         }
 
         // «Ver la ficha» llega con UHC-11: hasta entonces, la lista.
         return redirect()->route('usuarios-hc.index')->with('exito', "Ficha de {$ficha->nombre_completo} creada.");
+    }
+
+    /** UHC-12: corregir la identificación y el estado vital. La pantalla de UHC-13 la completa. */
+    public function edit(UsuarioHc $usuarioHc)
+    {
+        return view('usuarios-hc.editar', [
+            'ficha' => $usuarioHc,
+            'tipos' => UsuarioHc::opciones(config('repositorio.usuarios_hc.tipos_documento'), [$usuarioHc->tipo_documento => $usuarioHc->tipo_documento_texto]),
+        ]);
+    }
+
+    public function update(GuardarUsuarioHcRequest $request, UsuarioHc $usuarioHc, FichasUsuariosHc $fichas): RedirectResponse
+    {
+        $datos = $request->safe()->only(array_keys(FichasUsuariosHc::IDENTIFICACION));
+
+        try {
+            $cambios = $fichas->corregir($usuarioHc, $datos, (int) $request->validated('revision'), $request->validated('motivo'));
+        } catch (QueryException $e) {
+            throw $this->repetido($e, $request, $datos);
+        }
+
+        if ($cambios === []) {
+            return redirect()->route('usuarios-hc.edit', $usuarioHc)->with('error', 'No cambiaste ningún dato, así que no se guardó nada.');
+        }
+
+        // «Ver la ficha» llega con UHC-11: hasta entonces, la lista.
+        return redirect()->route('usuarios-hc.index')->with('exito', "Ficha de {$usuarioHc->nombre_completo} corregida.");
+    }
+
+    /** Dos personas guardaron lo mismo a la vez: gana el índice único (23000); si no es eso, el error sigue. */
+    private function repetido(QueryException $e, GuardarUsuarioHcRequest $request, array $datos): \Throwable
+    {
+        if ($e->getCode() !== '23000') {
+            return $e;
+        }
+        // El texto del error trae los nombres de todas las columnas: se pregunta de nuevo cuál choca.
+        $documento = ($datos['numero_documento'] ?? null) !== null ? $request->mensajeRepetido('numero_documento') : null;
+        $ficha = $documento === null && ($datos['numero_ficha'] ?? null) !== null ? $request->mensajeRepetido('numero_ficha') : null;
+
+        return ValidationException::withMessages(match (true) {
+            $documento !== null => ['numero_documento' => $documento],
+            $ficha !== null => ['numero_ficha' => $ficha],
+            default => ['numero_documento' => 'Ya existe una ficha con ese documento o ese número de ficha.'],
+        });
     }
 
     /**

@@ -17,3 +17,10 @@ Route::get('nueva', [UsuarioHcController::class, 'create'])->middleware('can:cre
 Route::post('/', [UsuarioHcController::class, 'store'])->middleware('can:create,'.UsuarioHc::class)->name('store');
 Route::post('coincidencias', [UsuarioHcController::class, 'coincidencias'])
     ->middleware(['can:create,'.UsuarioHc::class, 'throttle:60,1'])->name('coincidencias');
+
+// UHC-12: corregir. {usuarioHc} se resuelve con el scope de dependencia (bootstrap/app.php pone
+// «dependencia» antes de SubstituteBindings): una ficha de otra dependencia da 404 (CA-31).
+Route::get('{usuarioHc}/editar', [UsuarioHcController::class, 'edit'])->whereNumber('usuarioHc')
+    ->middleware('can:update,usuarioHc')->name('edit');
+Route::put('{usuarioHc}', [UsuarioHcController::class, 'update'])->whereNumber('usuarioHc')
+    ->middleware('can:update,usuarioHc')->name('update');

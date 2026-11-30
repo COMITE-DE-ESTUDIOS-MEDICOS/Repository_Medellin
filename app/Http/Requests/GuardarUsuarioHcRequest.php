@@ -65,7 +65,7 @@ class GuardarUsuarioHcRequest extends FormRequest
         $tipos = array_keys(UsuarioHc::opciones($lista, $ficha ? [$ficha->tipo_documento => $ficha->tipo_documento_texto] : []));
         $sd = UsuarioHc::SIN_DOCUMENTO;
 
-        return [
+        return $this->reglasDeCorreccion($ficha) + [
             'tipo_documento' => ['required', 'string', Rule::in($tipos)],
             'numero_documento' => [
                 'bail', 'nullable', Rule::requiredIf(fn () => $this->input('tipo_documento') !== $sd),
@@ -89,9 +89,27 @@ class GuardarUsuarioHcRequest extends FormRequest
         ];
     }
 
+    /**
+     * Solo al corregir (UHC-12): el motivo (el servicio lo exige si algo cambió, PA-04), la revisión
+     * con que se abrió el formulario (CA-15) y el estado vital. La fecha de fallecimiento puede no
+     * conocerse (§2) y solo se guarda con «Fallecida».
+     */
+    private function reglasDeCorreccion(?UsuarioHc $ficha): array
+    {
+        return $ficha === null ? [] : [
+            'motivo' => ['nullable', 'string', 'max:1000'],
+            'revision' => ['required', 'integer', 'min:0'],
+            'estado_vital' => ['required', Rule::in([UsuarioHc::VIVA, UsuarioHc::FALLECIDA])],
+            'fecha_fallecimiento' => ['nullable', 'date_format:Y-m-d'],
+        ];
+    }
+
     public function messages(): array
     {
         return [
+            'revision.required' => 'Recarga la página: la ficha se abrió sin su número de revisión.',
+            'estado_vital.in' => 'Elige «Viva» o «Fallecida».',
+            'fecha_fallecimiento.date_format' => 'Escribe la fecha de fallecimiento completa (día, mes y año).',
             'numero_documento.required' => 'Escribe el número de documento, o elige «Sin documento».',
             'numero_documento.prohibited_if' => 'Con «Sin documento» no se escribe el número.',
             'numero_documento.regex' => 'Escribe el número solo con letras y números, sin puntos, guiones ni espacios.',
