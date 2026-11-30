@@ -34,12 +34,20 @@
     </script>
 @endif
 
-@if($errors->any())
+@php
+    // Una pantalla puede pintar ella misma algunos errores con su propio aviso (por ejemplo, el de
+    // «otra persona cambió la ficha»): los declara con @section('errores_propios', 'campo1,campo2')
+    // y aquí no se repiten.
+    $erroresPropios = array_filter(array_map('trim', explode(',', $__env->yieldContent('errores_propios'))));
+    $erroresLista = collect($errors->getMessages())->except($erroresPropios)->flatten()->all();
+@endphp
+
+@if($erroresLista !== [])
     {{--
         Además del bloque, un toast: el bloque queda arriba y en un formulario
         largo nadie lo ve. Uno solo con todo lo que falta, no uno por campo.
     --}}
-    <div data-toast-errores data-mensaje="Revisa: {{ implode(' · ', array_slice($errors->all(), 0, 3)) }}{{ count($errors->all()) > 3 ? ' · y '.(count($errors->all()) - 3).' más' : '' }}" hidden></div>
+    <div data-toast-errores data-mensaje="Revisa: {{ implode(' · ', array_slice($erroresLista, 0, 3)) }}{{ count($erroresLista) > 3 ? ' · y '.(count($erroresLista) - 3).' más' : '' }}" hidden></div>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const mensaje = document.querySelector('[data-toast-errores]')?.dataset.mensaje;
@@ -54,7 +62,7 @@
         <div>
             <p class="font-medium">Revisa los siguientes puntos:</p>
             <ul class="mt-1 list-disc pl-5">
-                @foreach($errors->all() as $error)
+                @foreach($erroresLista as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
