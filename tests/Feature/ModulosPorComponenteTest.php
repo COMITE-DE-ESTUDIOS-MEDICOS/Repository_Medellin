@@ -13,9 +13,11 @@ use App\Models\Documento;
 use App\Models\DocumentoVersion;
 use App\Models\EnlaceCarga;
 use App\Models\EnlaceTurno;
+use App\Models\Estadia;
 use App\Models\Marcacion;
 use App\Models\Nodo;
 use App\Models\PuntoCritico;
+use App\Models\Sede;
 use App\Models\Supervision;
 use App\Models\TipoTurno;
 use App\Models\User;
@@ -141,7 +143,7 @@ class ModulosPorComponenteTest extends TestCase
 
         // Las Policies también (acciones de Filament y el menú), aunque el rol alcance.
         foreach ([Documento::class, Carpeta::class, EnlaceCarga::class, Colaborador::class, EnlaceTurno::class,
-            Marcacion::class, TipoTurno::class, PuntoCritico::class, Derivacion::class, Supervision::class, UsuarioHc::class] as $modelo) {
+            Marcacion::class, TipoTurno::class, PuntoCritico::class, Derivacion::class, Supervision::class, UsuarioHc::class, Estadia::class, Sede::class] as $modelo) {
             $this->assertFalse(Gate::forUser($super)->allows('viewAny', $modelo), $modelo);
         }
 
