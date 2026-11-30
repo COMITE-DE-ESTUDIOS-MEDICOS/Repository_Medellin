@@ -61,6 +61,12 @@ class CasoCctvPolicy
         return $this->update($usuario, $caso) && $caso->estado === CasoCctv::ATENDIDO;
     }
 
+    /** Un caso Abierto se cierra directo, sin que nadie lo atienda por el enlace. */
+    public function cerrarSinEnlace(User $usuario, CasoCctv $caso): bool
+    {
+        return $usuario->puedeGestionarCctvEn($caso->dependencia_id) && $caso->estado === CasoCctv::ABIERTO;
+    }
+
     public function anular(User $usuario, CasoCctv $caso): bool
     {
         return $usuario->puedeGestionarEn($caso->dependencia_id) && $caso->estado !== CasoCctv::ANULADO;

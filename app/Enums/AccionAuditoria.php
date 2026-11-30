@@ -70,6 +70,7 @@ enum AccionAuditoria: string
     case CasoCctvConsultado = 'caso_cctv.consultado';
     case CasoCctvAtendido = 'caso_cctv.atendido';
     case CasoCctvCerrado = 'caso_cctv.cerrado';
+    case CasoCctvCerradoSinEnlace = 'caso_cctv.cerrado_sin_enlace';
     case CasoCctvAnulado = 'caso_cctv.anulado';
     case CasoCctvArchivoAbierto = 'caso_cctv.archivo_abierto';
     case EvidenciaCargadaDesdeFicha = 'caso.evidencia_ficha';
@@ -141,6 +142,7 @@ enum AccionAuditoria: string
             self::CasoCctvConsultado => 'Consultó un caso de Seguridad CCTV desde el enlace',
             self::CasoCctvAtendido => 'Atendió un caso de Seguridad CCTV',
             self::CasoCctvCerrado => 'Cerró un caso de Seguridad CCTV',
+            self::CasoCctvCerradoSinEnlace => 'Cerró sin enlace un caso de Seguridad CCTV',
             self::CasoCctvAnulado => 'Anuló un caso de Seguridad CCTV',
             self::CasoCctvArchivoAbierto => 'Abrió una imagen de un caso de Seguridad CCTV',
             self::EvidenciaCargadaDesdeFicha => 'Cargó una evidencia desde la ficha',

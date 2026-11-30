@@ -47,7 +47,7 @@ class CasoCctv extends Model
         'soporte_documento_id', 'evidencia1_documento_id', 'evidencia2_documento_id', 'evidencia3_documento_id',
         'creado_por', 'actualizado_por', 'colaborador_id', 'cedula', 'nombre', 'cargo', 'enlace_turno_id',
         'atendido_at', 'tiempo_respuesta_min', 'justificacion', 'cerrado_por', 'cerrado_at',
-        'anulado_por', 'anulado_at', 'motivo_anulacion',
+        'anulado_por', 'anulado_at', 'motivo_anulacion', 'motivo_cierre_sin_enlace',
     ];
 
     protected function casts(): array
