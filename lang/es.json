@@ -6,5 +6,6 @@
     "Pagination Navigation": "Navegación de páginas",
     "Go to page :page": "Ir a la página :page",
     "Forbidden": "Sin permiso",
+    "Not Found": "No encontrado",
     "This action is unauthorized.": "No tienes permiso para ver esto."
 }

@@ -104,9 +104,9 @@ Coordinación, Administración) se asigna por dependencia. Nadie gestiona a un u
 mayor; la cuenta de plataforma solo la gestiona otro superadministrador. Desde DOC-25,
 Lectura, Edición y Coordinación se ejercen **dentro de un componente**: Coordinación es la
 coordinación de un componente y deja de ver toda la dependencia. Administración es el
-coordinador líder (RN-50): sin componente, con acceso total y administra los usuarios. Que
-solo el superadministrador dé el rol Administración y que Coordinación gestione solo los
-usuarios de su componente se aplica con ACC-07 (pendiente).
+coordinador líder (RN-50): sin componente, con acceso total y administra los usuarios. Solo
+el superadministrador da el rol Administración y gestiona esas cuentas; Coordinación gestiona
+solo los usuarios de su componente (si no son de él, «No encontrado»).
 *Origen:* F-02, DOC-25 · *Código:* `RolDependencia`, `UsuarioController::verificarRango`, `Livewire\Usuarios::alcanza`.
 
 **RN-03. No hay registro público.** Las cuentas las crea Coordinación en adelante. Desde
@@ -136,15 +136,17 @@ exige motivo.
 **RN-49. Módulos por componente.** Cada componente tiene su lista de módulos; un usuario
 solo abre los módulos de su componente y, dentro de ellos, lo que su rol permite. La lista
 la cambia solo el superadministrador. Los módulos son Documentos, Turnos, Derivaciones,
-Supervisión y Seguridad CCTV (`seguridad_cctv`); Calle tiene los cinco y Básica y
-Estabilización, ninguno por ahora. El menú
+Supervisión y Seguridad CCTV (`seguridad_cctv`), más los de Habitante de Calle (Usuarios HC e
+Ingresos y egresos, DOC-26 y DOC-27). Calle nace con Documentos, Turnos, Derivaciones y
+Supervisión; Básica y Estabilización, sin ninguno por ahora; los demás los enciende el
+superadministrador. El menú
 muestra solo los módulos del componente, y abrir por dirección directa una pantalla, una
 descarga o un reporte de un módulo que el componente no tiene da «No tienes permiso». Al
 entrar, cada quien llega al primer módulo que puede abrir; si no hay ninguno, a una pantalla
 de bienvenida que dice que su componente todavía no tiene módulos activos (o, sin componente,
 que pida a su coordinación que se lo asignen). Perfil, campana, manual y tema siguen para
-todos. La pantalla para que el superadministrador cambie los módulos llega con ACC-09
-(pendiente); hasta entonces se cambian solo por migración.
+todos. Los módulos se marcan en «Componentes y nodos», en el campo «Módulos», que ve y
+guarda solo el superadministrador.
 *Origen:* DOC-25, DOC-33 · *Código:* `Componente::MODULOS`, `componentes.modulos`, Gate `modulo`, rutas `can:modulo,'…'`, trait `ExigeModulo` en las Policies, `InicioController`, `inicio.blade.php`.
 
 **RN-50. Coordinador líder.** Es el rol Administración: no pertenece a ningún componente,
@@ -158,8 +160,8 @@ datos en su ficha.
 
 **RN-51. Documentos es de Calle.** El repositorio documental pertenece a un solo componente
 mientras documentos y carpetas no tengan componente. Encender el módulo Documentos en un
-segundo componente mostraría los documentos de Calle; impedirlo en la pantalla de módulos
-llega con ACC-09 (pendiente).
+segundo componente mostraría los documentos de Calle; por eso la pantalla de módulos no lo
+deja: «Documentos ya es de Calle: no se puede usar en dos componentes».
 *Origen:* DOC-25 (decisión de Edwar del 2026-11-20) · *Código:* rutas `can:modulo,'documentos'`, `DocumentoPolicy`, `CarpetaPolicy`, `EnlaceCargaPolicy` con `ExigeModulo`.
 
 ### Seguridad CCTV
@@ -297,8 +299,7 @@ Edición, solo quien tenga «Aprueba novedades de turno» (se marca por persona 
 Usuarios). Rechazar exige comentario. A quien aprueba le llegan las novedades por la
 campana. Desde DOC-25, cada quien aprueba solo las novedades de su componente (RN-01), y el
 aviso va a quienes aprueban **en el componente de la persona de campo**, más el coordinador
-líder (RN-50), no a toda la dependencia. *El cambio del aviso se aplica con ACC-10
-(pendiente): hoy sigue llegando a quienes aprueban en toda la dependencia.*
+líder (RN-50), no a toda la dependencia.
 *Origen:* F-04 §2, D-13, DOC-25 · *Código:* `User::puedeAprobarNovedadesEn`, `Novedades::avisar`.
 
 **RN-24. El turno se reconoce por la entrada y la salida.** Entran los turnos cuyo inicio cae
@@ -314,7 +315,6 @@ sin día de descanso ni ausencia) y 30 min después del inicio no ha marcado, le
 novedad y se avisa a Edición, Coordinación y Administración. Si marca después, se cierra
 sola como «Corregida» y queda la tardanza. Desde DOC-25 el aviso va a Edición y Coordinación
 **del componente de la persona** y al coordinador líder (RN-50), no a toda la dependencia.
-*Se aplica con ACC-10 (pendiente): hoy sigue llegando a toda la dependencia.*
 *Origen:* F-04, D-08, DOC-25 · *Código:* `RevisorEntradas`, `turnos:revisar-entradas` (cada 15 min).
 
 **RN-26. Ausencias.** Por rango de fechas, con un código que no es turno (D, VAC, I, P,
@@ -363,11 +363,9 @@ nacen con las horas del archivo; corregirlas después sigue siendo del superadmi
 *Origen:* D-19, DOC-20, DOC-24, DOC-34 · *Código:* `DerivacionPolicy::corregirHoras`, `cargarEvidencia`.
 
 **RN-33. Avisos de derivaciones.** Un solo aviso cuando el caso pasa 3 h sin atención,
-para Edición y Coordinación de la dependencia. Al atenderse, quien lo creó recibe el suyo
-y se retira el de vencido. Ya no hay recordatorio cada 30 min. Desde DOC-25 el aviso de
-vencido va a Edición y Coordinación **del componente del caso** y al coordinador líder
-(RN-50): Administración pasa a recibirlo. *Se aplica con ACC-10 (pendiente): hoy sigue
-llegando a Edición y Coordinación de toda la dependencia.*
+para Edición y Coordinación **del componente del caso** y para el coordinador líder (RN-50):
+Administración también lo recibe (DOC-25; antes iba a toda la dependencia). Al atenderse,
+quien lo creó recibe el suyo y se retira el de vencido. Ya no hay recordatorio cada 30 min.
 *Origen:* D-19, D-21, DOC-20, DOC-25 · *Código:* `DerivacionPendiente`, `CasoAtendido`, `derivaciones:recordar`.
 
 **RN-34. Trazabilidad.** La lista y la ficha muestran quién creó el caso y cuándo, quién
@@ -421,8 +419,7 @@ también tienen que estar en turno.
 **RN-45. Avisos de supervisión.** Incidencia Relevante o Crítica, casos escalados o
 calificación global de 1 o 2 avisan por la campana a Edición y Coordinación, en la pestaña
 «Supervisión». Desde DOC-25 el aviso va a Edición y Coordinación **del componente de la
-supervisión** y al coordinador líder (RN-50): Administración pasa a recibirlo. *Se aplica con
-ACC-10 (pendiente): hoy sigue llegando a Edición y Coordinación de toda la dependencia.*
+supervisión** y al coordinador líder (RN-50): Administración también lo recibe.
 *Origen:* DOC-13, DOC-25 · *Código:* `SupervisionImportante`.
 
 **RN-46. Ubicación imprecisa.** Una ubicación con error mayor a la «Precisión mínima» del
@@ -469,7 +466,7 @@ No hay tabla `parametros` (constitución, stack). Los valores viven en tres luga
 |---|---|---|
 | `config/repositorio.php` | Formatos y tamaño máximo (25 MB), cargas por tandas (300 / 50 / 150 MB), lado máximo de las fotos, horario hábil, festivos 2026–2027, elementos por página | Desarrollo (y variables del `.env`) |
 | Reglas del componente (`Componente::REGLAS`, pantalla «Componentes y nodos») | Jornada esperada, tolerancia, duración máxima, turnos por día, tramos de descanso, ventanas de reconocimiento (90/180 min), aviso «no registró entrada» (30 min), foto y ubicación obligatorias, autorregistro, cargos | Coordinación en adelante |
-| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV (RN-49) | Solo el superadministrador. Hoy por migración; la pantalla llega con ACC-09 |
+| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV y los de Habitante de Calle (RN-49) | Solo el superadministrador, en «Componentes y nodos» → Módulos. Al arrancar, Calle tiene los cuatro primeros y Básica y Estabilización ninguno (migración) |
 | Catálogo de la malla («Tipos de turno», «Puntos críticos») | Códigos, horarios, días y horas de nómina; puntos con ubicación | Edición en adelante |
 | Constantes en código | Meta de derivaciones (180 min), recordatorio (30 min), 42 h semanales, 200 documentos por lote | Desarrollo. Candidatas a parámetro (C-02) |
 
@@ -485,7 +482,7 @@ No hay tabla `parametros` (constitución, stack). Los valores viven en tres luga
 | PA-06 | EVENT tiene 0 horas de nómina: ¿cuenta como día laborado? | Nómina | DOC-9 |
 | PA-07 | ¿Las horas de 12 a 6 a. m. de un domingo, en un turno que empezó el sábado, van al 125 %? ¿Cómo se combinan extras y recargos? (F-05 §5) | Nómina | DOC-10 |
 | PA-08 | ¿N1 y N1. pasan a N1 y N2 para no confundirse? | Nómina | No |
-| ~~PA-09~~ | Resuelta en DOC-25: el aviso de derivación vencida va a Edición y Coordinación del componente del caso y al coordinador líder (Administración). Se aplica con ACC-10 (RN-33) | Edwar | No |
+| ~~PA-09~~ | Resuelta en DOC-25: el aviso de derivación vencida va a Edición y Coordinación del componente del caso y al coordinador líder (Administración) (RN-33) | Edwar | No |
 | PA-10 | Plazos de retención de las fotos de turnos (se propuso: reducir a los 3 meses, borrar a los 3 años) | Talento Humano / jurídica | No |
 
 ## Candidatos para la siguiente versión
