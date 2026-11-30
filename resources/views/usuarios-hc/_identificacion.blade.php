@@ -47,3 +47,43 @@
         </div>
     @endforeach
 </fieldset>
+
+{{-- UHC-09: la foto (opcional), sin sello ni ubicación (PA-15). Al corregir, la vigente y la casilla para quitarla. --}}
+<fieldset class="space-y-3">
+    <legend class="mb-2 text-sm font-semibold text-[var(--text)]">Foto (opcional)</legend>
+
+    @if($ficha?->foto_id && $ficha->foto)
+        <div class="flex flex-wrap items-start gap-4 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3">
+            <button type="button" data-foto-abrir class="shrink-0 cursor-zoom-in rounded-md transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--primary)]" title="Ver en grande">
+                <img src="{{ route('usuarios-hc.foto', $ficha) }}" alt="Foto actual de {{ $ficha->nombre_completo }}" class="h-40 w-32 rounded-md object-cover ring-1 ring-[var(--border)]">
+            </button>
+            <div class="min-w-48 flex-1 space-y-3">
+                <p class="text-sm font-medium text-[var(--text)]">Foto actual</p>
+                <button type="button" data-foto-abrir class="text-sm text-[var(--primary)] underline">Ver en grande</button>
+                <label class="flex items-center gap-2 whitespace-nowrap text-sm text-[var(--text)]">
+                    <input type="checkbox" name="quitar_foto" value="1" @checked(old('quitar_foto'))>
+                    Quitar la foto
+                </label>
+                <p class="text-xs text-[var(--muted)]">Para cambiarla, elige otra abajo. La anterior se conserva en el historial.</p>
+            </div>
+        </div>
+        {{-- Visor: la misma foto en grande, sin salir del formulario. Los botones son type="button" para no enviarlo. --}}
+        <dialog data-foto-visor aria-label="Foto de {{ $ficha->nombre_completo }}"
+            class="m-auto max-h-[92vh] max-w-[92vw] overflow-visible bg-transparent p-0 opacity-0 scale-95 transition-all transition-discrete duration-200 ease-out open:opacity-100 open:scale-100 starting:open:opacity-0 starting:open:scale-95 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:backdrop:bg-black/75 starting:open:backdrop:bg-black/0">
+            <figure class="relative">
+                <img data-foto-grande alt="Foto de {{ $ficha->nombre_completo }}" data-src="{{ route('usuarios-hc.foto', $ficha) }}"
+                    class="max-h-[85vh] max-w-[90vw] rounded-lg object-contain shadow-2xl">
+                <figcaption class="mt-2 text-center text-sm text-white/90">{{ $ficha->nombre_completo }}</figcaption>
+                <button type="button" data-foto-cerrar aria-label="Cerrar"
+                    class="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full bg-[var(--card)] text-lg text-[var(--text)] shadow-lg ring-1 ring-[var(--border)] hover:bg-[var(--border)]">✕</button>
+            </figure>
+        </dialog>
+
+        <p class="text-sm font-medium text-[var(--text)]">Cambiar por otra</p>
+    @endif
+
+    <x-campo-archivo nombre="foto" camara formatos="imagenes" :sello="null" />
+    <p class="text-xs text-[var(--muted)]">JPG, PNG o WEBP. Se guarda sin los datos de ubicación de la cámara.</p>
+    @error('foto')<p class="{{ $error }}">{{ $message }}</p>@enderror
+    @error('quitar_foto')<p class="{{ $error }}">{{ $message }}</p>@enderror
+</fieldset>

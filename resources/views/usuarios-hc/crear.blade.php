@@ -1,4 +1,4 @@
-{{-- DOC-26 (UHC-08): crear una ficha. Sin foto todavía (UHC-09). El aviso de coincidencias lo pone resources/js/usuario-hc.js. --}}
+{{-- DOC-26 (UHC-08): crear una ficha. El aviso de coincidencias lo pone resources/js/usuario-hc.js. --}}
 @extends('layouts.app')
 @section('titulo', 'Nueva ficha')
 
@@ -7,7 +7,7 @@
     <h1 class="text-lg font-semibold text-[var(--text)]">Nueva ficha de Usuario HC</h1>
     <p class="mb-4 text-sm text-[var(--muted)]">Registra a la persona una sola vez. Mientras escribes, te avisamos si ya hay una ficha parecida.</p>
 
-    <form method="POST" action="{{ route('usuarios-hc.store') }}" data-usuario-hc-form data-coincidencias-url="{{ route('usuarios-hc.coincidencias') }}" class="space-y-5 rounded-xl bg-[var(--card)] p-4 ring-1 ring-[var(--border)] sm:p-5">
+    <form method="POST" action="{{ route('usuarios-hc.store') }}" enctype="multipart/form-data" data-usuario-hc-form data-coincidencias-url="{{ route('usuarios-hc.coincidencias') }}" class="space-y-5 rounded-xl bg-[var(--card)] p-4 ring-1 ring-[var(--border)] sm:p-5">
         @csrf
 
         @include('usuarios-hc._identificacion')

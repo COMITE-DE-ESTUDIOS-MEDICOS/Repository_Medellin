@@ -92,7 +92,7 @@
     <p>Inclusión Social trabaja por <strong>componentes</strong>: Calle, Básica y Estabilización. Cada persona pertenece a uno y Documenta le muestra solo lo de su componente: las partes que ese componente usa (Documentos, Turnos, Atención territorial) y sus datos (personas de campo, marcaciones, casos, supervisiones). Hoy solo Calle usa esas partes; Básica y Estabilización tendrán las suyas más adelante.</p>
     <ul>
         <li><strong>Lectura, Edición y Coordinación:</strong> en el menú ves <strong>Componente</strong> con el nombre del tuyo. Trabajas solo en ese componente; si te corresponde otro, pídelo a quien administra los usuarios.</li>
-        <li><strong>Administración</strong> no pertenece a ningún componente: trabaja en todos, uno a la vez, y elige en cuál desde el menú.</li>
+        <li><strong>Administración</strong> no pertenece a ningún componente: trabaja en todos, uno a la vez, y elige en cuál desde el menú. El superadministrador también lo elige así.</li>
     </ul>
 
     <h4>Cambiar de componente <span class="rol si">Administración</span></h4>
@@ -434,7 +434,7 @@
     <div class="roles">{!! $roles('Coordinación', 'Administración') !!}</div>
 
     <h3>Componentes y nodos</h3>
-    <p>Crear componentes (Calle, Básica…), sus nodos y la lista de cargos, y ajustar sus reglas: jornada, tolerancia, tolerancia de horas extra (40 a 60 min), duración máxima por cargo, descanso, foto u ubicación obligatoria, autorregistro, turnos por día y cuándo reconocer el turno o avisar «no registró entrada». Todo en un panel lateral: <strong>Nuevo componente</strong> o <strong>Editar</strong> en su fila. Los nodos se agregan, se ordenan arrastrando y se desactivan ahí mismo (no se borran). Coordinación ve solo su componente; Administración, el que tenga elegido en el menú.</p>
+    <p>Crear componentes (Calle, Básica…), sus nodos y la lista de cargos, y ajustar sus reglas: jornada, tolerancia, tolerancia de horas extra (40 a 60 min), duración máxima por cargo, descanso, foto u ubicación obligatoria, autorregistro, turnos por día y cuándo reconocer el turno o avisar «no registró entrada». Todo en un panel lateral: <strong>Nuevo componente</strong> o <strong>Editar</strong> en su fila. Los nodos se agregan, se ordenan arrastrando y se desactivan ahí mismo (no se borran). Coordinación ve solo su componente; Administración, el que tenga elegido en el menú. Crear un componente y marcar sus <strong>Módulos</strong> (las partes de Documenta que usa, como Documentos, Turnos o Derivaciones) lo hace solo el superadministrador; los demás roles no ven ese campo. Documentos solo puede estar en un componente (hoy, Calle).</p>
     <ul>
         <li><strong>Cargos que supervisan:</strong> los cargos que pueden registrar supervisiones (en Calle, «Apoyo al control territorial»). Tiene que estar escrito igual que en «Cargos».</li>
         <li><strong>Salida mínima (minutos):</strong> volver a marcar antes de esto, después de la última marca, es un reintento: no cambia de entrada a salida ni al revés (30 de fábrica).</li>

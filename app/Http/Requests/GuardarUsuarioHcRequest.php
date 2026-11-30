@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\UsuarioHc;
+use App\Rules\LadoMaximoImagen;
 use App\Services\ContextoDependencia;
+use App\Services\FichasUsuariosHc;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -66,6 +68,15 @@ class GuardarUsuarioHcRequest extends FormRequest
         $sd = UsuarioHc::SIN_DOCUMENTO;
 
         return $this->reglasDeCorreccion($ficha) + [
+            // La foto es opcional (D10). Se recodifica en el servicio; aquí, formato, tamaño y lado.
+            'foto' => [
+                'bail', 'nullable', 'file', 'max:'.config('repositorio.tamano_maximo_kb'),
+                // `extensions` mira el nombre del archivo; `mimes` y `mimetypes`, el contenido.
+                'extensions:'.implode(',', config('repositorio.formatos.imagenes.extensiones')),
+                'mimes:'.implode(',', config('repositorio.formatos.imagenes.extensiones')),
+                'mimetypes:'.implode(',', config('repositorio.formatos.imagenes.mimetypes')),
+                new LadoMaximoImagen,
+            ],
             'tipo_documento' => ['required', 'string', Rule::in($tipos)],
             'numero_documento' => [
                 'bail', 'nullable', Rule::requiredIf(fn () => $this->input('tipo_documento') !== $sd),
@@ -97,8 +108,9 @@ class GuardarUsuarioHcRequest extends FormRequest
     private function reglasDeCorreccion(?UsuarioHc $ficha): array
     {
         return $ficha === null ? [] : [
-            'motivo' => ['nullable', 'string', 'max:1000'],
+            'motivo' => ['nullable', 'string', 'max:'.FichasUsuariosHc::MOTIVO_MAXIMO],
             'revision' => ['required', 'integer', 'min:0'],
+            'quitar_foto' => ['nullable', 'boolean'],
             'estado_vital' => ['required', Rule::in([UsuarioHc::VIVA, UsuarioHc::FALLECIDA])],
             'fecha_fallecimiento' => ['nullable', 'date_format:Y-m-d'],
         ];
@@ -107,7 +119,14 @@ class GuardarUsuarioHcRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'revision.required' => 'Recarga la página: la ficha se abrió sin su número de revisión.',
+            'foto.max' => 'La foto supera el tamaño máximo permitido ('.round(config('repositorio.tamano_maximo_kb') / 1024).' MB).',
+            'foto.extensions' => 'La foto debe ser JPG, PNG o WEBP.',
+            'foto.mimes' => 'La foto debe ser JPG, PNG o WEBP.',
+            'foto.mimetypes' => 'El contenido del archivo no corresponde a una foto JPG, PNG o WEBP.',
+            'foto.uploaded' => 'La foto no se pudo subir. Prueba con una más liviana.',
+            'revision.required' => 'El formulario llegó incompleto. Recarga la página y vuelve a hacer el cambio.',
+            'revision.integer' => 'El formulario llegó incompleto. Recarga la página y vuelve a hacer el cambio.',
+            'revision.min' => 'El formulario llegó incompleto. Recarga la página y vuelve a hacer el cambio.',
             'estado_vital.in' => 'Elige «Viva» o «Fallecida».',
             'fecha_fallecimiento.date_format' => 'Escribe la fecha de fallecimiento completa (día, mes y año).',
             'numero_documento.required' => 'Escribe el número de documento, o elige «Sin documento».',
@@ -163,6 +182,6 @@ class GuardarUsuarioHcRequest extends FormRequest
 
         return $campo === 'numero_documento'
             ? "Ya existe una ficha con ese documento: {$otra->nombre_completo}".($otra->numero_ficha ? ", ficha {$otra->numero_ficha}" : '')
-            : "Ya existe una ficha con ese número de ficha: {$otra->nombre_completo}, {$otra->documentoLegible()}";
+            : "Ya existe una ficha con ese número: {$otra->nombre_completo}, {$otra->documentoLegible()}";
     }
 }
