@@ -45,6 +45,19 @@ Documentación oficial: <https://filamentphp.com/docs> (secciones *Tables*, *For
 5. **Parámetros por nombre.** En los closures de Filament se inyecta por nombre:
    `$data`, `$record`, `$state`, `$get`, `$rule`… Con otro nombre (`$datos`, `$regla`)
    falla.
+6. **Lo que el navegador no debe cambiar va con `#[Locked]`, y `boot()` autoriza en cada
+   petición.** Livewire deja que el navegador reescriba las propiedades públicas. El id del
+   registro y la revisión (para el aviso de «otra persona cambió la ficha») llevan
+   `#[Locked]`, y `boot()` vuelve a comprobar el permiso y a buscar el registro **con scope**
+   en cada petición: la ruta solo protege la primera carga. Ejemplo:
+   `app/Livewire/UsuariosHc/Caracterizacion.php` (`$fichaId`, `$revision`).
+
+## Columnas de una `Section` según su ancho
+
+Las columnas de un `Schema` dependen por defecto del ancho de la pantalla, así que una
+sección a media fila se aprieta como si tuviera la pantalla entera. Para que dependan del
+ancho de la sección: `->gridContainer()->columns(['default' => 1, '@md' => 2, '@4xl' => 3])`
+(las claves con `@` miden el contenedor). Ejemplo: `Caracterizacion::form()`.
 
 ## Agregar una tabla
 
@@ -75,4 +88,5 @@ de PHP **intl**, **xmlreader** y **zip**.
 | Tipos de turno | Personas de campo → «Tipos de turno» | Edición en adelante |
 | Puntos críticos (con «Ver en el mapa») | En turno ahora → «Puntos críticos» | Edición en adelante |
 | En turno ahora (solo consulta: páginas, búsqueda y filtros) | Turnos → «En turno ahora» | Edición en adelante |
-| Usuarios HC (búsqueda con `UsuarioHc::buscar()`, búsqueda y filtros guardados en la sesión, página en la dirección) | «Usuarios HC», en el menú principal | Todos los roles de un componente con el módulo |
+| Usuarios HC (búsqueda con `UsuarioHc::buscar()`, búsqueda y filtros guardados en la sesión, página en la dirección) | Personas atendidas → «Usuarios HC» | Todos los roles de un componente con el módulo |
+| Caracterización de un Usuario HC (un formulario de Filament en una sola pantalla, armado desde `UsuarioHc::CAMPOS`; `#[Locked]` en la ficha y la revisión, deshabilitado si no puede editar) | «Usuarios HC» → acción «Caracterización» de la fila | Edición en adelante del componente que conoce a la persona; el coordinador líder y el superadministrador |
