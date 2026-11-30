@@ -602,6 +602,16 @@ desde «Componentes y nodos» (PA-29). El Dueño de Producto es Edwar; José des
 - Aviso, sin bloquear, cuando un diagnóstico no corresponde a la edad o el sexo que indica el
   CIE-10 (PA-25).
 - Búsqueda de nombres por cómo suenan («Yeison» y «Jeison») (PA-21).
+- **Dudas de la construcción de UHC-07 y UHC-12 (José, 2026-11-27), para Edwar.** Hoy funcionan
+  como se describe; cambiarlas es una regla nueva:
+  - ¿Se rechaza una fecha de fallecimiento posterior a hoy (en Bogotá)? Hoy se acepta: §2 solo
+    dice que puede no conocerse.
+  - Un documento anterior que hoy tiene vigente otra persona: ¿se oculta en la búsqueda, como la
+    ficha reasignada (§1)? Hoy la búsqueda muestra a las dos.
+  - ¿Se guarda el alias anterior como dato buscable? Hoy no: §1 nombra solo nombre, documento y
+    ficha.
+  - El motivo que se escribe al corregir va también a la pantalla de Auditoría (§6.2) y puede
+    traer datos de salud. ¿Se advierte en el formulario que no los lleve?
 
 ## Historial de cambios
 
