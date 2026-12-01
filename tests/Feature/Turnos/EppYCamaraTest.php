@@ -84,6 +84,8 @@ class EppYCamaraTest extends TestCase
 
     public function test_ca03_la_respuesta_queda_en_la_entrada_y_en_el_reporte(): void
     {
+        // Entrada a las 8 a. m.: la salida (8 h después) cae el mismo día, que es lo que exporta el Excel.
+        $this->travelTo(now(config('repositorio.horario.zona'))->setTime(8, 0));
         $this->marcar(['epp' => 'si'])->assertSessionHasNoErrors();
         $this->assertTrue(Marcacion::sole()->epp_recibidos);
         $this->actingAs($this->coordinador)->get(route('admin.turnos.marcaciones.index'))->assertSee('EPP ✓');
