@@ -304,7 +304,7 @@ class UsuariosHcCorregirCasosTest extends TestCase
         $coordinacion = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia, $this->basica);
 
         $this->actingAs($coordinacion)->put(route('usuarios-hc.update', $this->ficha), $this->datos($this->ficha, ['primer_nombre' => 'Coord']))
-            ->assertSessionHasNoErrors()->assertRedirect(route('usuarios-hc.index'));
+            ->assertSessionHasNoErrors()->assertRedirect(route('usuarios-hc.show', $this->ficha));
         $this->assertSame('Coord', $this->ficha->fresh()->primer_nombre);
     }
 
@@ -315,7 +315,7 @@ class UsuariosHcCorregirCasosTest extends TestCase
 
         $this->actingAs($super)->withSession(['dependencia_id' => $this->dependencia->id, 'componente_id' => $this->basica->id])
             ->put(route('usuarios-hc.update', $this->ficha), $this->datos($this->ficha, ['primer_nombre' => 'Super']))
-            ->assertSessionHasNoErrors()->assertRedirect(route('usuarios-hc.index'));
+            ->assertSessionHasNoErrors()->assertRedirect(route('usuarios-hc.show', $this->ficha));
 
         $this->assertSame('Super', $this->ficha->fresh()->primer_nombre);
         $this->assertSame($super->id, $this->ficha->fresh()->actualizado_por);

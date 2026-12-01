@@ -58,8 +58,24 @@ class UsuarioHcController extends Controller
             throw $this->repetido($e, $request, $datos);
         }
 
-        // «Ver la ficha» llega con UHC-11: hasta entonces, la lista.
-        return redirect()->route('usuarios-hc.index')->with('exito', "Ficha de {$ficha->nombre_completo} creada.");
+        return redirect()->route('usuarios-hc.show', $ficha)->with('exito', "Ficha de {$ficha->nombre_completo} creada.");
+    }
+
+    /** UHC-11: la ficha. Identificación y foto para todo el que la ve; lo sensible lo decide la vista con `@can`. */
+    public function show(UsuarioHc $usuarioHc)
+    {
+        return view('usuarios-hc.ver', ['ficha' => $usuarioHc->load(['componenteRegistro', 'foto'])]);
+    }
+
+    /** UHC-11: el historial de cambios. La ruta lleva `can:verCaracterizacion`; cada apertura queda auditada, sin valores. */
+    public function historial(UsuarioHc $usuarioHc)
+    {
+        $this->auditor->registrar(AccionAuditoria::UsuarioHcConsultado, $usuarioHc,
+            "Abrió el historial de la ficha n.º {$usuarioHc->getKey()}", ['parte' => 'historial']);
+
+        $cambios = $usuarioHc->cambios()->with(['usuario', 'componente'])->latest()->latest('id')->paginate(50);
+
+        return view('usuarios-hc.historial', ['ficha' => $usuarioHc, 'cambios' => $cambios]);
     }
 
     /** UHC-12: corregir la identificación y el estado vital. La pantalla de UHC-13 la completa. */
@@ -86,8 +102,7 @@ class UsuarioHcController extends Controller
             return redirect()->route('usuarios-hc.edit', $usuarioHc)->with('error', 'No cambiaste ningún dato, así que no se guardó nada.');
         }
 
-        // «Ver la ficha» llega con UHC-11: hasta entonces, la lista.
-        return redirect()->route('usuarios-hc.index')->with('exito', "Ficha de {$usuarioHc->nombre_completo} corregida.");
+        return redirect()->route('usuarios-hc.show', $usuarioHc)->with('exito', "Ficha de {$usuarioHc->nombre_completo} corregida.");
     }
 
     /** Dos personas guardaron lo mismo a la vez: gana el índice único (23000); si no es eso, el error sigue. */

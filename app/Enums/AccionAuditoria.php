@@ -143,7 +143,7 @@ enum AccionAuditoria: string
             self::AvisoEnviado => 'Envió un aviso por la campana',
             self::UsuarioHcCreado => 'Creó un Usuario HC',
             self::UsuarioHcActualizado => 'Corrigió un Usuario HC',
-            self::UsuarioHcConsultado => 'Abrió la caracterización de un Usuario HC',
+            self::UsuarioHcConsultado => 'Abrió la caracterización o el historial de un Usuario HC',
             self::UsuarioHcFotoVista => 'Vio la foto de un Usuario HC',
             self::CasoCctvRegistrado => 'Registró un caso de Seguridad CCTV',
             self::CasoCctvCorregido => 'Corrigió un caso de Seguridad CCTV',

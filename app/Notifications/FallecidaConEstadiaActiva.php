@@ -40,8 +40,8 @@ class FallecidaConEstadiaActiva extends Notification
     {
         return [
             'mensaje' => "{$this->ficha->nombre_completo} fue marcada como fallecida y sigue con estadía activa en {$this->estadia->componente?->nombre}: registra su egreso.",
-            // Relativa; la ficha no tiene ruta todavía: va la lista.
-            'url' => route('usuarios-hc.index', [], false),
+            // Relativa, a la ficha.
+            'url' => route('usuarios-hc.show', $this->ficha, false),
         ];
     }
 }

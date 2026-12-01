@@ -30,5 +30,10 @@ Route::get('{usuarioHc}/foto', [UsuarioHcFotoController::class, 'ver'])->whereNu
 // UHC-14: la caracterización (sensible: Edición en adelante y el componente que conoce la ficha).
 Route::get('{usuarioHc}/caracterizacion', [UsuarioHcCaracterizacionController::class, 'ver'])->whereNumber('usuarioHc')
     ->middleware('can:verCaracterizacion,usuarioHc')->name('caracterizacion');
+// UHC-11: la ficha (identificación y foto: todo rol) y su historial (como la caracterización, auditado).
+Route::get('{usuarioHc}', [UsuarioHcController::class, 'show'])->whereNumber('usuarioHc')
+    ->middleware('can:view,usuarioHc')->name('show');
+Route::get('{usuarioHc}/historial', [UsuarioHcController::class, 'historial'])->whereNumber('usuarioHc')
+    ->middleware('can:verCaracterizacion,usuarioHc')->name('historial');
 Route::put('{usuarioHc}', [UsuarioHcController::class, 'update'])->whereNumber('usuarioHc')
     ->middleware('can:update,usuarioHc')->name('update');

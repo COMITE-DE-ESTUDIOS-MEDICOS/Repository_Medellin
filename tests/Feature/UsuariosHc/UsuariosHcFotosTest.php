@@ -127,7 +127,7 @@ class UsuariosHcFotosTest extends TestCase
 
         foreach ($casos as $i => [$formato, $nombre]) {
             $this->crear(['numero_documento' => (string) (7000 + $i), 'foto' => $this->imagen($formato, $nombre)])
-                ->assertSessionHasNoErrors()->assertRedirect(route('usuarios-hc.index'));
+                ->assertSessionHasNoErrors()->assertRedirectContains('/usuarios-hc/');
 
             $foto = UsuarioHc::where('numero_documento', (string) (7000 + $i))->firstOrFail()->foto;
             $this->assertNotNull($foto, $nombre);
