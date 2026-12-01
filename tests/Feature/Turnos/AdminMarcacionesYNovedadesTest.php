@@ -73,8 +73,11 @@ class AdminMarcacionesYNovedadesTest extends TestCase
         Marcacion::factory()->de($this->persona)->create(['marcada_at' => $noche]);
         Marcacion::factory()->de($this->persona)->salida()->create(['marcada_at' => $noche->copy()->addHours(8)->addMinutes(30)]);
 
+        // Con el rango del turno: el de por defecto empieza el 1 del mes, y el 1 y el 2 de cada mes
+        // dejaba por fuera un turno de hace dos días.
+        $rango = ['desde' => $noche->toDateString(), 'hasta' => $noche->copy()->addDay()->toDateString()];
         $turnos = $this->hojaXlsx(
-            $this->actingAs($this->coordinador)->get(route('admin.turnos.marcaciones.exportar'))->assertOk(),
+            $this->actingAs($this->coordinador)->get(route('admin.turnos.marcaciones.exportar', $rango))->assertOk(),
             'Turnos',
         );
 

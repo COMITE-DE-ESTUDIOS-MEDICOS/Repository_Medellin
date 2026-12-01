@@ -13,6 +13,7 @@
 | Recepción externa | Lo que llega de fuera por enlaces de carga | `enlaces_carga`, `recepciones` |
 | Turnos | Personas de campo, marcación, novedades, catálogo de la malla, ausencias | `componentes`, `nodos`, `colaboradores`, `enlaces_turno`, `marcaciones`, `novedades_turno`, `tipos_turno`, `puntos_criticos`, `ausencias` |
 | Atención territorial | Derivaciones y su respuesta; supervisión territorial; Seguridad CCTV | `derivaciones`, `supervisiones`, `casos_cctv` |
+| Personas atendidas | Usuarios HC: la ficha de cada habitante de calle, su caracterización, su foto y su historial (DOC-26) | `usuarios_hc`, `usuario_hc_identidades`, `usuario_hc_caracterizaciones`, `usuario_hc_respuestas`, `usuario_hc_cambios`, `usuario_hc_fotos`, `catalogo_cie10`, `catalogo_paises` |
 | Administración | Dependencias, usuarios (con su rol y su componente, DOC-25), auditoría, avisos | `dependencias`, `users`, `dependencia_usuario`, `auditorias`, `avisos`, `notifications` |
 
 `enlaces_turno` lo comparten Turnos y Atención territorial: el mismo enlace por cédula
@@ -21,6 +22,13 @@ sirve para marcar, para reportar una derivación o para atender un caso de Segur
 ## Estados
 
 Los estados reemplazan al borrado (constitución IV).
+
+**Usuarios HC (DOC-26): el historial es el registro de verdad.** Al cambiar o quitar una
+respuesta de la caracterización, la fila vigente de la respuesta se borra y se escribe la nueva;
+la anterior queda completa en el historial de la ficha (`usuario_hc_cambios`): su código antes y
+después, su texto, quién, cuándo y por qué. Ningún dato se pierde, pero la fila sí se borra: es
+una **excepción explícita a «no borrar»** (constitución IV), decidida por Edwar (P-17 de DOC-26).
+La ficha, sus identidades, sus fotos y su historial no se borran nunca (RN-55).
 
 ### Documento y carpeta
 
@@ -96,7 +104,8 @@ otro componente da «No encontrado» o «No tienes permiso», también por direc
 sale en listas, contadores ni reportes. Administración y el superadministrador ven el
 componente que eligen en el menú (RN-50). Quien no tiene componente no ve ningún dato. Los
 documentos, carpetas y enlaces de carga no tienen componente (RN-51). La vía pública (enlaces
-por cédula) no cambia.
+por cédula) no cambia. **Excepción:** las fichas de Usuarios HC se buscan entre los componentes
+con el módulo (RN-52).
 *Origen:* F-02, DOC-25 · *Código:* `DependenciaScope`, `ComponenteScope`, trait `DelComponente`, `ContextoDependencia`, `EstablecerDependencia`.
 
 **RN-02. Rol por dependencia, dentro de un componente.** El rol (Lectura, Edición,
@@ -131,14 +140,20 @@ DOC-22 la cuenta de Authentik es **una por persona, compartida entre las apps**:
 **RN-04. Todo cambio deja auditoría.** Quién, qué, cuándo, IP y navegador. Inactivar
 exige motivo.
 *Origen:* F-01, F-02 · *Código:* `Auditor`, `AccionAuditoria`.
+**En Usuarios HC (DOC-26)** también se auditan las lecturas: abrir la caracterización y ver la
+foto, cada vez (y abrir el historial, cuando exista su pantalla, UHC-11). La auditoría de una corrección lleva solo los nombres de los
+campos y el motivo, **no los valores**: esos están en el historial de la ficha, que ve quien
+puede ver la caracterización (RN-56).
 ⚠️ Excepción encontrada: borrar un comentario no se audita (`ComentarioDocumentoController::destroy`). Ver C-01.
 
 **RN-49. Módulos por componente.** Cada componente tiene su lista de módulos; un usuario
 solo abre los módulos de su componente y, dentro de ellos, lo que su rol permite. La lista
 la cambia solo el superadministrador. Los módulos son Documentos, Turnos, Derivaciones,
-Supervisión y Seguridad CCTV (`seguridad_cctv`), más los de Habitante de Calle (Usuarios HC e
-Ingresos y egresos, DOC-26 y DOC-27). Calle nace con Documentos, Turnos, Derivaciones y
-Supervisión; Básica y Estabilización, sin ninguno por ahora; los demás los enciende el
+Supervisión y Seguridad CCTV (`seguridad_cctv`), más los de Habitante de Calle (Usuarios HC
+(`usuarios_hc`, DOC-26) e Ingresos y egresos, DOC-27). Calle nace con Documentos, Turnos,
+Derivaciones y Supervisión; Básica y Estabilización nacen sin ninguno y el superadministrador
+les enciende **Usuarios HC** desde «Componentes y nodos» (sin migración ni carga de datos).
+Usuarios HC lo abren todos los roles, desde Lectura. Los demás los enciende el
 superadministrador. El menú
 muestra solo los módulos del componente, y abrir por dirección directa una pantalla, una
 descarga o un reporte de un módulo que el componente no tiene da «No tienes permiso». Al
@@ -163,6 +178,68 @@ mientras documentos y carpetas no tengan componente. Encender el módulo Documen
 segundo componente mostraría los documentos de Calle; por eso la pantalla de módulos no lo
 deja: «Documentos ya es de Calle: no se puede usar en dos componentes».
 *Origen:* DOC-25 (decisión de Edwar del 2026-11-20) · *Código:* rutas `can:modulo,'documentos'`, `DocumentoPolicy`, `CarpetaPolicy`, `EnlaceCargaPolicy` con `ExigeModulo`.
+
+### Usuarios HC
+
+**RN-52. Una ficha por persona.** El Usuario HC tiene una sola ficha en la dependencia; no
+pertenece a una sede ni a un componente, pero guarda su **componente de registro** (el de quien
+la crea; para el coordinador líder, el que tenía elegido), que no cambia al editarla. Buscarla
+está permitido entre los componentes con el módulo Usuarios HC, y solo muestra la
+identificación (la lista no muestra fotos). **Es la excepción a RN-01 que DOC-25 dejó
+anunciada;** no cruza dependencias, y toda acción sobre la ficha comprueba la dependencia: la
+ficha de otra dependencia da «No encontrado», también por dirección directa y aunque quien lo
+intente sea coordinador líder en la suya.
+*Origen:* DOC-26 (PA-01, PA-03) · *Código:* `UsuarioHc` (`DependenciaScope`, sin `ComponenteScope`), `UsuarioHcPolicy::before`, `Listado`.
+
+**RN-53. Identidad.** Tipo más número de documento es único en la dependencia (aunque la otra
+ficha se haya creado en otro componente); el número solo lleva letras A–Z (sin tildes ni «ñ»)
+y números (1 a 20), se guarda como se escribió y se compara sin importar mayúsculas; sin
+documento («Sin documento») no hay número. El número de ficha se guarda en mayúsculas y lleva letras A–Z, números y guion (1 a 30, con al menos una letra o un número), se
+compara sin guiones («F-120» = «F120») y es único entre los vigentes. Las identidades anteriores
+(un nombre, un documento o una ficha corregidos) siguen buscables y llevan a la ficha vigente.
+Un nombre parecido a otro (mismo primer nombre y primer apellido, mismo alias, o mismo número
+con otro tipo de documento) avisa con solo la identificación de la otra ficha, y deja crear;
+un documento o una ficha repetidos no dejan.
+*Origen:* DOC-26 (PA-19 a PA-23) · *Código:* `GuardarUsuarioHcRequest`, `UsuarioHc::normalizarCodigo`, `UsuarioHc::buscar`, `usuario_hc_identidades`.
+
+**RN-54. La caracterización es opcional.** Se guarda con todos los campos vacíos o con solo
+algunos; vacío es «no informado». Las listas de opciones viven en la configuración y una opción
+retirada sigue mostrándose en las fichas que ya la tienen. Las opciones que excluyen a las
+demás (como «No consume» o «Ninguna») no se guardan junto con otras; cuáles son lo dice la
+configuración (`excluyentes`).
+*Origen:* DOC-26 (PA-05) · *Código:* `config/repositorio.php` (`usuarios_hc`), `UsuarioHc::CAMPOS`, `FichasUsuariosHc::guardarCaracterizacion`.
+
+**RN-55. Corregir con motivo e historial.** Corregir la identificación, el estado vital o la
+foto pide **motivo** siempre, aunque el dato estuviera vacío (también la primera foto). En la
+caracterización, el motivo se pide al cambiar o quitar un dato que ya estaba informado; llenar
+un campo vacío no lo pide, pero queda en el historial.
+Si otra persona cambió la ficha mientras se editaba, el segundo guardado se rechaza con un
+aviso. Edita el componente donde la persona está activa o, sin estadías, el componente de
+registro; el coordinador líder y el superadministrador, siempre; Lectura nunca. **Hasta que
+llegue DOC-27** (ingresos y egresos, que crea las estadías), solo existe el componente de
+registro: edita el componente que creó la ficha, y quien no lo es recibe rechazo al abrir la
+edición, por dirección directa y al guardar (`editablePor` es igual a `conocidaPor`).
+Nunca se pierde el valor anterior: la respuesta vigente de la caracterización se borra y se
+reemplaza, y la anterior queda completa en el historial (código antes y después, texto, quién,
+cuándo y motivo), que es el registro de verdad; la foto anterior se conserva. Borrar esa fila es
+una **excepción explícita a «no borrar»** (constitución IV; ver «Estados»). La ficha, sus
+identidades, sus fotos y su historial no se borran nunca.
+*Origen:* DOC-26 (PA-04, PA-28, P-17) · *Código:* `FichasUsuariosHc::corregir`, `cambiarEstadoVital`, `guardarCaracterizacion`, `usuario_hc_cambios`, `UsuarioHcPolicy::update`.
+
+**RN-56. Datos sensibles del Usuario HC.** La caracterización y el historial los ven, desde
+Edición, los componentes que **conocen** a la persona (el de registro; con DOC-27, también el
+de una estadía activa o egresada, no el de una estadía anulada), el coordinador líder y el
+superadministrador. Lectura y los componentes que no la conocen ven la identificación y reciben
+rechazo al abrirlos. **Hasta que llegue DOC-27** solo la conoce el componente de registro
+(`conocidaPor`). Abrir la caracterización y ver la foto queda auditado cada vez; la auditoría
+general guarda de cada corrección solo los campos y el motivo, no los valores. La foto es parte
+de la identificación (la puede ver todo componente con el módulo), no sale en la lista: se ve
+solo dentro de la ficha (hoy, en la pantalla de corregir; con UHC-11, también al ver la ficha), se
+guarda sin datos de ubicación y el navegador no la guarda en su caché. Con DOC-27 llegan además:
+la lista dirá el componente donde la persona está activa o «Inactivo», y marcar «Fallecida» a
+alguien con estadía activa avisará por la campana a la Coordinación de ese componente y al
+coordinador líder (UHC-19 a UHC-22; aún no existe).
+*Origen:* DOC-26 (PA-11, PA-15, PA-17) · *Código:* `UsuarioHcPolicy::verCaracterizacion`, `UsuarioHc::conocidaPor`, `UsuarioHcFotoController`, `AccionAuditoria::UsuarioHcConsultado`, `UsuarioHcFotoVista`.
 
 ### Seguridad CCTV
 
@@ -192,8 +269,10 @@ con su autor y comentario; el historial completo se puede descargar.
 *Origen:* F-01, F-02.
 
 **RN-06. Ningún archivo por URL directa.** Toda descarga y vista previa pasa por un
-control de permisos y queda registrada.
-*Origen:* F-02 · *Código:* `DescargaController`, `AlmacenamientoDocumentos`.
+control de permisos y queda registrada. Lo mismo vale para las fotos de Usuarios HC
+(`UsuarioHcFotoController`): se ven solo al abrir la ficha, cada vista queda registrada y el
+navegador no las guarda en su caché (RN-56).
+*Origen:* F-02, DOC-26 · *Código:* `DescargaController`, `AlmacenamientoDocumentos`, `UsuarioHcFotoController`.
 
 **RN-07. Inactivar en vez de borrar.** Edición inactiva documentos (con motivo) y
 carpetas que puede ver. Reactivar documentos: Administración (la única que ve lo
@@ -229,8 +308,11 @@ del enlace.
 *Origen:* F-01, F-03 · *Código:* `EnlaceCarga`, `Recepcion`, `EnvioPublicoController`.
 
 **RN-13. Fotos con sello.** Las fotos tomadas con la cámara llevan hora grande, fecha,
-dirección y coordenadas, sin logos.
-*Origen:* D-01 · *Código:* `resources/js/foto-georreferencial.js`.
+dirección y coordenadas, sin logos. **Excepción:** la foto de la persona en Usuarios HC va
+sin sello ni coordenadas: es un retrato para identificar, no la evidencia de una actuación, y
+las coordenadas serían un dato personal más sin uso (PA-15 de DOC-26). Se puede tomar con la
+cámara o elegir de la galería.
+*Origen:* D-01, DOC-26 · *Código:* `resources/js/foto-georreferencial.js`, `x-campo-archivo` sin `data-sello`.
 
 ### Turnos
 
@@ -466,7 +548,9 @@ No hay tabla `parametros` (constitución, stack). Los valores viven en tres luga
 |---|---|---|
 | `config/repositorio.php` | Formatos y tamaño máximo (25 MB), cargas por tandas (300 / 50 / 150 MB), lado máximo de las fotos, horario hábil, festivos 2026–2027, elementos por página | Desarrollo (y variables del `.env`) |
 | Reglas del componente (`Componente::REGLAS`, pantalla «Componentes y nodos») | Jornada esperada, tolerancia, duración máxima, turnos por día, tramos de descanso, ventanas de reconocimiento (90/180 min), aviso «no registró entrada» (30 min), foto y ubicación obligatorias, autorregistro, cargos | Coordinación en adelante |
-| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV y los de Habitante de Calle (RN-49) | Solo el superadministrador, en «Componentes y nodos» → Módulos. Al arrancar, Calle tiene los cuatro primeros y Básica y Estabilización ninguno (migración) |
+| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV y los de Habitante de Calle (RN-49) | Solo el superadministrador, en «Componentes y nodos» → Módulos. Al arrancar, Calle tiene los cuatro primeros y Básica y Estabilización ninguno (migración); **Usuarios HC** (`usuarios_hc`, DOC-26) lo enciende el superadministrador en Básica y Estabilización, sin migración |
+| Listas de Usuarios HC (`config/repositorio.php`, bloque `usuarios_hc`, DOC-26) | Las opciones cortas de la caracterización (tipos de documento, EPS, sustancias, discapacidad…), cuáles están retiradas y cuáles se excluyen entre sí (RN-54) | Desarrollo (Edwar) y despliegue; sin pantalla. Una opción retirada se marca, no se quita |
+| Catálogos CIE-10 y países (`catalogo_cie10`, `catalogo_paises`, DOC-26) | Diagnósticos y nacionalidad: tablas de referencia de SISPRO, solo lectura, no son parámetros del negocio | Edwar, con un comando que se corre **una sola vez** en cada servidor y con el archivo fuera del repositorio. **Aún no construido** (UHC-15): hasta entonces los campos de diagnóstico y nacionalidad no aparecen |
 | Catálogo de la malla («Tipos de turno», «Puntos críticos») | Códigos, horarios, días y horas de nómina; puntos con ubicación | Edición en adelante |
 | Constantes en código | Meta de derivaciones (180 min), recordatorio (30 min), 42 h semanales, 200 documentos por lote | Desarrollo. Candidatas a parámetro (C-02) |
 
