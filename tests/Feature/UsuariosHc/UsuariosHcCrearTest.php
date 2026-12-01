@@ -64,7 +64,7 @@ class UsuariosHcCrearTest extends TestCase
     public function test_doc26_ca05_se_crea_sin_documento_con_nombre_provisional(): void
     {
         $this->crear(['tipo_documento' => 'SD', 'numero_documento' => null, 'primer_nombre' => 'Provisional', 'primer_apellido' => null])
-            ->assertRedirect(route('usuarios-hc.index'))->assertSessionHas('exito');
+            ->assertRedirectContains('/usuarios-hc/')->assertSessionHas('exito');
 
         $ficha = UsuarioHc::firstOrFail();
         $this->assertSame('SD', $ficha->tipo_documento);

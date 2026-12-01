@@ -67,7 +67,7 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
             // UsuarioHc lleva DependenciaScope y no ComponenteScope: toda la dependencia, nunca otra.
             // componenteRegistro ya salta el de componente (plan D1); sin eso, las
             // fichas de otro componente saldrían sin componente (CA-02).
-            ->query(UsuarioHc::query()->with('componenteRegistro'))
+            ->query(UsuarioHc::query()->with(['componenteRegistro', 'estadiasValidas']))
             // Las identidades anteriores solo hacen falta para la marca, y solo con búsqueda.
             ->modifyQueryUsing(fn (Builder $query) => $query->when($this->hasTableSearch(), fn (Builder $q) => $q->with('identidades')))
             ->searchable()

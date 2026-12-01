@@ -11,6 +11,7 @@ use App\Models\IdentidadUsuarioHc;
 use App\Models\Pais;
 use App\Models\RespuestaUsuarioHc;
 use App\Models\UsuarioHc;
+use App\Notifications\FallecidaConEstadiaActiva;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Closure;
@@ -117,6 +118,12 @@ class FichasUsuariosHc
 
             $this->guardarIdentidades($ficha, $antes);
             $this->historial($ficha, $filas, $motivo);
+
+            // CA-26: no se egresa; se avisa para que lo haga quien corresponde.
+            if ($ficha->wasChanged('estado_vital') && $ficha->estaFallecida()
+                && $estadia = $ficha->estadiaActiva()->first()) {
+                FallecidaConEstadiaActiva::enviar($ficha, $estadia);
+            }
 
             return $this->auditar($ficha, array_column($filas, 'etiqueta'), $motivo);
         }));

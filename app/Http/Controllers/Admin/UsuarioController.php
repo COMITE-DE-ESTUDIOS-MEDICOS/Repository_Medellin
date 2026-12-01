@@ -77,12 +77,12 @@ class UsuarioController extends Controller
         $usuario->dependencias()->syncWithoutDetaching([
             $dependencia->id => [
                 'rol' => $rol->value,
-                'aprueba_novedades' => $request->boolean('aprueba_novedades'),
-                'responsable_cctv' => $request->boolean('responsable_cctv'),
+                'aprueba_novedades' => $this->casilla($request, 'aprueba_novedades', 'turnos', $componente),
+                'responsable_cctv' => $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente),
                 'componente_id' => $componente?->id,
             ],
         ]);
-        $this->sincronizarCustodiaCctv($usuario, $request->boolean('responsable_cctv'));
+        $this->sincronizarCustodiaCctv($usuario, $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente));
 
         $en = $componente ? " en {$componente->nombre}" : '';
 
@@ -92,7 +92,7 @@ class UsuarioController extends Controller
             $esCuentaNueva
                 ? "Creó la cuenta de {$usuario->name} con rol {$rol->etiqueta()}{$en}"
                 : "Dio acceso a {$usuario->name}, que ya tenía cuenta, con rol {$rol->etiqueta()}{$en}",
-            ['componente' => $componente?->nombre, 'responsable_cctv' => $request->boolean('responsable_cctv')],
+            ['componente' => $componente?->nombre, 'responsable_cctv' => $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente)],
         );
 
         // Nueva o ya existente: si está activa, queda en el grupo de
@@ -158,13 +158,13 @@ class UsuarioController extends Controller
         $antes = $this->componenteDeId($usuario->componenteEn($this->contexto->id()));
 
         $cctvAntes = (bool) $usuario->dependencias()->whereKey($this->contexto->id())->first()?->pivot->responsable_cctv;
-        $cctvDespues = $request->boolean('responsable_cctv');
+        $cctvDespues = $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente);
 
         $usuario->dependencias()->updateExistingPivot(
             $this->contexto->id(),
             [
                 'rol' => $rol->value,
-                'aprueba_novedades' => $request->boolean('aprueba_novedades'),
+                'aprueba_novedades' => $this->casilla($request, 'aprueba_novedades', 'turnos', $componente),
                 'responsable_cctv' => $cctvDespues,
                 'componente_id' => $componente?->id,
             ],
@@ -340,6 +340,12 @@ class UsuarioController extends Controller
     protected function componenteElegido(Request $request, RolDependencia $rol): ?Componente
     {
         return $rol === RolDependencia::Administracion ? null : $this->componenteDeId($request->integer('componente_id'));
+    }
+
+    /** Las casillas de Turnos y de CCTV solo valen en un componente con ese módulo; Administración no tiene componente. */
+    protected function casilla(Request $request, string $campo, string $modulo, ?Componente $componente): bool
+    {
+        return $request->boolean($campo) && ($componente === null || $componente->tieneModulo($modulo));
     }
 
     /** Sin el scope de componente: Administración asigna cualquiera de la dependencia. */

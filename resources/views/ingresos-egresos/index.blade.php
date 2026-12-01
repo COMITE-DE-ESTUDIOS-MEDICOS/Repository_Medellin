@@ -1,6 +1,17 @@
-{{-- DOC-27 (IYE-01): la pantalla de Ingresos y egresos, todavía vacía. La tabla llega con IYE-05. --}}
+{{-- DOC-27 (IYE-05): la lista de estadías, tabla de Filament dentro de Documenta. --}}
 @extends('layouts.app')
 @section('titulo', 'Ingresos y egresos')
+
+{{-- Solo en esta página: los estilos y scripts de las piezas de Filament. --}}
+@push('estilos')
+    @filamentStyles
+    @vite('resources/css/filament.css')
+@endpush
+
+@push('scripts')
+    @filamentScripts
+    @livewire('notifications')
+@endpush
 
 @section('contenido')
 
@@ -9,8 +20,6 @@
     <p class="text-sm text-[var(--muted)]">Quién está dentro de cada sede, desde cuándo y cuándo salió.</p>
 </div>
 
-<div class="rounded-lg bg-[var(--card)] p-6 text-center text-sm text-[var(--muted)] ring-1 ring-[var(--border)]">
-    Todavía no hay ingresos registrados.
-</div>
+@livewire(\App\Livewire\IngresosEgresos\Estadias::class)
 
 @endsection

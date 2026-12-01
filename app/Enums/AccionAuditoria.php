@@ -73,6 +73,14 @@ enum AccionAuditoria: string
     case CasoCctvCerradoSinEnlace = 'caso_cctv.cerrado_sin_enlace';
     case CasoCctvAnulado = 'caso_cctv.anulado';
     case CasoCctvArchivoAbierto = 'caso_cctv.archivo_abierto';
+    case EstadiaIngreso = 'estadia.ingreso';
+    case EstadiaEgreso = 'estadia.egreso';
+    case EstadiaCorregida = 'estadia.corregida';
+    case EstadiaReabierta = 'estadia.reabierta';
+    case EstadiaAnulada = 'estadia.anulada';
+    case EstadiaConsultada = 'estadia.consultada';
+    case EstadiaFotoVista = 'estadia.foto_vista';
+    case SedeGuardada = 'sede.guardada';
     case EvidenciaCargadaDesdeFicha = 'caso.evidencia_ficha';
 
     public function etiqueta(): string
@@ -135,7 +143,7 @@ enum AccionAuditoria: string
             self::AvisoEnviado => 'Envió un aviso por la campana',
             self::UsuarioHcCreado => 'Creó un Usuario HC',
             self::UsuarioHcActualizado => 'Corrigió un Usuario HC',
-            self::UsuarioHcConsultado => 'Abrió la caracterización de un Usuario HC',
+            self::UsuarioHcConsultado => 'Abrió la caracterización o el historial de un Usuario HC',
             self::UsuarioHcFotoVista => 'Vio la foto de un Usuario HC',
             self::CasoCctvRegistrado => 'Registró un caso de Seguridad CCTV',
             self::CasoCctvCorregido => 'Corrigió un caso de Seguridad CCTV',
@@ -146,6 +154,14 @@ enum AccionAuditoria: string
             self::CasoCctvAnulado => 'Anuló un caso de Seguridad CCTV',
             self::CasoCctvArchivoAbierto => 'Abrió una imagen de un caso de Seguridad CCTV',
             self::EvidenciaCargadaDesdeFicha => 'Cargó una evidencia desde la ficha',
+            self::EstadiaIngreso => 'Registró un ingreso',
+            self::EstadiaEgreso => 'Registró un egreso',
+            self::EstadiaCorregida => 'Corrigió una estadía',
+            self::EstadiaReabierta => 'Reabrió una estadía',
+            self::EstadiaAnulada => 'Anuló una estadía',
+            self::EstadiaConsultada => 'Abrió una estadía',
+            self::EstadiaFotoVista => 'Vio una foto de una estadía',
+            self::SedeGuardada => 'Guardó una sede',
         };
     }
 }

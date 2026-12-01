@@ -139,4 +139,22 @@ class CasillaTest extends TestCase
         $this->guardar($admin, $conCasilla, ['responsable_cctv' => '0']);
         $this->assertFalse(Gate::forUser($conCasilla->fresh())->allows('view', $carpeta));
     }
+
+    public function test_las_casillas_de_turnos_y_cctv_no_se_guardan_en_un_componente_sin_esos_modulos(): void
+    {
+        $basica = Componente::factory()->sinModulos()->create(['dependencia_id' => $this->dependencia->id, 'nombre' => 'Básica', 'slug' => 'basica']);
+        $admin = $this->usuario(RolDependencia::Administracion);
+        $edicion = $this->usuarioCon(RolDependencia::Edicion, $this->dependencia, $basica);
+
+        $this->guardar($admin, $edicion, ['componente_id' => $basica->id, 'responsable_cctv' => '1', 'aprueba_novedades' => '1']);
+
+        $pivote = $edicion->dependencias()->whereKey($this->dependencia->id)->first()->pivot;
+        $this->assertFalse((bool) $pivote->responsable_cctv);
+        $this->assertFalse((bool) $pivote->aprueba_novedades);
+        $this->assertFalse($this->enElGrupo($edicion));
+
+        // En el formulario, el mapa de módulos por componente con el que se esconden.
+        $this->actingAs($admin)->get(route('admin.usuarios.edit', $edicion))
+            ->assertOk()->assertSee('data-casilla-modulo="seguridad_cctv"', false)->assertSee('data-modulos=', false);
+    }
 }

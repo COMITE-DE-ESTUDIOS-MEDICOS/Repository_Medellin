@@ -101,7 +101,7 @@ class UsuariosHcCorregirTest extends TestCase
     public function test_doc26_ca04_corregir_el_nombre_deja_buscable_el_anterior(): void
     {
         $this->corregir(['primer_nombre' => 'Beatriz', 'numero_documento' => '2002', 'numero_ficha' => 'G-7'])
-            ->assertSessionHasNoErrors()->assertRedirect(route('usuarios-hc.index'));
+            ->assertSessionHasNoErrors()->assertRedirect(route('usuarios-hc.show', $this->ficha));
 
         $viejos = IdentidadUsuarioHc::where('usuario_hc_id', $this->ficha->id)->pluck('valor', 'campo')->all();
         $this->assertSame(['nombre' => 'Ana Gómez', 'documento' => '1001', 'ficha' => 'F-120'], $viejos);

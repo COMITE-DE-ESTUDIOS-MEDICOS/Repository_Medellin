@@ -437,20 +437,41 @@ class UsuarioHc extends Model
             ->whereColumn('usuarios_hc.foto_id', 'usuario_hc_fotos.id'));
     }
 
+    /** Estadías válidas (activa o egresada; la anulada no cuenta), en cualquier componente. La lista las carga con with(). */
+    public function estadiasValidas(): HasMany
+    {
+        return $this->hasMany(Estadia::class)->entreComponentes()
+            ->whereIn('estado', [Estadia::ACTIVA, Estadia::EGRESADA])
+            ->select(['id', 'usuario_hc_id', 'componente_id', 'estado']);
+    }
+
     /**
-     * ¿El componente conoce esta ficha (caracterización e historial)? Con DOC-26
-     * sola, el de registro (PA-03). DOC-27 (UHC-19) suma las estadías válidas.
+     * ¿El componente conoce esta ficha (caracterización e historial)? El de registro
+     * (PA-03) y donde tiene o tuvo una estadía válida (DOC-27, CA-25).
      */
     public function conocidaPor(Componente|int|null $componente): bool
     {
-        return $componente !== null
-            && (int) $this->componente_registro_id === ($componente instanceof Componente ? $componente->id : $componente);
+        $id = $componente instanceof Componente ? $componente->id : $componente;
+
+        return $id !== null && ((int) $this->componente_registro_id === $id
+            || $this->estadiasValidas->contains('componente_id', $id));
     }
 
-    /** ¿El componente puede editarla? Igual que conocidaPor hasta UHC-19 (estadía activa). */
+    /**
+     * ¿El componente puede editarla? Donde está activa; sin ninguna estadía válida, el de
+     * registro. Activa en ninguno (solo egresadas): nadie, salvo el líder y el superadministrador
+     * (UsuarioHcPolicy) (CA-24).
+     */
     public function editablePor(Componente|int|null $componente): bool
     {
-        return $this->conocidaPor($componente);
+        $id = $componente instanceof Componente ? $componente->id : $componente;
+        $activa = $this->estadiasValidas->firstWhere('estado', Estadia::ACTIVA);
+
+        return $id !== null && match (true) {
+            $activa !== null => (int) $activa->componente_id === $id,
+            $this->estadiasValidas->isEmpty() => (int) $this->componente_registro_id === $id,
+            default => false,
+        };
     }
 
     public function estaFallecida(): bool

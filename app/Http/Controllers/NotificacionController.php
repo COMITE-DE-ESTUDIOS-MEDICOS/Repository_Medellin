@@ -2,6 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Notifications\AvisoDelSistema;
+use App\Notifications\CasoAtendido;
+use App\Notifications\ComentarioEnDocumento;
+use App\Notifications\DerivacionPendiente;
+use App\Notifications\FallecidaConEstadiaActiva;
+use App\Notifications\NovedadTurnoDetectada;
+use App\Notifications\RecepcionRecibida;
+use App\Notifications\SupervisionImportante;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,11 +20,12 @@ class NotificacionController extends Controller
 {
     /** Pestaña => [etiqueta, clases de notificación]. Lo que no esté aquí sale solo en «Todas». */
     public const TIPOS = [
-        'derivaciones' => ['Derivaciones', [\App\Notifications\DerivacionPendiente::class, \App\Notifications\CasoAtendido::class]],
-        'supervision' => ['Supervisión', [\App\Notifications\SupervisionImportante::class]],
-        'turnos' => ['Turnos', [\App\Notifications\NovedadTurnoDetectada::class]],
-        'documentos' => ['Documentos', [\App\Notifications\ComentarioEnDocumento::class, \App\Notifications\RecepcionRecibida::class]],
-        'avisos' => ['Avisos', [\App\Notifications\AvisoDelSistema::class]],
+        'derivaciones' => ['Derivaciones', [DerivacionPendiente::class, CasoAtendido::class]],
+        'supervision' => ['Supervisión', [SupervisionImportante::class]],
+        'turnos' => ['Turnos', [NovedadTurnoDetectada::class]],
+        'documentos' => ['Documentos', [ComentarioEnDocumento::class, RecepcionRecibida::class]],
+        'usuarios_hc' => ['Usuarios HC', [FallecidaConEstadiaActiva::class]],
+        'avisos' => ['Avisos', [AvisoDelSistema::class]],
     ];
 
     public function index(Request $request): View

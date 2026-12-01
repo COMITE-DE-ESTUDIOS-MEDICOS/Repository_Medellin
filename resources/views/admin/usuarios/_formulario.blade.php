@@ -106,7 +106,9 @@
             @error('rol')<p class="{{ $error }}">{{ $message }}</p>@enderror
 
             {{-- DOC-25: el componente en que trabaja. Administración no tiene: trabaja en todos. --}}
-            <div class="mt-4" data-campo-componente>
+            <div class="mt-4" data-campo-componente
+                 data-modulos="{{ $componentes->concat([$componenteDeLaFicha])->filter()->mapWithKeys(fn ($c) => [$c->id => $c->modulos ?? []])->toJson() }}"
+                 data-componente-propio="{{ $fichaPropia ? $componenteDeLaFicha?->id : '' }}">
                 @if($fichaPropia)
                     <p class="{{ $etiqueta }}">Componente</p>
                     <p class="mt-1 text-sm text-[var(--text)]">
@@ -158,7 +160,8 @@
             </div>
           </div>
 
-            <label class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg bg-[var(--card-soft)] p-4 ring-1 ring-[var(--border)]">
+            {{-- Solo con un componente que tenga el módulo (el servidor también lo exige). --}}
+            <label data-casilla-modulo="turnos" class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg bg-[var(--card-soft)] p-4 ring-1 ring-[var(--border)]">
                 <input type="hidden" name="aprueba_novedades" value="0">
                 <input type="checkbox" name="aprueba_novedades" value="1" class="mt-0.5 size-4 accent-[var(--primary)]"
                        @checked(old('aprueba_novedades', $apruebaNovedades ?? false))>
@@ -171,7 +174,7 @@
                 </span>
             </label>
 
-            <label class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg bg-[var(--card-soft)] p-4 ring-1 ring-[var(--border)]">
+            <label data-casilla-modulo="seguridad_cctv" class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg bg-[var(--card-soft)] p-4 ring-1 ring-[var(--border)]">
                 <input type="hidden" name="responsable_cctv" value="0">
                 <input type="checkbox" name="responsable_cctv" value="1" class="mt-0.5 size-4 accent-[var(--primary)]"
                        @checked(old('responsable_cctv', $responsableCctv ?? false))>
@@ -247,3 +250,24 @@
         </div>
     </aside>
 </div>
+
+<script>
+    // Las casillas de Turnos y de CCTV se ven solo si el componente elegido tiene ese módulo; con Administración, siempre.
+    document.addEventListener('DOMContentLoaded', () => {
+        const formulario = document.querySelector('[data-campo-componente]').closest('form');
+
+        const actualizar = () => {
+            const administracion = formulario.querySelector('input[name=rol][value=administracion]')?.checked;
+            const campo = formulario.querySelector('[data-campo-componente]');
+            const elegido = formulario.querySelector('[name=componente_id]')?.value || campo.dataset.componentePropio;
+            const modulos = JSON.parse(campo.dataset.modulos)[elegido] ?? [];
+
+            formulario.querySelectorAll('[data-casilla-modulo]').forEach((casilla) => {
+                casilla.hidden = ! administracion && ! modulos.includes(casilla.dataset.casillaModulo);
+            });
+        };
+
+        formulario.addEventListener('change', actualizar);
+        actualizar();
+    });
+</script>

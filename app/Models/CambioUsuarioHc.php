@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Scopes\ComponenteScope;
+use App\Services\FichasUsuariosHc;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -44,5 +46,20 @@ class CambioUsuarioHc extends Model
     public function componente(): BelongsTo
     {
         return $this->belongsTo(Componente::class)->withoutGlobalScope(ComponenteScope::class);
+    }
+
+    /** El nombre del campo, como lo escribe FichasUsuariosHc al guardar (el historial no lo guarda). */
+    protected function etiqueta(): Attribute
+    {
+        return Attribute::get(function () {
+            $campo = str_replace('_principal', '', $this->campo);
+            $nombre = match ($this->seccion) {
+                'foto' => 'Foto',
+                'identificacion' => FichasUsuariosHc::IDENTIFICACION[$campo] ?? $campo,
+                default => FichasUsuariosHc::COLUMNAS[$campo] ?? UsuarioHc::CAMPOS[$campo]['etiqueta'] ?? $campo,
+            };
+
+            return $campo === $this->campo ? $nombre : "{$nombre} (principal)";
+        });
     }
 }
