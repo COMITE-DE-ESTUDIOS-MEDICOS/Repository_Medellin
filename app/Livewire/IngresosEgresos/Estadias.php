@@ -5,12 +5,15 @@ namespace App\Livewire\IngresosEgresos;
 use App\Models\Estadia;
 use App\Models\Sede;
 use App\Models\UsuarioHc;
+use App\Services\ContextoDependencia;
 use App\Services\RegistroEstadias;
+use Carbon\Carbon;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -23,6 +26,8 @@ use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,8 +65,17 @@ class Estadias extends Component implements HasActions, HasSchemas, HasTable
         return $table
             // Los dos scopes de Estadia: solo el componente de la sesión (CA-22).
             ->query(Estadia::query()->with('usuarioHc'))
+            ->searchable()
+            ->searchDebounce('1s')
+            // Reusa la búsqueda de Usuarios HC tal cual (UHC-05): nombre, alias, documento y ficha.
+            ->searchUsing(fn (Builder $query, string $search) => $query
+                ->whereIn('estadias.usuario_hc_id', UsuarioHc::buscar($search)->select('usuarios_hc.id')))
+            ->searchPlaceholder('Buscar persona')
+            ->persistSearchInSession()
+            ->persistFiltersInSession()
             ->paginated([25, 50, 100])
             ->defaultSort('ingreso_en', 'desc')
+            ->filters([$this->filtroFechas(), $this->filtroEstado(), $this->filtroSede()])
             ->columns([
                 TextColumn::make('usuarioHc.nombre_completo')->label('Nombre')->weight('medium')->wrap(),
                 TextColumn::make('usuarioHc.numero_documento')->label('Documento')->placeholder('Sin documento'),
@@ -84,13 +98,108 @@ class Estadias extends Component implements HasActions, HasSchemas, HasTable
                     ->label('Ver usuario HC')
                     ->icon('heroicon-m-user')
                     ->link()
-                    ->authorize('view')
+                    // Permiso de la ficha, no de la estadía: Lectura ve la identificación (DOC-26 §6, spec §2).
+                    ->authorize(fn (Estadia $record) => $record->usuarioHc !== null && Gate::allows('view', $record->usuarioHc))
                     ->visible(fn () => Route::has('usuarios-hc.show'))
                     ->url(fn (Estadia $record) => route('usuarios-hc.show', $record->usuario_hc_id)),
                 $this->registrarEgreso(),
             ])
             ->emptyStateHeading('Todavía no hay ingresos registrados')
             ->emptyStateDescription('Cuando alguien ingrese a una sede, aparecerá aquí.');
+    }
+
+    /**
+     * Rango con permanencia (CA-22): entra lo que ya estaba adentro antes del «desde».
+     * ingreso_en y egreso_en guardan la hora de pared de Colombia (HoraColombia), así
+     * que los límites del día se escriben tal cual, sin pasar por UTC.
+     */
+    private function filtroFechas(): Filter
+    {
+        $zona = config('repositorio.horario.zona');
+
+        return Filter::make('fechas')
+            ->label('Fechas')
+            ->schema([
+                DatePicker::make('desde')->label('Desde')->default(now($zona)->startOfMonth()->toDateString()),
+                DatePicker::make('hasta')->label('Hasta')->default(now($zona)->toDateString()),
+            ])
+            ->columns(2)
+            ->query(function (Builder $query, array $data) {
+                $desde = $this->fechaValida($data['desde'] ?? null);
+                $hasta = $this->fechaValida($data['hasta'] ?? null);
+
+                return $query
+                    ->when($hasta, fn (Builder $q) => $q->where('estadias.ingreso_en', '<=', $hasta.' 23:59:59'))
+                    ->when($desde, fn (Builder $q) => $q->where(fn (Builder $q) => $q
+                        ->whereNull('estadias.egreso_en')
+                        ->orWhere('estadias.egreso_en', '>=', $desde.' 00:00:00')));
+            })
+            ->indicateUsing(function (array $data): array {
+                $desde = $this->fechaValida($data['desde'] ?? null);
+                $hasta = $this->fechaValida($data['hasta'] ?? null);
+
+                return array_values(array_filter([
+                    $desde ? 'Desde el '.Carbon::parse($desde)->format('d/m/Y') : null,
+                    $hasta ? 'Hasta el '.Carbon::parse($hasta)->format('d/m/Y') : null,
+                ]));
+            });
+    }
+
+    /** Solo una fecha «Y-m-d» que existe pasa a la consulta (un 30 de febrero, no); cualquier otra cosa se ignora. */
+    private function fechaValida(mixed $valor): ?string
+    {
+        $valor = is_string($valor) ? substr($valor, 0, 10) : null;
+
+        if ($valor === null || ! Carbon::hasFormat($valor, 'Y-m-d')) {
+            return null;
+        }
+
+        return Carbon::createFromFormat('!Y-m-d', $valor)->format('Y-m-d') === $valor ? $valor : null;
+    }
+
+    /**
+     * Lo guardado en la sesión es del componente en que se puso: cambiar de componente no
+     * arrastra una sede ajena ni una búsqueda. Los filtros, además, valen solo ese día, para
+     * que mañana el rango vuelva a ser «del 1 del mes a hoy» (spec §2).
+     */
+    public function getTableFiltersSessionKey(): string
+    {
+        return $this->getTableSessionKey('filters').'.'.$this->componenteDeLaSesion().'.'.now(config('repositorio.horario.zona'))->toDateString();
+    }
+
+    public function getTableSearchSessionKey(): string
+    {
+        return $this->getTableSessionKey('search').'.'.$this->componenteDeLaSesion();
+    }
+
+    private function componenteDeLaSesion(): int
+    {
+        return app(ContextoDependencia::class)->componenteId() ?? 0;
+    }
+
+    private function filtroEstado(): SelectFilter
+    {
+        return SelectFilter::make('estado')
+            ->label('Estado')
+            ->options(['todas' => 'Todas', Estadia::ACTIVA => 'Activa', Estadia::EGRESADA => 'Egresada', Estadia::ANULADA => 'Anuladas'])
+            ->default('todas')
+            ->selectablePlaceholder(false)
+            ->query(fn (Builder $query, array $data) => match ($data['value'] ?? 'todas') {
+                Estadia::ACTIVA, Estadia::EGRESADA, Estadia::ANULADA => $query->where('estadias.estado', $data['value']),
+                default => $query->whereIn('estadias.estado', [Estadia::ACTIVA, Estadia::EGRESADA]),
+            });
+    }
+
+    /** Las sedes del componente de la sesión, con las inactivas: sus estadías siguen en la lista. */
+    private function filtroSede(): SelectFilter
+    {
+        return SelectFilter::make('sede_id')
+            ->label('Sede')
+            ->options(fn () => Sede::orderBy('nombre')->pluck('nombre', 'id')->all())
+            ->query(fn (Builder $query, array $data) => $query->when(
+                filled($data['value'] ?? null) && is_scalar($data['value']),
+                fn (Builder $q) => $q->where('estadias.sede_id', (int) $data['value']),
+            ));
     }
 
     private function registrarIngreso(): Action
