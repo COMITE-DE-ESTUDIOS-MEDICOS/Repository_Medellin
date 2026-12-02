@@ -64,6 +64,11 @@ class UsuarioHcController extends Controller
     /** UHC-11: la ficha. Identificación y foto para todo el que la ve; lo sensible lo decide la vista con `@can`. */
     public function show(UsuarioHc $usuarioHc)
     {
+        // v1.3: la causa de fallecimiento vive en la caracterización; solo se carga con permiso para verla (CA-45). Verla no se audita (PA-34).
+        if (request()->user()?->can('verCaracterizacion', $usuarioHc)) {
+            $usuarioHc->load('caracterizacion');
+        }
+
         return view('usuarios-hc.ver', ['ficha' => $usuarioHc->load([
             'componenteRegistro', 'foto',
             // DOC-27 (plan D1): de la estadía activa, en cualquier componente, solo el nombre del componente.
@@ -86,6 +91,10 @@ class UsuarioHcController extends Controller
     /** UHC-12: corregir la identificación y el estado vital. La pantalla de UHC-13 la completa. */
     public function edit(UsuarioHc $usuarioHc)
     {
+        if (request()->user()?->can('verCaracterizacion', $usuarioHc)) {
+            $usuarioHc->load('caracterizacion');
+        }
+
         return view('usuarios-hc.editar', [
             'ficha' => $usuarioHc,
             'tipos' => UsuarioHc::opciones(config('repositorio.usuarios_hc.tipos_documento'), [$usuarioHc->tipo_documento => $usuarioHc->tipo_documento_texto]),

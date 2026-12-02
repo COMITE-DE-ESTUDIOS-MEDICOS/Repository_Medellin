@@ -59,13 +59,24 @@
                 <p class="mt-1 text-xs text-[var(--muted)]">Si no se conoce, déjala vacía.</p>
                 @error('fecha_fallecimiento')<p id="fecha_fallecimiento-error" class="{{ $error }}">{{ $message }}</p>@enderror
             </div>
+
+            {{-- v1.3 (UHC-24): la causa, debajo de estado y fecha y a todo el ancho; el JS la muestra con «Fallecida».
+                 Es dato de salud: sale solo con el permiso de la caracterización. Sin required: la obligación la decide el servidor. --}}
+            @can('verCaracterizacion', $ficha)
+                <div data-causa-fallecimiento @class(['sm:col-span-2', 'hidden' => ! $fallecida])>
+                    <label for="causa_fallecimiento" class="{{ $etiqueta }}">Causa de fallecimiento</label>
+                    <textarea id="causa_fallecimiento" name="causa_fallecimiento" rows="3" maxlength="{{ \App\Services\FichasUsuariosHc::CAUSA_MAXIMO }}" aria-describedby="causa_fallecimiento-ayuda @error('causa_fallecimiento') causa_fallecimiento-error @enderror" @error('causa_fallecimiento') aria-invalid="true" @enderror @if($ficha->estaFallecida()) placeholder="No informada" @endif class="{{ $campo }}">{{ old('causa_fallecimiento', $ficha->caracterizacion?->causa_fallecimiento) }}</textarea>
+                    <p id="causa_fallecimiento-ayuda" class="mt-1 text-xs text-[var(--muted)]">Obligatoria al pasar de Viva a Fallecida. Si no se conoce, escribe «No se conoce».</p>
+                    @error('causa_fallecimiento')<p id="causa_fallecimiento-error" class="{{ $error }}">{{ $message }}</p>@enderror
+                </div>
+            @endcan
         </fieldset>
 
         <fieldset>
             <legend class="mb-2 text-sm font-semibold text-[var(--text)]">Motivo de la corrección</legend>
             <label for="motivo" class="sr-only">Motivo de la corrección</label>
             <textarea id="motivo" name="motivo" rows="3" maxlength="{{ \App\Services\FichasUsuariosHc::MOTIVO_MAXIMO }}" required aria-describedby="motivo-ayuda @error('motivo') motivo-error @enderror" @error('motivo') aria-invalid="true" @enderror class="{{ $campo }}">{{ old('motivo') }}</textarea>
-            <p id="motivo-ayuda" class="mt-1 text-xs text-[var(--muted)]">Escribe por qué corriges la ficha. Queda en el historial y en la auditoría (sin los valores).</p>
+            <p id="motivo-ayuda" class="mt-1 text-xs text-[var(--muted)]">Escribe por qué corriges la ficha. Queda en el historial y en la auditoría (sin los valores): no escribas aquí la causa de fallecimiento ni otros datos de salud.</p>
             @error('motivo')<p id="motivo-error" class="{{ $error }}">{{ $message }}</p>@enderror
         </fieldset>
 

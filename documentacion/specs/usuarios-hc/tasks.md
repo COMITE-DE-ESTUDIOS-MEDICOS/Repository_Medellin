@@ -1,7 +1,8 @@
 # Tareas: Usuarios HC (DOC-26)
 
 > **Estado: Aprobadas con la spec DOC-26 v1.1 (Edwar, 2026-11-24).** PA-09 y PA-18 bloquean solo
-> el paso a producción.
+> el paso a producción. **UHC-23 y UHC-24** (v1.3, causa de fallecimiento) siguen decisiones de
+> José del 2026-12-02, **pendientes de ratificación de Edwar en el PR a `develop`**.
 
 Prefijo `UHC`. Plan: [plan.md](plan.md). Spec: [spec.md](spec.md) v1.1, aprobada. Pruebas en
 `tests/Feature/UsuariosHc/`, con nombres `test_doc26_caNN_…`. Una tarea a la vez, cada una con la
@@ -59,6 +60,53 @@ días, no 1).
 
 **1,5 días-persona más**, contados dentro de DOC-27, que es la que las habilita.
 
+## v1.3: causa de fallecimiento
+
+Spec v1.3 (§5.1, PA-31 a PA-36, CA-39 a CA-47): decisiones de José del 2026-12-02, **pendientes de
+ratificación de Edwar en el PR a `develop`**. Plan: [«v1.3: causa de fallecimiento»](plan.md#v13-causa-de-fallecimiento-uhc-23-uhc-24)
+(D13 a D18). Dos tareas, en orden, cada una con la suite completa pasando. Pruebas nuevas en
+`tests/Feature/UsuariosHc/UsuariosHcCausaFallecimientoTest.php` (UHC-23) y
+`UsuariosHcCausaFallecimientoPantallaTest.php` (UHC-24).
+
+| Tarea | Qué | CA | Tipo | Quién | Est. | Depende | PA | Estado |
+|---|---|---|---|---|---|---|---|---|
+| UHC-23 | **Causa de fallecimiento, servidor.** Migración nueva `2026_12_02_000001_causa_de_fallecimiento`: `usuario_hc_caracterizaciones.causa_fallecimiento`, `string(500)` nula, sin carga de datos (D13); docblock de `CaracterizacionUsuarioHc`. En `FichasUsuariosHc` (D14, D15): `IDENTIFICACION` con «Causa de fallecimiento»; `CAUSA_MAXIMO = 500`; recorte en `nuevosValores()` (vacía con «Viva»; si no llega, no cambia); la vigente leída fresca en `comparar()`; la regla de PA-31 entre `exigirEstado()` y `exigirMotivo()`, con los mensajes de la spec; `escribirCausa()` (crea la caracterización si falta; la causa sale de `$nuevos` antes del `forceFill()` de la ficha); `cambiarEstadoVital()` la quita con «Viva» y no la toca con «Fallecida», **con la misma firma** (no se toca `RegistroEstadias`). `GuardarUsuarioHcRequest`: `causa_fallecimiento` `nullable\|string` al corregir. Arreglar las pruebas que se rompen (plan, «Pruebas que se rompen»: dos son de Edwar, en `UsuarioHcEstadiasAccesoTest`). `DemoUsuariosHcSeeder`: dos fichas nuevas «Fallecidas», con causa y sin ella (D18). Pruebas de CA-39 a CA-44 por el servicio y por la ruta `PUT`; las de CA-44, también por `RegistroEstadias` (egreso y corrección del egreso) | CA-39 (servidor), CA-40, CA-41, CA-42, CA-43, CA-44 (salvo reabrir y anular), CA-46 (ningún registro con el texto) | Backend | José | 0,75 | UHC-12, UHC-21, IYE-04, IYE-09 servidor (hechas) | PA-31, PA-32, PA-33, PA-35, PA-36 | **Hecha 2026-12-02** (por ratificar por Edwar). Migración, `FichasUsuariosHc` (regla de PA-31 en `exigirCausa`; saltos de línea CRLF guardados y contados como uno; `cambiarEstadoVital` con «viva» la borra con historial), `GuardarUsuarioHcRequest` (`max:5000` como primera barrera; el tope de 500 lo cuenta el servicio), seeder demo (Gloria Patiño con causa, Hernando Quintero sin causa). Pruebas en `UsuariosHcCausaFallecimientoTest` y casos de borde del QA en `UsuariosHcCausaFallecimientoCasosTest`. CA-44 completa al juntarse con IYE-10: reabrir y anular con «Sí, está viva» pasan por `cambiarEstadoVital` y quitan la causa (`test_doc26_ca44_reabrir_o_anular_con_la_persona_viva_quita_la_causa`) |
+| UHC-24 | **Causa de fallecimiento, pantallas y documentación.** `editar.blade.php`: el `textarea` dentro del `div data-fecha-fallecimiento` sin cambiar sus atributos, con `@can('verCaracterizacion', $ficha)`, `maxlength` de `CAUSA_MAXIMO`, ayuda «Si no se conoce, escribe “No se conoce”» y error accesible; sin `disabled` ni `required`; **sin JS nuevo ni `npm run build`** (D16). `ver.blade.php`: «Causa de fallecimiento» en la tarjeta «Atención», después de «Estado vital», solo con `verCaracterizacion` y «Fallecida»; «No informada» si está vacía; a lo ancho de la tarjeta y con sus saltos de línea. En claro y oscuro, en celular. Documentación del plan («Documentación (UHC-24)»): RN-55 y RN-56 en `domain.md` en el mismo PR, glosario, `CHANGELOG.md`, estados en `spec.md`, aquí y en `documentacion/README.md` | CA-39 (pantalla), CA-45, CA-46 (ver no deja registro), CA-47 | Frontend (+ docs) | José | 0,5 | UHC-23; IYE-08 (ver estadía, para CA-45) | PA-34, PA-35, PA-36 | **Hecha 2026-12-02** (por ratificar por Edwar). `editar.blade.php` (campo con `@can`, placeholder «No informada» en una fallecida sin causa; la ayuda del motivo advierte no escribir ahí la causa ni otros datos de salud, porque el motivo va a la auditoría), `ver.blade.php` (tarjeta «Atención»), `UsuarioHcController` (carga la caracterización solo con permiso), historial con `break-words` y saltos de línea, RN-55/RN-56, glosario y CHANGELOG. Manual: con UHC-18. Pruebas en `UsuariosHcCausaFallecimientoPantallaTest` |
+
+**1,25 días-persona** (José). Caben antes del 15/12 sin mover nada: UHC-14, UHC-16 y UHC-18 se
+adelantaron (hechas el 30/11 y el 1/12).
+
+```
+UHC-12, UHC-21, IYE-04, IYE-09 servidor (hechas) ─ UHC-23 ─ UHC-24
+IYE-10 (Edwar, pendiente) ─ completa CA-44 con reabrir y anular
+```
+
+**Para Edwar, en IYE-10 (reabrir y anular):** «¿La persona está viva? → Sí» tiene que pasar por
+`FichasUsuariosHc::cambiarEstadoVital($persona, UsuarioHc::VIVA, null, $motivo)`, como ya dice el
+plan de DOC-27; así la causa se quita sola, con su fila de historial. La prueba de CA-17 de DOC-27
+para reabrir y anular agrega una persona con causa y comprueba que queda vacía y en el historial: con
+eso CA-44 queda completa.
+
+**Archivos compartidos con Edwar:** `app/Services/FichasUsuariosHc.php` (UHC-21 es suyo; la firma de
+`cambiarEstadoVital` no cambia), `resources/views/usuarios-hc/ver.blade.php` (UHC-11) y
+`tests/Feature/UsuariosHc/UsuarioHcEstadiasAccesoTest.php` (dos líneas: la causa en las dos llamadas
+a `corregir()`). **No se tocan** `RegistroEstadias.php`, `Estadias.php` ni las pruebas de DOC-27: las
+de CA-44 van en el archivo nuevo de UHC-23 y solo llaman a `RegistroEstadias`.
+
+### Criterios y pruebas (v1.3)
+
+| CA | Tarea | Prueba |
+|---|---|---|
+| CA-39 | UHC-23, UHC-24 | `test_doc26_ca39_pasar_a_fallecida_exige_la_causa_y_con_ella_se_guarda` (vacía, solo espacios y espacio duro se rechazan con el mensaje; «No se conoce» se guarda) · pantalla: `test_doc26_ca39_el_campo_va_con_la_fecha_y_con_viva_queda_oculto` |
+| CA-40 | UHC-23 | `test_doc26_ca40_hasta_500_caracteres_recortada_y_no_sirve_para_buscar` (500 sí, 501 no; «  Paro cardíaco  » queda «Paro cardíaco»; `UsuarioHc::buscar('cardiaco')` no la trae) |
+| CA-41 | UHC-23 | `test_doc26_ca41_fallecida_sin_causa_se_corrige_sin_escribirla` (fecha, nombre y foto; la causa sola, con motivo) · `test_doc26_ca41_la_causa_escrita_no_se_vacia_y_se_cambia_con_motivo` (sin motivo no se guarda) |
+| CA-42 | UHC-23 | `test_doc26_ca42_historial_con_la_causa_y_auditoria_solo_con_el_nombre_del_campo` (abre también la pantalla de Auditoría) |
+| CA-43 | UHC-23 | `test_doc26_ca43_volver_a_viva_quita_causa_y_fecha_y_no_vuelve_sola` (con un texto que llega con «Viva») |
+| CA-44 | UHC-23, IYE-10 | `test_doc26_ca44_reabrir_o_anular_con_la_persona_viva_quita_la_causa` · `test_doc26_ca44_el_egreso_por_fallecimiento_no_pide_ni_cambia_la_causa` (egreso; corregir a Fallecimiento y su fecha) · `test_doc26_ca44_volver_a_viva_desde_ingresos_y_egresos_quita_la_causa_con_historial` (`corregirEgreso` con `persona_viva = true`, y `cambiarEstadoVital(viva)` directo, que es el camino de IYE-10) |
+| CA-45 | UHC-24 | `test_doc26_ca45_la_ficha_y_corregir_muestran_la_causa_solo_con_el_permiso` (Edición y Coordinación del componente que la conoce, líder y superadministrador sí; Lectura y otro componente: la ficha sin la causa ni la etiqueta) · `test_doc26_ca45_lista_busqueda_coincidencias_e_ingresos_no_contienen_la_causa` · `test_doc26_ca45_repetido_y_campana_no_contienen_la_causa` · casos en `UsuariosHcCausaFallecimientoCasosTest` (historial, estadía egresada y anulada, otra dependencia, aviso de coincidencias, escape) |
+| CA-46 | UHC-23, UHC-24 | `test_doc26_ca46_ningun_registro_de_la_auditoria_contiene_la_causa` (UHC-23) · `test_doc26_ca46_abrir_la_ficha_y_corregir_no_deja_registro_en_la_auditoria` (UHC-24) · `test_doc26_ca46_el_formulario_advierte_no_escribir_la_causa_en_el_motivo` (el motivo es texto libre: se advierte, no se filtra) |
+| CA-47 | UHC-24 | `test_doc26_ca47_una_fallecida_de_antes_muestra_no_informada_y_se_corrige` |
+
 ## Criterios y pruebas
 
 Cada criterio de la v1.0 con su tarea y su prueba. Donde hay varias tareas, la primera es la
@@ -99,6 +147,7 @@ dueña de la prueba principal y las demás agregan casos.
 | CA-35 | UHC-01 | `test_doc26_ca35_el_modulo_aparece_solo_cuando_el_superadministrador_lo_enciende` |
 | CA-36 | UHC-15 (después del 15/12) | `test_doc26_ca36_el_comando_carga_una_vez_comprueba_y_deja_su_linea_en_el_log` (`CatalogosHcTest`) |
 | CA-37 | UHC-14, UHC-12 | `test_doc26_ca14_ca37_llenar_un_vacio_no_pide_motivo_pero_cambiar_o_quitar_si` · pantalla: `test_doc26_ca14_ca37_llenar_vacio_no_pide_motivo_y_cambiar_uno_informado_si` · en UHC-12, la identificación siempre pide motivo: `test_doc26_ca37_corregir_la_identificacion_siempre_pide_motivo` |
+| CA-39 a CA-47 | UHC-23, UHC-24 | En [«v1.3: causa de fallecimiento»](#v13-causa-de-fallecimiento), «Criterios y pruebas (v1.3)» |
 
 ## Solo Edwar
 
@@ -124,6 +173,7 @@ UHC-04 ─ UHC-11                       │          └─ UHC-09 (con UHC-10)
 UHC-02 + archivo de SISPRO ─ UHC-15 (después del 15/12)
 UHC-14 ─ UHC-18 (sin manual) · todo ─ UHC-17 (Edwar)
 DOC-27 ─ UHC-19, UHC-20, UHC-21, UHC-22
+UHC-12, UHC-21, DOC-27 (egreso) ─ UHC-23 ─ UHC-24   (v1.3, por ratificar)
 ```
 
 ## Calendario

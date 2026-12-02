@@ -15,7 +15,8 @@
 | **Usuario HC** | Habitante de calle atendido en un componente con el módulo (pensado para Básica y Estabilización). Su módulo es «Usuarios HC» (DOC-26). No es un usuario con cuenta ni una persona de campo (`usuarios_hc`, RN-52) |
 | **Ficha** | El registro único de un Usuario HC en la dependencia: identificación, foto, estado vital y componente de registro. Nada se borra de ella (RN-52, RN-55) |
 | **Caracterización** | Datos de salud y de situación social de un Usuario HC (EPS, diagnósticos, sustancias, discapacidad, tiempo en calle…). Es opcional: vacío es «no informado». La ven solo los componentes que conocen a la persona (RN-54, RN-56) |
-| **Estado vital** | Si el Usuario HC está **viva** o **fallecida**. Cambiarlo es una corrección con motivo y queda en el historial (`estado_vital`) |
+| **Estado vital** | Si el Usuario HC está **viva** o **fallecida**. Cambiarlo es una corrección con motivo y queda en el historial (`estado_vital`). Al marcar «fallecida» se pide la causa de fallecimiento (v1.3) |
+| **Causa de fallecimiento** | Texto libre (hasta 500 caracteres; «No se conoce» si no se sabe) que se pide al marcar «Fallecida» desde la ficha. Es un dato de salud: la ven quienes ven la caracterización, no Lectura. Volver a «viva» la quita (v1.3, por ratificar por Edwar; RN-55, RN-56) |
 | **Componente de registro** | El componente donde se creó la ficha (para el coordinador líder, el que tenía elegido). No cambia al editarla (`componente_registro_id`, RN-52) |
 | **Identidad anterior** | Nombre, documento o número de ficha que se corrigió. Sigue sirviendo para buscar y lleva a la ficha vigente (`usuario_hc_identidades`, RN-53) |
 | **Líder** | Usuario con rol Edición que gestiona turnos y derivaciones de su componente o nodo |

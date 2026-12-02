@@ -10,6 +10,7 @@
 | Redactó | José (desarrollador), sobre la v0.2. Corregido el 2026-11-24 (arquitecto) para alinearlo con la v0.3 y después con la v1.0 |
 | Decisiones de Edwar que este plan recoge (2026-11-24) | PA-06 y PA-13 (catálogos cargados **una sola vez**), PA-14 (termina hacia el 15/12, producción con DOC-27), PA-17 (fotos solo al abrir la ficha), PA-20 (la ficha se escribe con guion, pero «F120» y «F-120» son **la misma ficha**: ajuste de Edwar del 2026-11-24, spec v1.1), PA-27 (el archivo de SISPRO va **fuera** del repositorio y se carga con un comando), PA-28 y P-17 (la respuesta anterior queda completa en el historial), PA-29 (el módulo lo enciende Edwar desde «Componentes y nodos») |
 | Bloquean producción, no el desarrollo | PA-09 (retención) y PA-18 (autorización de tratamiento) |
+| v1.3 (causa de fallecimiento) | Spec v1.3: decisiones de José del 2026-12-02, **pendientes de ratificación de Edwar en el PR a `develop`**. Sección [«v1.3: causa de fallecimiento»](#v13-causa-de-fallecimiento-uhc-23-uhc-24) al final (D13 a D18); tareas UHC-23 y UHC-24 |
 
 Donde una decisión sale de una pregunta de la spec se marca **[PA-NN]**. Las líneas «si Edwar
 responde distinto» quedan como rastro de la alternativa descartada. Las preguntas técnicas de este
@@ -716,3 +717,218 @@ Quedan estas; P-17 ya está resuelta y las demás tienen respuesta por defecto y
 - Ver las fotos anteriores (ya se guardan).
 - Enderezar en el servidor las fotos que llegan sin pasar por el navegador (orientación EXIF).
 - Búsqueda fonética o de texto completo si la lista crece (PA-21).
+
+## v1.3: causa de fallecimiento (UHC-23, UHC-24)
+
+> **Estado: por ratificar, como la spec v1.3.** Son decisiones de José del 2026-12-02, pendientes de
+> ratificación de Edwar en el PR a `develop`. José pidió construirlas ya con el flujo normal. D1 a
+> D12 siguen igual salvo donde esta sección lo dice.
+
+Spec: §2 (fila nueva), §4, §5, §5.1, §6, §6.1, §6.2 y §8; PA-31 a PA-36; CA-39 a CA-47; «Reglas que
+cambian (v1.3)» y la nota «Causa de fallecimiento» para el arquitecto.
+
+**La idea en una línea:** una columna nula más en la tabla sensible 1 a 1 de la ficha
+(`usuario_hc_caracterizaciones`), que solo escribe `FichasUsuariosHc` (el formulario «Corregir» y
+`cambiarEstadoVital`), que la lista, la búsqueda e Ingresos y egresos nunca cargan, y que se ve con
+el mismo `verCaracterizacion` de la edad.
+
+### D13. Dónde se guarda: `usuario_hc_caracterizaciones.causa_fallecimiento`
+
+- **Migración nueva** `2026_12_02_000001_causa_de_fallecimiento.php` (la de UHC-02 no se edita):
+  `string('causa_fallecimiento', 500)->nullable()` en `usuario_hc_caracterizaciones`; `down()` la
+  quita. **Sin carga de datos** (PA-35): las fichas «Fallecidas» de hoy quedan en `NULL`, que se
+  muestra «No informada».
+- **Por qué ahí y no en `usuarios_hc`.** D1 dejó `usuarios_hc` sin columnas sensibles a propósito, y
+  la spec pide no romper esa regla. Hoy leen `usuarios_hc` con **todas** sus columnas la lista
+  (`Listado`: `UsuarioHc::query()`), el aviso de coincidencias y el mensaje de repetido
+  (`UsuarioHcController::coincidencias`, `GuardarUsuarioHcRequest::mensajeRepetido`) e Ingresos y
+  egresos (`Estadias.php`: `Estadia::query()->with('usuarioHc')` y `personasQueIngresan()`;
+  `RegistroEstadias::bloquearPersona`). Con la causa en `usuarios_hc`, todos la cargarían en
+  memoria aunque no la pinten, y `$hidden` solo protege `toArray()` y el JSON. Sostener la regla
+  exigiría `select()` explícitos en esos lugares, varios de Edwar. En `usuario_hc_caracterizaciones`
+  no la carga ninguno, y esa tabla ya es «lo sensible 1 a 1 de la ficha», detrás del mismo permiso
+  con que la spec manda verla (`verCaracterizacion`).
+- **Descartadas:** columna en `usuarios_hc` con `$hidden` (arriba); tabla nueva 1 a 1
+  (`usuario_hc_fallecimientos`): un modelo más para una columna, sin ganar nada.
+- **Es almacenamiento, no concepto.** La causa **no** entra en `FichasUsuariosHc::COLUMNAS` ni en
+  `UsuarioHc::CAMPOS`: la pantalla de Caracterización, `guardarCaracterizacion()` y
+  `caracterizacion()` no la ven ni la tocan (RN-54 no cambia). El docblock de
+  `CaracterizacionUsuarioHc` lo dice.
+- **Consecuencia:** puede existir una fila de `usuario_hc_caracterizaciones` que solo tiene la causa
+  (D14 la crea si la ficha nunca se caracterizó). Contar «fichas caracterizadas» por la existencia
+  de la fila contaría esas: DOC-28 y DOC-29 cuentan por columnas o por respuestas (riesgos).
+- **Como la edad:** la ficha ya lee `$ficha->caracterizacion` (relación perezosa) para la edad, solo
+  con `verCaracterizacion`; la causa sale de la misma relación, en la misma condición.
+
+### D14. Un solo camino de escritura: `FichasUsuariosHc::corregir()`
+
+- **`IDENTIFICACION`** suma `'causa_fallecimiento' => 'Causa de fallecimiento'` después de la fecha
+  de fallecimiento. Con eso, sin más código: el controlador la toma del formulario
+  (`safe()->only(IDENTIFICACION)`), `comparar()` la incluye, el historial la guarda en la sección
+  `identificacion` con su etiqueta (`CambioUsuarioHc::etiqueta`) y la auditoría nombra el campo sin
+  el texto (`auditar()`; CA-30, CA-42).
+- **`CAUSA_MAXIMO = 500`**, como `MOTIVO_MAXIMO`: lo usan el servicio y el `maxlength` de la vista.
+  No va a `config/repositorio.php`: es una regla de la spec (PA-33), no un valor de la plataforma.
+- **Normalizar** (`nuevosValores()`): si llega, se le quitan los espacios de los extremos (también
+  el espacio duro, como al motivo); vacía queda `null`; el texto de adentro no se toca (CA-40). Con
+  «Viva», `null` siempre, como la fecha (PA-32). **Si no llega, no cambia:** quien llama al servicio
+  con datos parciales (pruebas, el seeder) no la borra sin querer.
+- **La vigente se lee fresca:** `comparar()` la toma de la caracterización con una consulta dentro
+  de la transacción (`$ficha->caracterizacion()->value('causa_fallecimiento')`), no de una relación
+  que pudo cargarse antes.
+- **La regla (PA-31) vive en el servicio**, no en el `FormRequest`: `corregir()` también lo llaman
+  las pruebas y el seeder sin formulario, como pasa con el motivo y el estado. Va después de
+  `exigirEstado()` y de `comparar()` (sin cambios no se pide nada) y antes de `exigirMotivo()`:
+
+  | Estado antes → después | Causa que queda | Resultado |
+  |---|---|---|
+  | Viva → Fallecida | vacía | Rechazo en `causa_fallecimiento`: «Escribe la causa de fallecimiento; si no se conoce, escribe “No se conoce”» (CA-39) |
+  | Viva → Fallecida | un texto | Se guarda (CA-39) |
+  | Fallecida → Fallecida, sin causa antes | vacía | Se guarda lo demás y la causa sigue vacía (CA-41, CA-47) |
+  | Fallecida → Fallecida, con causa antes | vacía | Rechazo: «La causa de fallecimiento no se puede dejar vacía mientras la persona esté fallecida; si no se conoce, escribe “No se conoce”» (CA-41) |
+  | Fallecida → Fallecida | otro texto | Se guarda (CA-41) |
+  | Fallecida, más de 500 caracteres después de recortar | — | Rechazo: «La causa de fallecimiento puede tener hasta 500 caracteres» (CA-40) |
+  | Cualquiera → Viva | lo que llegue se descarta | Queda vacía; la anterior va al historial (CA-43) |
+
+  El motivo lo exige `exigirMotivo()`, como a todo dato de la identificación (RN-55). El
+  `FormRequest` solo suma `'causa_fallecimiento' => ['nullable', 'string']` en
+  `reglasDeCorreccion()` (sin regla, `safe()` no la devolvería): el largo se cuenta en el servicio,
+  después de recortar, que es lo que dice PA-33.
+- **Escribir:** la causa sale de `$nuevos` **antes** del `forceFill()` de la ficha (no es columna de
+  `usuarios_hc`) y, solo si cambió, la escribe un método privado (`escribirCausa()`): toma la
+  caracterización o la crea con `usuario_hc_id` (índice único: una por ficha), `forceFill` + `save`,
+  y quita la relación cargada. En la misma transacción y detrás de la misma revisión: si otra
+  persona guardó antes, no se escribe nada (CA-15).
+- El aviso de UHC-21 (Fallecida con estadía activa) sigue en `corregir()` sin cambios; su texto no
+  lleva la causa.
+
+### D15. Ingresos y egresos: `cambiarEstadoVital()` la quita con «Viva» y no la toca con «Fallecida»
+
+- **La firma no cambia** (D7): `cambiarEstadoVital(UsuarioHc $ficha, string $estado,
+  ?CarbonInterface $fecha, string $motivo)`. Con `viva` suma `causa_fallecimiento => null` a lo que
+  compara: si había causa, una fila más de historial (con el motivo que manda DOC-27) y «Causa de
+  fallecimiento» en la auditoría; si no había, nada. Con `fallecida` no la incluye: el egreso por
+  «Fallecimiento» no la pide ni la cambia (decisión de José, CA-44). Escribe con el mismo
+  `escribirCausa()` de D14. La regla de PA-31 **no** va aquí: Ingresos y egresos no pide causa.
+- **Todos los caminos de DOC-27 pasan por aquí.** `RegistroEstadias::registrarEgreso` (Fallecimiento →
+  `fallecida`) y `corregirEgreso` (a Fallecimiento o con su fecha → `fallecida`; desde
+  Fallecimiento con `persona_viva = true` → `viva`) ya la llaman. IYE-10 (reabrir y anular, de
+  Edwar, pendiente) está planeada sobre la misma firma para «¿La persona está viva? → Sí». Con eso
+  **no se tocan `RegistroEstadias` ni `Estadias.php`**: la causa se quita sola en cada «volver a
+  Viva» de DOC-27, también en los que aún no existen.
+- **Para IYE-10 (Edwar):** reabrir y anular con «Sí» tienen que pasar por `cambiarEstadoVital(...,
+  'viva', ...)`, y su prueba agrega a CA-44 el caso de una persona con causa (tasks.md).
+
+### D16. Pantallas, sin JavaScript nuevo
+
+- **«Corregir»** (`usuarios-hc/editar.blade.php`): un `textarea` «Causa de fallecimiento»
+  (`name="causa_fallecimiento"`, `maxlength` = `CAUSA_MAXIMO`, ayuda «Si no se conoce, escribe “No
+  se conoce”», error con `aria-invalid` y `aria-describedby` como los demás campos) **dentro del
+  mismo `div data-fecha-fallecimiento`**, debajo de la fecha. Así lo muestra y lo oculta el
+  `iniciarEstadoVital()` que ya existe (`resources/js/usuario-hc.js`): **el JS no cambia y no hace
+  falta `npm run build`**. Valor: `old('causa_fallecimiento', $ficha->caracterizacion?->causa_fallecimiento)`.
+  - **Ni `disabled` ni `required`.** El JS solo deshabilita el primer `input` del bloque (la fecha):
+    si el servidor dibujara el `textarea` deshabilitado con «Viva», al pasar a «Fallecida» no se
+    podría escribir. Con «Viva» viaja oculto y el servidor lo descarta (D14). `required` tampoco: la
+    obligación depende del estado anterior y la decide el servidor.
+  - **Los atributos del `div` no cambian:** la prueba de UHC-13
+    (`test_doc26_ca14_la_fecha_de_fallecimiento_solo_se_ve_con_fallecida`) busca
+    `<div data-fecha-fallecimiento class="hidden">` tal cual. El orden y el tamaño de los dos campos
+    dentro del bloque los decide quien hace la vista.
+  - **Con `@can('verCaracterizacion', $ficha)`.** Hoy quien abre «Corregir» (`update`) siempre puede
+    ver la caracterización: `editablePor` implica `conocidaPor` (la estadía activa es una estadía
+    válida; sin estadías, los dos miran el componente de registro) y el coordinador líder y el
+    superadministrador pasan los dos; la spec lo da por hecho (§5.1). El `@can` es la defensa si eso
+    cambia algún día (por ejemplo, con la alternativa de PA-36): el campo no sale y pasar a
+    «Fallecida» se rechaza con el mensaje de CA-39, en vez de mostrarle la causa a quien no debe.
+- **La ficha** (`usuarios-hc/ver.blade.php`), tarjeta «Atención»: después de «Estado vital», solo con
+  `$puedeVerCaracterizacion && $ficha->estaFallecida()`, un `dt` «Causa de fallecimiento» y su valor,
+  o «No informada» en cursiva y gris si está vacía (CA-45, CA-47). Ocupa el ancho de la tarjeta y
+  respeta los saltos de línea (`whitespace-pre-line`, `break-words`): puede tener 500 caracteres. El
+  chip de arriba («Fallecida · fecha») no cambia.
+- **Nada más cambia:** la lista, la búsqueda, el aviso de coincidencias, el mensaje de repetido, la
+  campana, la caracterización, el historial (ya pinta cualquier fila con su etiqueta) y las
+  pantallas de Ingresos y egresos. Ninguna carga `usuario_hc_caracterizaciones` (CA-45).
+
+### D17. Permisos y auditoría: nada nuevo
+
+- **Sin cambios en `UsuarioHcPolicy` ni en `AccionAuditoria`.** La causa se ve con
+  `verCaracterizacion` (D3), el permiso de la edad, la caracterización y el historial; se corrige con
+  `update`, como el estado vital.
+- Corregirla sale en `UsuarioHcActualizado` con «Causa de fallecimiento» y el motivo, sin el texto
+  (CA-42). Ver la ficha o «Corregir» no registra nada (PA-34, CA-46): la causa se lee de la relación,
+  sin `Auditor`, como la edad. El historial, donde quedan los textos anteriores, ya se audita al
+  abrirse (`UsuarioHcConsultado`).
+
+### D18. Datos de demostración
+
+`DemoUsuariosHcSeeder`: **dos fichas nuevas**, ficticias, una «Fallecida» con causa (por
+`corregir()`, con motivo) y otra «Fallecida» sin causa (por `cambiarEstadoVital()`, como la dejaría
+un egreso). Nuevas, para que salgan también al volver a correrlo en una base que ya lo tenía (el
+seeder no toca fichas que existen). Se ajustan los topes de `UsuariosHcDemoSeederTest` (hoy de 8 a 10
+fichas y «todas caracterizadas menos una»).
+
+### Qué cambia (v1.3)
+
+| Archivo | Qué | Tarea |
+|---|---|---|
+| `database/migrations/2026_12_02_000001_causa_de_fallecimiento.php` (nuevo) | La columna (D13) | UHC-23 |
+| `app/Models/CaracterizacionUsuarioHc.php` | Docblock: la causa vive aquí y no es caracterización (D13) | UHC-23 |
+| `app/Services/FichasUsuariosHc.php` | `IDENTIFICACION`, `CAUSA_MAXIMO`, `nuevosValores()`, `comparar()`, la regla, `escribirCausa()` y `cambiarEstadoVital()` con «Viva» (D14, D15) | UHC-23 |
+| `app/Http/Requests/GuardarUsuarioHcRequest.php` | `causa_fallecimiento` en `reglasDeCorreccion()` (D14) | UHC-23 |
+| `database/seeders/DemoUsuariosHcSeeder.php` | Dos fichas «Fallecidas» (D18) | UHC-23 |
+| `resources/views/usuarios-hc/editar.blade.php` | El campo (D16) | UHC-24 |
+| `resources/views/usuarios-hc/ver.blade.php` | La causa en «Atención» (D16) | UHC-24 |
+| Documentación | Abajo | UHC-24 |
+
+**Sin cambios:** `UsuarioHcController` (la toma por `IDENTIFICACION`), `UsuarioHcPolicy`,
+`AccionAuditoria`, `RegistroEstadias`, `Estadias.php`, `resources/js/usuario-hc.js`,
+`config/repositorio.php` y `Componente::REGLAS`.
+
+### Pruebas que se rompen (las arregla UHC-23)
+
+Marcan «Viva → Fallecida» desde la ficha sin causa; con CA-39 necesitan una.
+
+| Prueba | Archivo (de quién) | Ajuste |
+|---|---|---|
+| `test_doc26_ca19_fallecida_sin_estadias_pide_motivo_y_no_avisa` | `UsuariosHcCorregirTest` (José) | Mandar la causa las tres veces que pasa a «Fallecida» (l. 272, 275 y 289; en la 272, sin ella el rechazo sería por la causa y no por el motivo); las filas de historial que espera (l. 280-281) suman `causa_fallecimiento` |
+| `test_ca26_fallecida_con_estadia_activa_avisa_a_la_coordinacion_y_al_lider_sin_egresar` | `UsuarioHcEstadiasAccesoTest` (Edwar, UHC-21) | `'causa_fallecimiento' => 'No se conoce'` en la llamada a `corregir()` (l. 111) |
+| `test_ca26_sin_estadia_activa_no_avisa` | `UsuarioHcEstadiasAccesoTest` (Edwar) | Lo mismo (l. 127) |
+| `test_doc26_uhc16_corre_y_deja_fichas_demo_con_caracterizacion_e_historial` | `UsuariosHcDemoSeederTest` (José) | Topes y conteo de D18 |
+
+**Revisadas, no se rompen:** `test_doc26_ca19_cambiar_estado_vital_…` (sin causa previa, «Viva» no
+agrega filas: siguen 4); `test_doc26_uhc12_fecha_de_fallecimiento_invalida_se_rechaza` (el
+`FormRequest` rechaza la fecha antes del servicio);
+`test_doc26_uhc12_corregir_rechaza_un_estado_fuera_de_la_lista_en_el_servicio` (`exigirEstado()` va
+antes de la regla); las de `UsuariosHcCorregirPantalla*Test` (el `div` no cambia y el `textarea` no
+es un `input`); las de DOC-27, CA-17, en `RegistrarEgresoTest` y `CorregirEstadiaTest` («Fallecida»
+no toca la causa y «Viva» sin causa previa no agrega filas). Fuera de las dos de UHC-21, DOC-27 no
+tiene pruebas que marquen «Fallecida» desde la ficha.
+
+### Riesgos (v1.3)
+
+| Riesgo | Qué pasa | Cómo se baja |
+|---|---|---|
+| La causa se queda en `$nuevos` al guardar la ficha | Error de SQL: `usuarios_hc` no tiene esa columna | Sacarla antes del `forceFill()` (D14); todas las pruebas de CA-39 a CA-43 pasan por ahí |
+| Leer la causa de una relación cargada antes | El «antes» del historial queda mal | Consulta fresca dentro de la transacción (D14) |
+| Una caracterización que solo tiene la causa | DOC-28 o DOC-29 contarían como «caracterizada» a esa ficha | Contar por columnas o respuestas, no por la fila (D13) |
+| El `textarea` oculto viaja con «Viva» | Parecería que guarda algo | El servidor la deja vacía con «Viva» (D14); la prueba de CA-43 manda un texto con «Viva» |
+| IYE-10 vuelve a «Viva» sin `cambiarEstadoVital()` | Una persona viva conserva su causa | D15; aviso a Edwar en tasks.md; su prueba completa CA-44 |
+| El motivo repite la causa («falleció de…») | El dato de salud llega a la auditoría por el motivo | No lo resuelve la v1.3: es candidato de la spec (advertirlo en el formulario) |
+| SQLite no limita el largo de `string(500)` | Una causa larga pasaría en las pruebas y fallaría en MySQL | El servicio cuenta antes de escribir (CA-40). No hay agrupación, juntas ni JSON: basta con que UHC-17 corra también estas pruebas contra MySQL |
+
+### Documentación (UHC-24)
+
+- `documentacion/docs/context/domain.md`: **RN-55 y RN-56** con el texto de «Reglas que cambian
+  (v1.3)» de la spec. Van **en el mismo PR**: la spec dice que se aplican cuando Edwar ratifique la
+  v1.3, y la ratifica al aprobar ese PR. De paso, RN-56 deja de decir «con UHC-11» y «aún no existe»
+  (UHC-11, UHC-19 y UHC-21 ya están hechas). RN-04 y RN-54 no cambian.
+- **RN-61** (DOC-27) aún no está en `domain.md`: quien la escriba en IYE-12 agrega que el egreso por
+  fallecimiento no pide ni cambia la causa y que volver a «Viva» la quita (§5.1). Si IYE-12 ya está
+  hecha cuando llegue UHC-24, se agrega ahí.
+- `glossary.md`: «Estado vital» nombra la causa; término nuevo «Causa de fallecimiento».
+- `CHANGELOG.md`, «Sin publicar»: una viñeta para quien no programa.
+- Manual: **no cambia ahora**; todavía no tiene sección de Usuarios HC (UHC-18, después del 15/12).
+  Cuando se escriba, incluye la causa.
+- Estados de CA-39 a CA-47 en `spec.md`, `tasks.md` y la fila de DOC-26 en `documentacion/README.md`.
+- `docs/FILAMENT.md`: no cambia (no hay piezas de Filament).

@@ -35,16 +35,17 @@
                     </summary>
                     <div class="border-t border-[var(--border)] px-4 pb-4 pt-3">
                         @if($primero->motivo)
-                            <p class="mb-3 text-xs text-[var(--muted)]">Motivo: {{ $primero->motivo }}</p>
+                            <p class="mb-3 whitespace-pre-line break-words text-xs text-[var(--muted)]">Motivo: {{ $primero->motivo }}</p>
                         @endif
                         <dl class="space-y-3">
                             @foreach($filas as $cambio)
                                 <div>
                                     <dt class="font-medium text-[var(--text)]">{{ $cambio->etiqueta }}</dt>
+                                    {{-- Una causa o una observación larga se corta dentro de la tarjeta y conserva sus saltos de línea (DOC-26 v1.3). --}}
                                     <dd class="mt-0.5 flex flex-col gap-0.5 text-[var(--text)] sm:flex-row sm:gap-2">
-                                        <span class="text-[var(--muted)]">{{ $vacio($cambio->antes) }}</span>
+                                        <span class="min-w-0 whitespace-pre-line break-words text-[var(--muted)]">{{ $vacio($cambio->antes) }}</span>
                                         <span aria-hidden="true" class="hidden sm:inline">→</span><span class="sr-only">cambió a</span>
-                                        <span>{{ $vacio($cambio->despues) }}</span>
+                                        <span class="min-w-0 whitespace-pre-line break-words">{{ $vacio($cambio->despues) }}</span>
                                     </dd>
                                 </div>
                             @endforeach

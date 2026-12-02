@@ -37,6 +37,8 @@ function iniciarEstadoVital(form) {
     const estado = form.querySelector('[name="estado_vital"]');
     const bloque = form.querySelector('[data-fecha-fallecimiento]');
     const fecha = bloque?.querySelector('input');
+    // La causa (DOC-26 v1.3) va en su propia fila; solo existe con el permiso de la caracterización.
+    const causa = form.querySelector('[data-causa-fallecimiento]');
 
     if (!estado || !bloque || !fecha) {
         return;
@@ -45,6 +47,7 @@ function iniciarEstadoVital(form) {
     const aplicar = () => {
         const fallecida = estado.value === 'fallecida';
         bloque.classList.toggle('hidden', !fallecida);
+        causa?.classList.toggle('hidden', !fallecida);
         fecha.disabled = !fallecida;
     };
 

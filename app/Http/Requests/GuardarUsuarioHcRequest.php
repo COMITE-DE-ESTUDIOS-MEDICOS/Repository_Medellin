@@ -113,6 +113,9 @@ class GuardarUsuarioHcRequest extends FormRequest
             'quitar_foto' => ['nullable', 'boolean'],
             'estado_vital' => ['required', Rule::in([UsuarioHc::VIVA, UsuarioHc::FALLECIDA])],
             'fecha_fallecimiento' => ['nullable', 'date_format:Y-m-d'],
+            // El largo (500, tras recortar) y la obligación al pasar a «Fallecida» los decide el servicio (PA-31, PA-33).
+            // Primera barrera contra textos enormes; el tope real (500) lo cuenta el servicio.
+            'causa_fallecimiento' => ['nullable', 'string', 'max:5000'],
         ];
     }
 
@@ -129,6 +132,7 @@ class GuardarUsuarioHcRequest extends FormRequest
             'revision.min' => 'El formulario llegó incompleto. Recarga la página y vuelve a hacer el cambio.',
             'estado_vital.in' => 'Elige «Viva» o «Fallecida».',
             'fecha_fallecimiento.date_format' => 'Escribe la fecha de fallecimiento completa (día, mes y año).',
+            'causa_fallecimiento.max' => 'La causa de fallecimiento puede tener hasta 500 caracteres.',
             'numero_documento.required' => 'Escribe el número de documento, o elige «Sin documento».',
             'numero_documento.prohibited_if' => 'Con «Sin documento» no se escribe el número.',
             'numero_documento.regex' => 'Escribe el número solo con letras y números, sin puntos, guiones ni espacios.',

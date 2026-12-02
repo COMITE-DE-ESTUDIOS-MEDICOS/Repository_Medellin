@@ -117,6 +117,14 @@
                     <dt class="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Ahora está en</dt>
                     <dd class="mt-0.5 text-sm {{ $activaEn ? 'font-medium text-[var(--text)]' : 'italic text-[var(--muted)]' }}">{{ $activaEn ?? 'Sin estadía activa' }}</dd>
                 </div>
+                {{-- v1.3: la causa al final, a todo el ancho y separada, para no dejar huecos en la cuadrícula. Dato de salud: solo con permiso. --}}
+                @if($puedeVerCaracterizacion && $ficha->estaFallecida())
+                    @php($causa = $ficha->caracterizacion?->causa_fallecimiento)
+                    <div class="col-span-full border-t border-[var(--border)] pt-4">
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Causa de fallecimiento</dt>
+                        <dd class="mt-0.5 whitespace-pre-line break-words text-sm {{ filled($causa) ? 'font-medium text-[var(--text)]' : 'italic text-[var(--muted)]' }}">{{ filled($causa) ? $causa : 'No informada' }}</dd>
+                    </div>
+                @endif
             </dl>
         </section>
     </div>

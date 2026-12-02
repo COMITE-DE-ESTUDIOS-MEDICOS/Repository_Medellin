@@ -108,7 +108,7 @@ class UsuarioHcEstadiasAccesoTest extends TestCase
         app(ContextoDependencia::class)->establecer($this->dependencia);
         app(ContextoDependencia::class)->establecerComponente($this->estabilizacion);
         $f = $this->ficha->fresh();
-        app(FichasUsuariosHc::class)->corregir($f, ['estado_vital' => 'fallecida', 'fecha_fallecimiento' => '2026-11-01'], $f->revision, 'Informe de la sede');
+        app(FichasUsuariosHc::class)->corregir($f, ['estado_vital' => 'fallecida', 'fecha_fallecimiento' => '2026-11-01', 'causa_fallecimiento' => 'No se conoce'], $f->revision, 'Informe de la sede');
 
         Notification::assertSentTo([$coordinacion, $lider], FallecidaConEstadiaActiva::class);
         Notification::assertNotSentTo($otraCoordinacion, FallecidaConEstadiaActiva::class);
@@ -124,7 +124,7 @@ class UsuarioHcEstadiasAccesoTest extends TestCase
         app(ContextoDependencia::class)->establecer($this->dependencia);
         app(ContextoDependencia::class)->establecerComponente($this->basica);
         $f = $this->ficha->fresh();
-        app(FichasUsuariosHc::class)->corregir($f, ['estado_vital' => 'fallecida', 'fecha_fallecimiento' => '2026-11-01'], $f->revision, 'Informe');
+        app(FichasUsuariosHc::class)->corregir($f, ['estado_vital' => 'fallecida', 'fecha_fallecimiento' => '2026-11-01', 'causa_fallecimiento' => 'No se conoce'], $f->revision, 'Informe');
 
         Notification::assertNothingSent();
     }
