@@ -172,7 +172,7 @@ class ReabrirYAnularEstadiaTest extends TestCase
         $this->persona->forceFill(['estado_vital' => UsuarioHc::FALLECIDA])->save();
 
         $this->assertRechazo(fn () => $this->reabrir($estadia), 'persona_viva', 'Responde si la persona está viva');
-        $this->assertRechazo(fn () => $this->reabrir($estadia, 'x', false), 'persona_viva', 'No se reabrió: la persona sigue registrada como fallecida');
+        $this->assertRechazo(fn () => $this->reabrir($estadia, 'x', false), 'persona_viva', 'No se reabrió: el egreso es por fallecimiento y la persona no está viva');
         $this->assertSame([Estadia::EGRESADA, 0, UsuarioHc::FALLECIDA], [$this->fila($estadia)->estado, $this->fila($estadia)->revision, $this->estadoVital()]);
 
         $this->reabrir($estadia, 'Estaba viva', true);
@@ -188,7 +188,7 @@ class ReabrirYAnularEstadiaTest extends TestCase
         $this->persona->forceFill(['estado_vital' => UsuarioHc::FALLECIDA])->save();
 
         $this->assertRechazo(fn () => $this->anular($estadia), 'persona_viva', 'Responde si la persona está viva');
-        $this->assertRechazo(fn () => $this->anular($estadia, 'x', false), 'persona_viva', 'No se anuló: la persona sigue registrada como fallecida');
+        $this->assertRechazo(fn () => $this->anular($estadia, 'x', false), 'persona_viva', 'No se anuló: el egreso es por fallecimiento y la persona no está viva');
         $this->assertSame([Estadia::EGRESADA, UsuarioHc::FALLECIDA], [$this->fila($estadia)->estado, $this->estadoVital()]);
 
         $this->anular($estadia, 'Error de registro', true);
@@ -241,5 +241,20 @@ class ReabrirYAnularEstadiaTest extends TestCase
         }
 
         $this->assertSame(0, CambioEstadia::count());
+    }
+
+    public function test_doc27_anular_guarda_la_etiqueta_legible_del_estado(): void
+    {
+        $this->anular();
+
+        $fila = CambioEstadia::where('accion', 'anular')->sole();
+        $this->assertSame(['Egresada', 'Anulada'], [$fila->antes, $fila->despues]);
+    }
+
+    public function test_doc27_el_motivo_de_mas_de_500_caracteres_se_rechaza(): void
+    {
+        $this->assertRechazo(fn () => $this->anular(null, str_repeat('a', 501)), 'motivo', '500 caracteres');
+        $this->assertRechazo(fn () => $this->reabrir(null, str_repeat('a', 501)), 'motivo', '500 caracteres');
+        $this->assertSame([Estadia::EGRESADA, 0], [$this->fila()->estado, $this->fila()->revision]);
     }
 }

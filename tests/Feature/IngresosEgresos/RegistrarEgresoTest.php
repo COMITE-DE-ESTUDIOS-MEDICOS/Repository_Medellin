@@ -164,7 +164,7 @@ class RegistrarEgresoTest extends TestCase
         $otra = Estadia::factory()->en($this->basica)->create([
             'usuario_hc_id' => UsuarioHc::factory()->en($this->basica)->create()->id, 'ingreso_en' => '2026-12-09 08:00', 'revision' => 3,
         ]);
-        $this->assertRechazo(fn () => $this->egresar([], $otra, 2), 'revision', 'Otra persona cambió esta estadía');
+        $this->assertRechazo(fn () => $this->egresar([], $otra, 2), 'revision', 'Alguien guardó un cambio en esta estadía');
         $this->assertSame(3, $this->estadiaDe($otra)->revision);
         $this->egresar([], $otra, 3);
         $this->assertSame(4, $this->estadiaDe($otra)->revision);

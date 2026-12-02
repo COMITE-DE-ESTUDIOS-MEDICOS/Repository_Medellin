@@ -151,8 +151,8 @@ class CorregirEstadiaTest extends TestCase
     {
         $this->corregirIngreso(['orientacion' => 'orientada']);
 
-        $this->assertRechazo(fn () => $this->corregirIngreso(['orientacion' => 'desorientada']), 'revision', 'Otra persona cambió');
-        $this->assertRechazo(fn () => $this->corregirEgreso(['observacion_egreso' => 'x']), 'revision', 'Otra persona cambió');
+        $this->assertRechazo(fn () => $this->corregirIngreso(['orientacion' => 'desorientada']), 'revision', 'Alguien guardó un cambio');
+        $this->assertRechazo(fn () => $this->corregirEgreso(['observacion_egreso' => 'x']), 'revision', 'Alguien guardó un cambio');
         $this->assertSame('orientada', $this->fila()->orientacion);
         $this->assertSame(1, $this->fila()->revision);
     }
@@ -184,7 +184,7 @@ class CorregirEstadiaTest extends TestCase
         $this->corregirEgreso(['motivo_egreso' => 'fallecimiento']);
 
         $this->assertRechazo(fn () => $this->corregirEgreso(['motivo_egreso' => 'evasion'], 'x', null, 1), 'persona_viva', 'Responde si la persona está viva');
-        $this->assertRechazo(fn () => $this->corregirEgreso(['motivo_egreso' => 'evasion', 'persona_viva' => false], 'x', null, 1), 'persona_viva', 'sigue registrada como fallecida');
+        $this->assertRechazo(fn () => $this->corregirEgreso(['motivo_egreso' => 'evasion', 'persona_viva' => false], 'x', null, 1), 'persona_viva', 'el egreso es por fallecimiento y la persona no está viva');
         $this->assertSame('fallecimiento', $this->fila()->motivo_egreso);
         $this->assertSame(UsuarioHc::FALLECIDA, $this->fichaDe()->estado_vital);
 
