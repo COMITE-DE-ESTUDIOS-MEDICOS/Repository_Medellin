@@ -5,12 +5,12 @@
 | Historia | DOC-30 |
 | Tipo | Historia de usuario · funcionalidad nueva dentro de «Ingresos y egresos» · propone RN-65 · agrega un bloqueo a las reglas de DOC-27 |
 | Estado | **Aprobada** (Edwar, 2026-12-02, con las propuestas de todas las PA; F-13, D-32) |
-| Versión | 0.2 |
+| Versión | 0.3 |
 | Fuentes | «Sistema_HC_Especificacion_v1_6» (propuesta: F-12; **no está registrada en `fuentes/`**, ver «Contradicciones y huecos»), secciones 6.3, 6.4 y 4.8, citadas como en la 0.1. Decisiones de Edwar, 2026-11-20. Plan de trabajo de Habitante de Calle (`../habitante-de-calle/plan-de-trabajo.md`): DOC-30 se construye después del 10/12 y antes de cerrar diciembre |
 | Depende de | **DOC-27** (estadías, sedes y capacidad), aprobada y construida salvo la pantalla de sedes (IYE-07) y ver estadía (IYE-08). **DOC-29** (reporte de cupos), **en borrador**: el archivo del cierre es ese reporte (PA-14) |
 | Se cruza con | DOC-28 (la ocupación del mes usa la capacidad que aquí se congela) y DOC-31 (unificar fichas con estadías en meses cerrados, PA-12) |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Pendiente (Edwar) |
+| Aprobó (Dueño de Producto) | Edwar, 2026-12-02 |
 
 ## Problema
 
