@@ -10,11 +10,13 @@ use App\Services\RegistroEstadias;
 use Carbon\Carbon;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -31,6 +33,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -109,6 +112,9 @@ class Estadias extends Component implements HasActions, HasSchemas, HasTable
                     ->authorize(fn (Estadia $record) => Gate::allows('view', $record))
                     ->url(fn (Estadia $record) => route('ingresos-egresos.estadias.show', $record)),
                 $this->registrarEgreso(),
+                // Agrupadas para que no se amontonen en el celular.
+                ActionGroup::make([$this->corregirIngreso(), $this->corregirEgreso(), $this->reabrir(), $this->anular()])
+                    ->label('Más')->icon('heroicon-m-ellipsis-vertical')->button()->color('gray'),
             ])
             ->emptyStateHeading('Todavía no hay ingresos registrados')
             ->emptyStateDescription('Cuando alguien ingrese a una sede, aparecerá aquí.');
@@ -229,16 +235,7 @@ class Estadias extends Component implements HasActions, HasSchemas, HasTable
                         ->mapWithKeys(fn (UsuarioHc $persona) => [$persona->id => $this->etiqueta($persona)])->all())
                     ->getOptionLabelUsing(fn ($value) => $this->etiqueta(UsuarioHc::find($value)))
                     ->helperText('Busca por nombre, documento, número de ficha o alias. No salen las personas que ya están dentro ni las fallecidas.'),
-                Select::make('sede_id')->label('Sede')->required()->options(fn () => $this->sedesActivas()),
-                $this->campoFechaHora('ingreso_en', 'Fecha y hora de ingreso'),
-                Select::make('procedencia')->label('Componente de procedencia')->required()->live()->options($this->lista('componentes_hc')),
-                Select::make('comuna')->label('Comuna o corregimiento de procedencia')->searchable()
-                    ->options(config('repositorio.comunas'))
-                    ->visible(fn (Get $get) => $get('procedencia') === Estadia::PROCEDENCIA_CALLE),
-                Select::make('proyeccion')->label('Proyección de egreso')->options($this->lista('componentes_hc')),
-                CheckboxList::make('condiciones')->label('Condiciones identificadas al ingreso')->options($this->lista('condiciones')),
-                Select::make('orientacion')->label('Orientación al ingreso')->options($this->lista('orientacion')),
-                Textarea::make('observacion_ingreso')->label('Observación'),
+                ...$this->camposDelIngreso(),
             ])
             ->action(function (array $data, Action $action) {
                 [, $aviso] = $this->intentar($action, fn () => app(RegistroEstadias::class)->registrarIngreso($data));
@@ -256,24 +253,182 @@ class Estadias extends Component implements HasActions, HasSchemas, HasTable
             ->modalHeading(fn (Estadia $record) => "Registrar egreso de {$record->usuarioHc->nombre_completo}")
             ->modalSubmitActionLabel('Guardar egreso')
             ->fillForm(fn (Estadia $record) => ['revision' => $record->revision])
-            ->schema([
-                Hidden::make('revision'),
-                $this->campoFechaHora('egreso_en', 'Fecha y hora de egreso'),
-                Select::make('motivo_egreso')->label('Motivo de egreso')->required()->live()->options($this->lista('motivos_egreso'))
-                    ->afterStateUpdated(fn (?string $state, Get $get, Set $set) => $state === Estadia::MOTIVO_FALLECIMIENTO && blank($get('fecha_fallecimiento'))
-                        ? $set('fecha_fallecimiento', substr((string) $get('egreso_en'), 0, 10))
-                        : null),
-                Select::make('destino')->label('Componente destino')->required()->options($this->lista('componentes_hc'))
-                    ->visible(fn (Get $get) => $get('motivo_egreso') === Estadia::MOTIVO_DERIVACION),
-                TextInput::make('fecha_fallecimiento')->label('Fecha de fallecimiento')->type('date')
-                    ->extraInputAttributes(['max' => now(config('repositorio.horario.zona'))->toDateString()])
-                    ->helperText('Si no se conoce, déjala vacía.')
-                    ->visible(fn (Get $get) => $get('motivo_egreso') === Estadia::MOTIVO_FALLECIMIENTO),
-                Textarea::make('observacion_egreso')->label('Observación'),
-            ])
+            ->schema([Hidden::make('revision'), ...$this->camposDelEgreso()])
             ->action(function (array $data, Action $action, Estadia $record) {
                 $this->intentar($action, fn () => app(RegistroEstadias::class)->registrarEgreso($record->id, (int) $data['revision'], $data));
                 Notification::make()->success()->title('Egreso registrado')->send();
+            });
+    }
+
+    /** Los campos del ingreso, para registrar y para corregir. Con `$record` (corregir) las listas traen también lo que la estadía ya tiene. */
+    private function camposDelIngreso(): array
+    {
+        return [
+            Select::make('sede_id')->label('Sede')->required()
+                ->options(fn ($record = null) => $record
+                    ? $this->sedesActivas()->union([$record->sede_id => $record->sede_nombre])->all()
+                    : $this->sedesActivas()),
+            $this->campoFechaHora('ingreso_en', 'Fecha y hora de ingreso'),
+            Select::make('procedencia')->label('Componente de procedencia')->required()->live()
+                ->options(fn ($record = null) => $this->lista('componentes_hc', $this->actual($record, 'procedencia'))),
+            Select::make('comuna')->label('Comuna o corregimiento de procedencia')->searchable()
+                ->options(config('repositorio.comunas'))
+                ->visible(fn (Get $get) => $get('procedencia') === Estadia::PROCEDENCIA_CALLE),
+            Select::make('proyeccion')->label('Proyección de egreso')
+                ->options(fn ($record = null) => $this->lista('componentes_hc', $this->actual($record, 'proyeccion'))),
+            CheckboxList::make('condiciones')->label('Condiciones identificadas al ingreso')
+                ->options(fn ($record = null) => $this->lista('condiciones', $this->condicionesDe($record))),
+            Select::make('orientacion')->label('Orientación al ingreso')
+                ->options(fn ($record = null) => $this->lista('orientacion', $this->actual($record, 'orientacion'))),
+            Textarea::make('observacion_ingreso')->label('Observación'),
+        ];
+    }
+
+    /** Los campos del egreso, para registrar y para corregir. */
+    private function camposDelEgreso(): array
+    {
+        return [
+            $this->campoFechaHora('egreso_en', 'Fecha y hora de egreso'),
+            Select::make('motivo_egreso')->label('Motivo de egreso')->required()->live()
+                ->options(fn ($record = null) => $this->lista('motivos_egreso', $this->actual($record, 'motivo_egreso')))
+                ->afterStateUpdated(fn (?string $state, Get $get, Set $set) => $state === Estadia::MOTIVO_FALLECIMIENTO && blank($get('fecha_fallecimiento'))
+                    ? $set('fecha_fallecimiento', substr((string) $get('egreso_en'), 0, 10))
+                    : null),
+            Select::make('destino')->label('Componente destino')->required()
+                ->options(fn ($record = null) => $this->lista('componentes_hc', $this->actual($record, 'destino')))
+                ->visible(fn (Get $get) => $get('motivo_egreso') === Estadia::MOTIVO_DERIVACION),
+            TextInput::make('fecha_fallecimiento')->label('Fecha de fallecimiento')->type('date')
+                ->extraInputAttributes(['max' => now(config('repositorio.horario.zona'))->toDateString()])
+                ->helperText('Si no se conoce, déjala vacía.')
+                ->visible(fn (Get $get) => $get('motivo_egreso') === Estadia::MOTIVO_FALLECIMIENTO),
+            Textarea::make('observacion_egreso')->label('Observación'),
+        ];
+    }
+
+    private function campoMotivo(string $etiqueta): Textarea
+    {
+        return Textarea::make('motivo')->label($etiqueta)->required()->maxLength(500);
+    }
+
+    /** «¿La persona está viva?» (plan D7): solo cuando `$visible` lo dice; el servicio rechaza un «No». */
+    private function campoPersonaViva(Closure $visible): Radio
+    {
+        return Radio::make('persona_viva')->label('¿La persona está viva?')->boolean()->inline()->required()
+            ->helperText('El egreso fue por fallecimiento. Si dices que sí, la ficha vuelve a quedar como viva.')
+            ->visible($visible);
+    }
+
+    private function personaViva(array $data): ?bool
+    {
+        return filter_var($data['persona_viva'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+    }
+
+    private function corregirIngreso(): Action
+    {
+        return Action::make('corregirIngreso')
+            ->label('Corregir ingreso')
+            ->icon('heroicon-m-pencil-square')
+            ->authorize('corregir')
+            ->modalHeading(fn (Estadia $record) => "Corregir el ingreso de {$record->usuarioHc->nombre_completo}")
+            ->modalSubmitActionLabel('Guardar corrección')
+            ->fillForm(fn (Estadia $record) => [
+                'revision' => $record->revision,
+                'sede_id' => $record->sede_id,
+                'ingreso_en' => $record->ingreso_en->format('Y-m-d\TH:i'),
+                'procedencia' => $record->procedencia,
+                'comuna' => $record->comuna,
+                'proyeccion' => $record->proyeccion,
+                'orientacion' => $record->orientacion,
+                'observacion_ingreso' => $record->observacion_ingreso,
+                'condiciones' => array_map('strval', array_keys($this->condicionesDe($record))),
+            ])
+            ->schema([Hidden::make('revision'), ...$this->camposDelIngreso(), $this->campoMotivo('Motivo de la corrección')])
+            ->action(function (array $data, Action $action, Estadia $record) {
+                [, $aviso] = $this->intentar($action, fn () => app(RegistroEstadias::class)
+                    ->corregirIngreso($record->id, (int) $data['revision'], $data['motivo'], Arr::except($data, ['revision', 'motivo'])));
+                Notification::make()->success()->title('Ingreso corregido')->send();
+                $this->avisarCapacidad($aviso);
+            });
+    }
+
+    private function corregirEgreso(): Action
+    {
+        return Action::make('corregirEgreso')
+            ->label('Corregir egreso')
+            ->icon('heroicon-m-pencil-square')
+            ->authorize('corregir')
+            ->visible(fn (Estadia $record) => $record->estado === Estadia::EGRESADA)
+            ->modalHeading(fn (Estadia $record) => "Corregir el egreso de {$record->usuarioHc->nombre_completo}")
+            ->modalSubmitActionLabel('Guardar corrección')
+            ->fillForm(fn (Estadia $record) => [
+                'revision' => $record->revision,
+                'egreso_en' => $record->egreso_en->format('Y-m-d\TH:i'),
+                'motivo_egreso' => $record->motivo_egreso,
+                'destino' => $record->destino,
+                'observacion_egreso' => $record->observacion_egreso,
+                'fecha_fallecimiento' => $record->motivo_egreso === Estadia::MOTIVO_FALLECIMIENTO
+                    ? $record->usuarioHc->fecha_fallecimiento?->format('Y-m-d') : null,
+            ])
+            ->schema([
+                Hidden::make('revision'),
+                ...$this->camposDelEgreso(),
+                // Solo si el egreso era por fallecimiento y el motivo elegido ya no lo es.
+                $this->campoPersonaViva(fn (Get $get, Estadia $record) => $record->motivo_egreso === Estadia::MOTIVO_FALLECIMIENTO
+                    && $get('motivo_egreso') !== Estadia::MOTIVO_FALLECIMIENTO),
+                $this->campoMotivo('Motivo de la corrección'),
+            ])
+            ->action(function (array $data, Action $action, Estadia $record) {
+                $this->intentar($action, fn () => app(RegistroEstadias::class)->corregirEgreso($record->id, (int) $data['revision'], $data['motivo'],
+                    ['persona_viva' => $this->personaViva($data)] + Arr::except($data, ['revision', 'motivo', 'persona_viva'])));
+                Notification::make()->success()->title('Egreso corregido')->send();
+            });
+    }
+
+    private function reabrir(): Action
+    {
+        return Action::make('reabrir')
+            ->label('Reabrir')
+            ->icon('heroicon-m-arrow-uturn-left')
+            ->authorize('reabrir')
+            ->requiresConfirmation()
+            ->modalHeading(fn (Estadia $record) => "Reabrir la estadía de {$record->usuarioHc->nombre_completo}")
+            ->modalDescription('La persona vuelve a quedar como activa en la sede. El egreso registrado se guarda en el historial.')
+            ->modalSubmitActionLabel('Sí, reabrir')
+            ->fillForm(fn (Estadia $record) => ['revision' => $record->revision])
+            ->schema([
+                Hidden::make('revision'),
+                $this->campoPersonaViva(fn (Estadia $record) => $record->motivo_egreso === Estadia::MOTIVO_FALLECIMIENTO),
+                $this->campoMotivo('Motivo de la reapertura'),
+            ])
+            ->action(function (array $data, Action $action, Estadia $record) {
+                [, $aviso] = $this->intentar($action, fn () => app(RegistroEstadias::class)
+                    ->reabrir($record->id, (int) $data['revision'], $data['motivo'], $this->personaViva($data)));
+                Notification::make()->success()->title('Estadía reabierta')->send();
+                $this->avisarCapacidad($aviso);
+            });
+    }
+
+    private function anular(): Action
+    {
+        return Action::make('anular')
+            ->label('Anular')
+            ->icon('heroicon-m-x-circle')
+            ->color('danger')
+            ->authorize('anular')
+            ->requiresConfirmation()
+            ->modalHeading(fn (Estadia $record) => "Anular la estadía de {$record->usuarioHc->nombre_completo}")
+            ->modalDescription('La estadía deja de contar en la lista y en los indicadores. No se borra: queda en «Anuladas» con su motivo.')
+            ->modalSubmitActionLabel('Sí, anular')
+            ->fillForm(fn (Estadia $record) => ['revision' => $record->revision])
+            ->schema([
+                Hidden::make('revision'),
+                $this->campoPersonaViva(fn (Estadia $record) => $record->motivo_egreso === Estadia::MOTIVO_FALLECIMIENTO),
+                $this->campoMotivo('Motivo de la anulación'),
+            ])
+            ->action(function (array $data, Action $action, Estadia $record) {
+                $this->intentar($action, fn () => app(RegistroEstadias::class)
+                    ->anular($record->id, (int) $data['revision'], $data['motivo'], $this->personaViva($data)));
+                Notification::make()->success()->title('Estadía anulada')->send();
             });
     }
 
@@ -322,9 +477,21 @@ class Estadias extends Component implements HasActions, HasSchemas, HasTable
     }
 
     /** @return array<string, string> las opciones vigentes de una lista de la configuración */
-    private function lista(string $nombre): array
+    private function lista(string $nombre, array $yaTiene = []): array
     {
-        return UsuarioHc::opciones(config("repositorio.ingresos_egresos.{$nombre}"));
+        return UsuarioHc::opciones(config("repositorio.ingresos_egresos.{$nombre}"), $yaTiene);
+    }
+
+    /** @return array<string, string> [código => texto guardado] de una opción que la estadía ya tiene (CA-33: se ve aunque esté retirada) */
+    private function actual(?Estadia $estadia, string $campo): array
+    {
+        return $estadia?->$campo ? [$estadia->$campo => (string) $estadia->{"{$campo}_texto"}] : [];
+    }
+
+    /** @return array<string, string> [código => texto guardado] de las condiciones de la estadía */
+    private function condicionesDe(?Estadia $estadia): array
+    {
+        return $estadia ? $estadia->respuestas()->where('campo', 'condiciones')->pluck('texto', 'opcion')->all() : [];
     }
 
     public function render(): View

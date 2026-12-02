@@ -240,6 +240,31 @@ class UsuariosHcCausaFallecimientoTest extends TestCase
         $this->assertSame(0, CaracterizacionUsuarioHc::where('usuario_hc_id', $otra->id)->count());
     }
 
+    public function test_doc26_ca44_reabrir_o_anular_con_la_persona_viva_quita_la_causa(): void
+    {
+        $this->comoLider();
+        // Un día distinto por vuelta: las dos estadías de la persona no se cruzan.
+        foreach (['reabrir' => '2026-12-07', 'anular' => '2026-12-09'] as $accion => $dia) {
+            $estadia = Estadia::factory()->en($this->basica)->create([
+                'usuario_hc_id' => $this->persona->id, 'sede_id' => $this->sede->id, 'ingreso_en' => "{$dia} 08:00",
+            ]);
+            $this->servicio()->registrarEgreso($estadia->id, 0, ['egreso_en' => "{$dia}T12:00", 'motivo_egreso' => 'fallecimiento']);
+            $this->corregir(['causa_fallecimiento' => 'Cirrosis'], 'Llegó el certificado');
+            $this->assertSame('Cirrosis', $this->causa());
+
+            // «¿La persona está viva?» → Sí (IYE-10): vuelve a Viva por cambiarEstadoVital y la causa se va al historial.
+            $this->servicio()->{$accion}($estadia->id, 1, "Prueba de {$accion}", true);
+
+            $this->assertSame(UsuarioHc::VIVA, $this->fichaDe()->estado_vital, $accion);
+            $this->assertNull($this->causa(), $accion);
+            $this->assertSame('Cirrosis', $this->filasDeCausa()->sortByDesc('id')->first()?->antes, $accion);
+            if ($accion === 'reabrir') {
+                // Deja la estadía cerrada otra vez para la siguiente vuelta (una sola activa por persona).
+                $this->servicio()->registrarEgreso($estadia->id, 2, ['egreso_en' => "{$dia}T13:00", 'motivo_egreso' => 'egreso_voluntario']);
+            }
+        }
+    }
+
     public function test_doc26_ca44_volver_a_viva_desde_ingresos_y_egresos_quita_la_causa_con_historial(): void
     {
         $this->comoLider();

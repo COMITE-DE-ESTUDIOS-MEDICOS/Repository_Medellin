@@ -80,7 +80,7 @@ geolocalización, interfaz, puesta en marcha) y se enlazan desde aquí; no se du
 | Ingresos y egresos de Usuarios HC · sedes y capacidad | DOC-27 | [Aprobada v1.0](specs/ingresos-y-egresos-hc/spec.md) | Plan y tareas aprobados (arranca 1/12) |
 | Dashboard de Habitante de Calle: cupos/día y ocupación | DOC-28 | [Borrador](specs/dashboard-hc/spec.md) | Por aprobar |
 | Reportes de Habitante de Calle: reporte de cupos | DOC-29 | [Borrador](specs/reportes-hc/spec.md) | Por aprobar |
-| Cierres de periodo de Habitante de Calle | DOC-30 | [Borrador resumido](specs/cierres-hc/spec.md) | Por aprobar |
+| Cierres de periodo de Habitante de Calle | DOC-30 | [Aprobada v0.3](specs/cierres-hc/spec.md) | Aprobada (Edwar, 2026-12-02); construir después de DOC-29 |
 | Unificar fichas duplicadas de Usuarios HC | DOC-31 | [Borrador resumido](specs/unificacion-usuarios-hc/spec.md) | Por aprobar |
 | Infraestructura: Docker y monitoreo en pruebas, migración a AWS (Ohio) en enero de 2027 | DOC-32 | [Borrador](specs/infraestructura/spec.md) | Por aprobar |
 | Seguridad CCTV (Calle): casos, enlace de atención, cierre por responsable y reporte | DOC-33 | [Aprobada v1.0](specs/seguridad-cctv/spec.md) | En construcción |

@@ -6,6 +6,7 @@ use App\Enums\AccionAuditoria;
 use App\Models\CambioEstadia;
 use App\Models\Estadia;
 use App\Models\Sede;
+use App\Models\User;
 use App\Models\UsuarioHc;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -103,7 +104,7 @@ class RegistroEstadias
             ])->save();
 
             if ($motivo === Estadia::MOTIVO_FALLECIMIENTO) {
-                $fecha = filled($datos['fecha_fallecimiento'] ?? null) ? $this->hora($datos['fecha_fallecimiento']) : null;
+                $fecha = $this->fechaFallecimiento($datos['fecha_fallecimiento'] ?? null);
                 $this->fichas->cambiarEstadoVital($persona, UsuarioHc::FALLECIDA, $fecha,
                     "Egreso por fallecimiento en {$estadia->sede_nombre} (Ingresos y egresos)");
             }
@@ -203,19 +204,17 @@ class RegistroEstadias
 
             $fallecimiento = Estadia::MOTIVO_FALLECIMIENTO;
             $desde = $estadia->motivo_egreso === $fallecimiento && $nuevos['motivo_egreso'] !== $fallecimiento;
-            if ($desde && ! is_bool($datos['persona_viva'] ?? null)) {
-                throw $this->error('persona_viva', 'Responde si la persona está viva.');
-            }
-            if ($desde && ! $datos['persona_viva']) {
-                throw $this->error('persona_viva', 'No se corrigió: la persona sigue registrada como fallecida.');
-            }
+            $this->exigirPersonaViva($desde, $datos['persona_viva'] ?? null, 'No se corrigió');
 
-            // A «Fallecimiento» (o ya en él, con la fecha de la ficha editada): la ficha queda Fallecida.
+            // Corregir el motivo A «Fallecimiento», o cambiar la fecha de la ficha mientras sigue en él (D5.7).
+            // Corregir otro dato de ese egreso no toca la ficha, aunque alguien la haya dejado Viva a mano.
             $fecha = array_key_exists('fecha_fallecimiento', $datos)
-                ? (filled($datos['fecha_fallecimiento']) ? $this->hora($datos['fecha_fallecimiento']) : null)
+                ? $this->fechaFallecimiento($datos['fecha_fallecimiento'])
                 : $persona->fecha_fallecimiento;
+            $cambiaFecha = array_key_exists('fecha_fallecimiento', $datos)
+                && $fecha?->format('Y-m-d') !== $persona->fecha_fallecimiento?->format('Y-m-d');
             $aFallecida = $nuevos['motivo_egreso'] === $fallecimiento
-                && ($persona->estado_vital !== UsuarioHc::FALLECIDA || $fecha?->format('Y-m-d') !== $persona->fecha_fallecimiento?->format('Y-m-d'));
+                && ($estadia->motivo_egreso !== $fallecimiento || $cambiaFecha);
 
             $this->guardarCorreccion($estadia, $revision, 'corregir_egreso', $motivo, $nuevos, $filas,
                 array_merge($desde ? ['estado de la persona'] : [], $aFallecida ? ['fecha de fallecimiento'] : []));
@@ -230,22 +229,125 @@ class RegistroEstadias
     }
 
     /**
-     * Pasos 1 a 3 de D5 para corregir: persona, relectura, permiso, motivo y revisión.
+     * Reabre una estadía egresada (CA-14): el egreso pasa al historial y vuelve a Activa. Devuelve la
+     * estadía y el aviso de capacidad. Con egreso por «Fallecimiento» pide `persona_viva`.
+     *
+     * @return array{0: Estadia, 1: ?string}
+     */
+    public function reabrir(int $estadiaId, int $revision, string $motivo, ?bool $personaViva = null): array
+    {
+        return DB::transaction(function () use ($estadiaId, $revision, $motivo, $personaViva) {
+            [$estadia, $persona, $motivo] = $this->abrirCorreccion($estadiaId, $revision, $motivo, false, 'reabrir');
+            $sede = $this->bloquearSedeActiva($estadia->sede_id, 'actívala antes de reabrir.');
+
+            if ($activa = $this->activaDe($persona->id)) {
+                throw $this->yaActiva($activa);
+            }
+            $this->exigirSinCruces($persona->id, $estadia->ingreso_en, null, $estadia->id, 'motivo');
+
+            $fallecida = $estadia->motivo_egreso === Estadia::MOTIVO_FALLECIMIENTO;
+            $this->exigirPersonaViva($fallecida, $personaViva, 'No se reabrió');
+            // Fallecida desde la ficha después de un egreso por otro motivo: no puede volver a estar dentro (RN-61).
+            if (! $fallecida && $persona->estaFallecida()) {
+                throw $this->error('motivo', 'No se reabrió: la persona está registrada como fallecida en su ficha. Si es un error, corrige primero la ficha.');
+            }
+
+            $quien = $estadia->egreso_registrado_por ? User::find($estadia->egreso_registrado_por)?->name : null;
+            // [campo, código, texto]: lo que tenía el egreso queda completo en el historial (CA-14, CA-33).
+            $datos = [
+                ['egreso_en', null, $estadia->egreso_en->fechaHora()],
+                ['motivo_egreso', $estadia->motivo_egreso, $estadia->motivo_egreso_texto],
+                ['destino', $estadia->destino, $estadia->destino_texto],
+                ['observacion_egreso', null, $estadia->observacion_egreso],
+                ['egreso_registrado_por', null, $quien],
+                ['egreso_registrado_en', null, $estadia->egreso_registrado_en?->fechaHora()],
+            ];
+            $estadia->forceFill([
+                'estado' => Estadia::ACTIVA, 'activa_usuario_hc_id' => $persona->id, 'egreso_en' => null,
+                'motivo_egreso' => null, 'motivo_egreso_texto' => null, 'destino' => null, 'destino_texto' => null,
+                'observacion_egreso' => null, 'egreso_registrado_por' => null, 'egreso_registrado_en' => null,
+                'revision' => $revision + 1,
+            ])->save();
+
+            foreach ($datos as [$campo, $codigo, $antes]) {
+                if (filled($antes)) {
+                    $this->historial($estadia, 'reabrir', $motivo, $campo, $codigo, null, $antes);
+                }
+            }
+            if ($fallecida) {
+                $this->fichas->cambiarEstadoVital($persona, UsuarioHc::VIVA, null, "Reabrió la estadía: {$motivo}");
+            }
+            $this->auditor->registrar(AccionAuditoria::EstadiaReabierta, $estadia,
+                "Reabrió la estadía n.º {$estadia->id}", ['motivo' => $motivo]);
+
+            return [$estadia, $this->avisoDeCapacidad($sede, $estadia->ingreso_en)];
+        });
+    }
+
+    /**
+     * Anula una estadía activa o egresada (CA-15, CA-27): no se borra nada. Con egreso por
+     * «Fallecimiento» pide `persona_viva`.
+     */
+    public function anular(int $estadiaId, int $revision, string $motivo, ?bool $personaViva = null): Estadia
+    {
+        return DB::transaction(function () use ($estadiaId, $revision, $motivo, $personaViva) {
+            [$estadia, $persona, $motivo] = $this->abrirCorreccion($estadiaId, $revision, $motivo, false, 'anular');
+
+            $fallecida = $estadia->motivo_egreso === Estadia::MOTIVO_FALLECIMIENTO;
+            $this->exigirPersonaViva($fallecida, $personaViva, 'No se anuló');
+
+            $antes = $estadia->estado;
+            $estadia->forceFill([
+                'estado' => Estadia::ANULADA, 'activa_usuario_hc_id' => null, 'anulada_por' => auth()->id(),
+                'anulada_en' => now(), 'motivo_anulacion' => $motivo, 'revision' => $revision + 1,
+            ])->save();
+
+            $this->historial($estadia, 'anular', $motivo, null, $antes, Estadia::ANULADA, ucfirst($antes), ucfirst(Estadia::ANULADA));
+            if ($fallecida) {
+                $this->fichas->cambiarEstadoVital($persona, UsuarioHc::VIVA, null, "Anuló la estadía: {$motivo}");
+            }
+            $this->auditor->registrar(AccionAuditoria::EstadiaAnulada, $estadia,
+                "Anuló la estadía n.º {$estadia->id}", ['motivo' => $motivo]);
+
+            return $estadia;
+        });
+    }
+
+    /** Con egreso por «Fallecimiento» (D5.7): `true` deja la ficha Viva (lo aplica el llamador); otra respuesta rechaza. */
+    private function exigirPersonaViva(bool $aplica, ?bool $viva, string $rechazo): void
+    {
+        if ($aplica && $viva === null) {
+            throw $this->error('persona_viva', 'Responde si la persona está viva.');
+        }
+        if ($aplica && ! $viva) {
+            throw $this->error('persona_viva', "{$rechazo}: el egreso es por fallecimiento y la persona no está viva.");
+        }
+    }
+
+    /**
+     * Pasos 1 a 3 de D5 para corregir, reabrir o anular: persona, relectura, permiso, motivo y revisión.
      *
      * @return array{0: Estadia, 1: UsuarioHc, 2: string} la estadía releída, la persona bloqueada y el motivo sin espacios
      */
-    private function abrirCorreccion(int $estadiaId, int $revision, string $motivo, bool $egreso = false): array
+    private function abrirCorreccion(int $estadiaId, int $revision, string $motivo, bool $egreso = false, string $accion = 'corregir'): array
     {
         $persona = $this->bloquearPersona(Estadia::findOrFail($estadiaId)->usuario_hc_id);
         $estadia = Estadia::findOrFail($estadiaId);
         if ($estadia->estado === Estadia::ANULADA && Gate::allows('view', $estadia)) {
-            throw $this->error('revision', 'Esta estadía fue anulada: ya no se puede corregir. Recarga para ver cómo quedó.');
+            throw $this->error('revision', "Esta estadía fue anulada: ya no se puede {$accion}. Recarga para ver cómo quedó.");
         }
-        $this->autorizar('corregir', $estadia);
+        // Doble envío de «Reabrir»: un aviso en vez del 403 de la Policy (CA-13).
+        if ($accion === 'reabrir' && $estadia->estado === Estadia::ACTIVA && Gate::allows('view', $estadia)) {
+            throw $this->error('revision', 'Esta estadía ya está activa: alguien la reabrió. Recarga para ver cómo quedó.');
+        }
+        $this->autorizar($accion, $estadia);
 
         $motivo = Str::trim($motivo);
         if ($motivo === '') {
-            throw $this->error('motivo', 'Escribe el motivo de la corrección.');
+            throw $this->error('motivo', 'Escribe el motivo de '.['corregir' => 'la corrección', 'reabrir' => 'la reapertura', 'anular' => 'la anulación'][$accion].'.');
+        }
+        if (Str::length($motivo) > 500) {
+            throw $this->error('motivo', 'El motivo no puede pasar de 500 caracteres.');
         }
         if ($egreso && $estadia->estado !== Estadia::EGRESADA) {
             throw $this->error('egreso_en', 'Esta estadía todavía no tiene egreso: regístralo primero.');
@@ -270,9 +372,7 @@ class RegistroEstadias
         $estadia->forceFill($nuevos + ['revision' => $revision + 1])->save();
 
         foreach ($filas as [$campo, $codigoAntes, $codigoDespues, $antes, $despues]) {
-            CambioEstadia::create(['estadia_id' => $estadia->id, 'user_id' => auth()->id(), 'componente_id' => $this->contexto->componenteId(),
-                'accion' => $accion, 'campo' => $campo, 'codigo_antes' => $codigoAntes, 'codigo_despues' => $codigoDespues,
-                'antes' => $antes, 'despues' => $despues, 'motivo' => $motivo]);
+            $this->historial($estadia, $accion, $motivo, $campo, $codigoAntes, $codigoDespues, $antes, $despues);
         }
 
         $campos = collect($filas)->pluck(0)->map(fn (string $campo) => self::ETIQUETAS[$campo] ?? $campo)
@@ -280,6 +380,13 @@ class RegistroEstadias
         $parte = $accion === 'corregir_ingreso' ? 'el ingreso' : 'el egreso';
         $this->auditor->registrar(AccionAuditoria::EstadiaCorregida, $estadia,
             "Corrigió {$parte} de la estadía n.º {$estadia->id}", ['campos' => $campos, 'motivo' => $motivo]);
+    }
+
+    private function historial(Estadia $estadia, string $accion, string $motivo, ?string $campo, ?string $codigoAntes, ?string $codigoDespues, ?string $antes, ?string $despues = null): void
+    {
+        CambioEstadia::create(['estadia_id' => $estadia->id, 'user_id' => auth()->id(), 'componente_id' => $this->contexto->componenteId(),
+            'accion' => $accion, 'campo' => $campo, 'codigo_antes' => $codigoAntes, 'codigo_despues' => $codigoDespues,
+            'antes' => $antes, 'despues' => $despues, 'motivo' => $motivo]);
     }
 
     /** Filas de historial de los campos que cambiaron; con texto de lista si el campo lo tiene (CA-12). */
@@ -393,11 +500,11 @@ class RegistroEstadias
     }
 
     /** Paso 4: la sede se bloquea después de la persona y debe seguir activa (CA-26, CA-34). */
-    private function bloquearSedeActiva(int $id): Sede
+    private function bloquearSedeActiva(int $id, string $salida = 'elige otra sede.'): Sede
     {
         $sede = Sede::whereKey($id)->lockForUpdate()->firstOrFail();
         if (! $sede->activa) {
-            throw $this->error('sede_id', "{$sede->nombre} está inactiva: elige otra sede.");
+            throw $this->error('sede_id', "{$sede->nombre} está inactiva: {$salida}");
         }
 
         return $sede;
@@ -417,7 +524,7 @@ class RegistroEstadias
     private function exigirRevision(Estadia $estadia, int $revision): void
     {
         if (Estadia::whereKey($estadia->id)->where('revision', $revision)->increment('revision') === 0) {
-            throw $this->error('revision', 'Otra persona cambió esta estadía mientras la editabas. Recarga para ver sus cambios.');
+            throw $this->error('revision', 'Alguien guardó un cambio en esta estadía mientras la tenías abierta. Recarga para ver cómo quedó.');
         }
     }
 
@@ -507,6 +614,20 @@ class RegistroEstadias
         return array_replace($elegidas, array_intersect_key($yaTiene, $elegidas));
     }
 
+    /** La fecha de fallecimiento de la ficha: vacía = no se conoce; futura se rechaza. */
+    private function fechaFallecimiento(mixed $valor): ?Carbon
+    {
+        if (blank($valor)) {
+            return null;
+        }
+        $fecha = $this->hora($valor);
+        if ($fecha->toDateString() > now(config('repositorio.horario.zona'))->toDateString()) {
+            throw $this->error('fecha_fallecimiento', 'La fecha de fallecimiento no puede ser futura.');
+        }
+
+        return $fecha;
+    }
+
     /** Hora de pared de Colombia, al minuto (D3). Acepta `2026-12-03T23:50` con o sin segundos. */
     private function hora(CarbonInterface|string $valor): Carbon
     {
@@ -531,7 +652,7 @@ class RegistroEstadias
     {
         $limite = now(config('repositorio.horario.zona'))->startOfDay()->subMonthNoOverflow();
         if ($hora->lt($limite) && ! Gate::allows('pasarDelMes', Estadia::class)) {
-            throw $this->error($campo, "Solo Coordinación puede registrar fechas anteriores al {$limite->format('d/m/Y')}.");
+            throw $this->error($campo, "Solo Coordinación puede usar fechas anteriores al {$limite->format('d/m/Y')}.");
         }
     }
 

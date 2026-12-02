@@ -255,8 +255,23 @@ mientras llega la confirmación escrita** de la coordinación (PA-09).
   de ingreso y egreso salen después.
 - **Producción:** DOC-27 sale **junto con DOC-26**, y las dos esperan las respuestas de jurídica
   sobre la Ley 1581 (DOC-26, PA-09 y PA-18).
-- **Sedes reales:** Edwar las pide hoy por escrito a cada coordinación (PA-01). Mientras no
-  lleguen, se construye y se prueba con sedes de prueba.
+- **Sedes reales (PA-01, F-13 D-31, Edwar 2026-12-02).** Las crea el superadministrador en
+  «Sedes» (IYE-07); los componentes nuevos, en «Componentes y nodos». No van en código ni en
+  seeders. Mientras falten datos se prueba con sedes de prueba.
+
+  | Componente | Sede | Dirección | Cupos |
+  |---|---|---|---|
+  | Básica (Centros de Atención Básica) | Centro 24 Horas | Calle 57B # 52 - 99, Candelaria | Falta |
+  | Básica | Diagnóstico y Derivación | Carrera 60 # 48 - 37, Barrio Triste | Falta |
+  | Básica | Transitorio San Juan | Calle 44 # 46 - 15, Candelaria | Falta |
+  | Estabilización | Buenos Aires | Calle 45 # 22A - 67, Buenos Aires | 150 |
+  | Resignificación (componente nuevo) | Santa Elena | Cra. 6a # 55H - 138, Santa Elena | 150 |
+  | Atención y Cuidado (componente nuevo) | San Cristóbal | Falta | 300 |
+
+  Intervención calle, Resocialización, Albergue, Altas necesidades de apoyo y Reducción de
+  riesgos y daños no tienen sede por ahora. Faltan los cupos de Básica, la dirección de San
+  Cristóbal y la fecha «vigente desde» de cada capacidad. La spec no guarda la dirección de la
+  sede (§1: nombre, estado y capacidad); si se quiere guardar, es candidato.
 
 ## Preguntas abiertas
 
@@ -265,7 +280,7 @@ mientras llega la confirmación escrita** de la coordinación (PA-09).
 
 | PA | Pregunta | Decisión | Estado |
 |---|---|---|---|
-| PA-01 | ¿Cuáles son las sedes de Básica y de Estabilización, con qué capacidad y desde qué fecha? El documento no las trae (la reunión del 9-10-2026 nombra San Cristóbal y Buenos Aires) | Edwar las pide hoy a cada coordinación por escrito (sede, capacidad, desde qué fecha) y quedan en `fuentes/` (constitución I). Sin eso, se construye con sedes de prueba | **Abierta.** Bloquea el uso real, no el desarrollo |
+| PA-01 | ¿Cuáles son las sedes de Básica y de Estabilización, con qué capacidad y desde qué fecha? El documento no las trae (la reunión del 9-10-2026 nombra San Cristóbal y Buenos Aires) | Edwar las pide hoy a cada coordinación por escrito (sede, capacidad, desde qué fecha) y quedan en `fuentes/` (constitución I). Sin eso, se construye con sedes de prueba | **Respondida en parte** (Edwar, 2026-12-02; F-13 D-31): la tabla de «Sedes reales» arriba. Faltan cupos de Básica, dirección de San Cristóbal y fechas. Bloquea el uso real, no el desarrollo |
 | PA-02 | El documento da un permiso separado para cada acción. ¿Se traduce como en §8? | **Sí:** Edición registra y corrige; pasar del mes, reabrir y anular son de Coordinación. Sin permisos sueltos | **Resuelta** con la propuesta |
 | PA-03 | ¿«Sede» es un concepto nuevo o es un **nodo** del componente? | **Nuevo:** tiene capacidad con fechas y la maneja el superadministrador dentro de «Ingresos y egresos» (§1) | **Resuelta** (Edwar, 2026-11-24) |
 | PA-04 | ¿Al usuario se le asignan sedes o accede a todas las de su componente? | Sin sedes por usuario: cada quien trabaja todas las de su componente | **Resuelta** con la propuesta |
@@ -416,5 +431,6 @@ capacidad tiene historial por fecha.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.1 | 2026-12-02 | Sedes reales de Edwar (F-13 D-31): PA-01 respondida en parte; componentes nuevos Resignificación y Atención y Cuidado |
 | 1.0 | 2026-11-24 | **Aprobada por Edwar.** Diecisiete decisiones: módulo aparte «Ingresos y egresos» con las sedes a cargo del superadministrador; auditoría sin valores (historial de la estadía); motivo «Traslado a otra sede del componente»; no se desactiva una sede con personas dentro; reabrir o anular un egreso por fallecimiento pregunta si la persona está viva; Coordinación anula estadías egresadas y filtro «Anuladas»; sin estadías retroactivas; límite de un mes también para la fecha vieja; horas al minuto; días de estadía definidos (America/Bogota); fotos sin sello ni ubicación, solo del componente de la estadía y del superadministrador; diagnósticos y fotos después del 15/12; ingreso desde cualquier componente; mes y capacidad como decisión provisional de Edwar; sin secciones 4.5 y 4.6; punto de control el 4/12 y producción con DOC-26 tras la Ley 1581; sedes reales pedidas por escrito. Alineada con DOC-25 y DOC-26: componente de la sesión sin filtro de componente, aviso también al coordinador líder, opciones con código y texto. PA-02 a PA-08 y PA-10 resueltas; PA-01 y PA-09 abiertas sin bloquear el desarrollo; PA-11 nueva. CA-01 a CA-05, CA-07, CA-08, CA-10, CA-12, CA-14 a CA-18 ajustados; CA-21 a CA-36 nuevos |
 | 0.1 | 2026-11-20 | Borrador a partir del documento v1.6 y las decisiones de Edwar |

@@ -17,8 +17,13 @@
         'proyeccion' => 'Proyección de egreso', 'orientacion' => 'Orientación', 'condiciones' => 'Condiciones',
         'observacion_ingreso' => 'Observación del ingreso', 'egreso_en' => 'Fecha y hora de egreso', 'motivo_egreso' => 'Motivo de egreso',
         'destino' => 'Componente destino', 'observacion_egreso' => 'Observación del egreso',
+        // IYE-10: al reabrir, el egreso que se quita queda completo en el historial, también quién y cuándo lo registró.
+        'egreso_registrado_por' => 'Egreso registrado por', 'egreso_registrado_en' => 'Egreso registrado el',
     ];
-    $acciones = ['corregir_ingreso' => 'Corrección del ingreso', 'corregir_egreso' => 'Corrección del egreso'];
+    $acciones = [
+        'corregir_ingreso' => 'Corrección del ingreso', 'corregir_egreso' => 'Corrección del egreso',
+        'reabrir' => 'Reapertura', 'anular' => 'Anulación',
+    ];
     $vacio = fn ($valor) => filled($valor) ? $valor : 'No informado';
     $ingreso = [
         'Fecha y hora' => $estadia->ingreso_en->fechaHora(),
@@ -126,7 +131,7 @@
                     <p class="mt-1 text-[var(--text)]">
                         <span class="text-[var(--muted)]">{{ $vacio($cambio->antes) }}</span>
                         <span aria-hidden="true">→</span><span class="sr-only">cambió a</span>
-                        {{ $vacio($cambio->despues) }}
+                        {{ $cambio->accion === 'reabrir' && blank($cambio->despues) ? 'Se quitó al reabrir' : $vacio($cambio->despues) }}
                     </p>
                     <p class="mt-1 text-xs text-[var(--muted)]">{{ $sistema($cambio->created_at) }} · {{ $cambio->usuario?->name ?? 'Sin dato' }}</p>
                     @if($cambio->motivo)

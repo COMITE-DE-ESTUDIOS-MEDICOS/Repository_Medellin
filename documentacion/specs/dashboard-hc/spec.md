@@ -126,9 +126,14 @@ Propuestas para `docs/context/domain.md`:
 
 - Gráficas de caracterización.
 - Comparar periodos y sedes.
+- **Cupos disponibles por sede (Edwar, 2026-12-02; F-13 D-31):** cuando alguien sale de una
+  sede (egreso o fallecimiento) se libera un cupo; el tablero muestra por sede la capacidad
+  vigente, las personas dentro y los cupos libres. Sedes y cupos reales en DOC-27 («Sedes
+  reales»). Evaluar al completar esta spec.
 
 ## Historial de cambios
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.2 | 2026-12-02 | Candidato de Edwar: cupos disponibles por sede |
 | 0.1 | 2026-11-20 | Borrador a partir del documento v1.6 y las decisiones de Edwar |

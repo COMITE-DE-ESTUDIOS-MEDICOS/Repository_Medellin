@@ -207,6 +207,18 @@ class VerEstadiaTest extends TestCase
             ->assertSee('Motivo: Error de digitación');
     }
 
+    public function test_doc27_iye08_el_historial_nombra_la_reapertura_y_la_anulacion(): void
+    {
+        $estadia = $this->estadia();
+        $this->cambio($estadia, '', ['accion' => 'reabrir', 'campo' => 'motivo_egreso', 'antes' => 'Egreso voluntario', 'despues' => null, 'motivo' => 'Salida por error'])
+            ->forceFill(['created_at' => now()->subHour()])->save();
+        $this->cambio($estadia, 'Anulada', ['accion' => 'anular', 'campo' => null, 'antes' => 'Activa', 'motivo' => 'Registrada dos veces']);
+
+        $this->get($this->url($estadia))->assertOk()
+            ->assertSeeInOrder(['Anulación', 'Activa', 'Anulada', 'Motivo: Registrada dos veces',
+                'Reapertura · Motivo de egreso', 'Egreso voluntario', 'Se quitó al reabrir', 'Motivo: Salida por error']);
+    }
+
     public function test_doc27_iye08_el_historial_va_por_paginas_de_50(): void
     {
         $estadia = $this->estadia();
