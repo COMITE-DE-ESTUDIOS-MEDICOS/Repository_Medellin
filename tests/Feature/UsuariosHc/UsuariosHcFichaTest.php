@@ -103,6 +103,20 @@ class UsuariosHcFichaTest extends TestCase
         $this->assertStringNotContainsString('Pepe', json_encode($auditoria->toArray()));
     }
 
+    public function test_dos_campos_guardados_juntos_salen_en_un_solo_desplegable(): void
+    {
+        $momento = now()->subHour();
+        foreach (['alias' => 'Pepe', 'segundo_nombre' => 'Luz'] as $campo => $valor) {
+            $c = CambioUsuarioHc::create(['usuario_hc_id' => $this->ficha->id, 'user_id' => null, 'componente_id' => $this->basica->id,
+                'seccion' => 'identificacion', 'campo' => $campo, 'antes' => null, 'despues' => $valor, 'motivo' => 'Corrección']);
+            $c->forceFill(['created_at' => $momento])->save();
+        }
+
+        $html = $this->como(RolDependencia::Edicion, $this->basica)->get(route('usuarios-hc.historial', $this->ficha))
+            ->assertOk()->assertSee('2 cambios')->assertSee('Identificación')->assertSee('Pepe')->assertSee('Luz')->getContent();
+        $this->assertSame(1, substr_count($html, '<details class="group'));
+    }
+
     public function test_doc26_ca31_ficha_de_otra_dependencia_da_no_encontrado_en_la_ficha_y_el_historial(): void
     {
         $otra = Dependencia::factory()->create();

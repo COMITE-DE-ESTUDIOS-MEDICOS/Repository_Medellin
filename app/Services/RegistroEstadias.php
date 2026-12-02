@@ -302,7 +302,7 @@ class RegistroEstadias
                 'anulada_en' => now(), 'motivo_anulacion' => $motivo, 'revision' => $revision + 1,
             ])->save();
 
-            $this->historial($estadia, 'anular', $motivo, null, $antes, Estadia::ANULADA, $antes, Estadia::ANULADA);
+            $this->historial($estadia, 'anular', $motivo, null, $antes, Estadia::ANULADA, ucfirst($antes), ucfirst(Estadia::ANULADA));
             if ($fallecida) {
                 $this->fichas->cambiarEstadoVital($persona, UsuarioHc::VIVA, null, "Anuló la estadía: {$motivo}");
             }
@@ -320,7 +320,7 @@ class RegistroEstadias
             throw $this->error('persona_viva', 'Responde si la persona está viva.');
         }
         if ($aplica && ! $viva) {
-            throw $this->error('persona_viva', "{$rechazo}: la persona sigue registrada como fallecida.");
+            throw $this->error('persona_viva', "{$rechazo}: el egreso es por fallecimiento y la persona no está viva.");
         }
     }
 
@@ -345,6 +345,9 @@ class RegistroEstadias
         $motivo = Str::trim($motivo);
         if ($motivo === '') {
             throw $this->error('motivo', 'Escribe el motivo de '.['corregir' => 'la corrección', 'reabrir' => 'la reapertura', 'anular' => 'la anulación'][$accion].'.');
+        }
+        if (Str::length($motivo) > 500) {
+            throw $this->error('motivo', 'El motivo no puede pasar de 500 caracteres.');
         }
         if ($egreso && $estadia->estado !== Estadia::EGRESADA) {
             throw $this->error('egreso_en', 'Esta estadía todavía no tiene egreso: regístralo primero.');
@@ -521,7 +524,7 @@ class RegistroEstadias
     private function exigirRevision(Estadia $estadia, int $revision): void
     {
         if (Estadia::whereKey($estadia->id)->where('revision', $revision)->increment('revision') === 0) {
-            throw $this->error('revision', 'Otra persona cambió esta estadía mientras la editabas. Recarga para ver sus cambios.');
+            throw $this->error('revision', 'Alguien guardó un cambio en esta estadía mientras la tenías abierta. Recarga para ver cómo quedó.');
         }
     }
 
@@ -649,7 +652,7 @@ class RegistroEstadias
     {
         $limite = now(config('repositorio.horario.zona'))->startOfDay()->subMonthNoOverflow();
         if ($hora->lt($limite) && ! Gate::allows('pasarDelMes', Estadia::class)) {
-            throw $this->error($campo, "Solo Coordinación puede registrar fechas anteriores al {$limite->format('d/m/Y')}.");
+            throw $this->error($campo, "Solo Coordinación puede usar fechas anteriores al {$limite->format('d/m/Y')}.");
         }
     }
 

@@ -189,7 +189,7 @@ class AccionesDeFilaEstadiasTest extends TestCase
         Livewire::test(Estadias::class)
             ->callAction($this->accion('anular', $fallecida), ['motivo' => 'Error', 'persona_viva' => 0])
             ->assertHasNoActionErrors()
-            ->assertNotified(Notification::make()->danger()->title('No se guardó')->body('No se anuló: la persona sigue registrada como fallecida.'));
+            ->assertNotified(Notification::make()->danger()->title('No se guardó')->body('No se anuló: el egreso es por fallecimiento y la persona no está viva.'));
         $this->assertSame(Estadia::EGRESADA, $this->fila($fallecida)->estado);
 
         Livewire::test(Estadias::class)
@@ -226,7 +226,7 @@ class AccionesDeFilaEstadiasTest extends TestCase
 
         Livewire::test(Estadias::class)
             ->callAction($this->accion('corregirEgreso', $estadia), ['revision' => 0, 'egreso_en' => '2026-12-09T13:00', 'motivo_egreso' => 'egreso_voluntario', 'motivo' => 'Hora'])
-            ->assertNotified(Notification::make()->danger()->title('No se guardó')->body('Otra persona cambió esta estadía mientras la editabas. Recarga para ver sus cambios.'));
+            ->assertNotified(Notification::make()->danger()->title('No se guardó')->body('Alguien guardó un cambio en esta estadía mientras la tenías abierta. Recarga para ver cómo quedó.'));
     }
 
     public function test_doc27_ca32_las_acciones_se_ven_segun_rol_y_estado(): void
