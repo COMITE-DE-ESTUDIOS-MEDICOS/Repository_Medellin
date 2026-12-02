@@ -127,4 +127,20 @@ class UsuariosHcFichaTest extends TestCase
 
         $this->assertSame(route('usuarios-hc.show', $this->ficha, false), $datos['url']);
     }
+
+    public function test_doc26_la_ficha_sin_foto_muestra_iniciales_y_sin_estadia_lo_dice(): void
+    {
+        $this->como(RolDependencia::Lectura, $this->basica)->get(route('usuarios-hc.show', $this->ficha))
+            ->assertOk()->assertSee('AG')->assertSee('Sin alias')->assertSee('Sin estadía activa')->assertDontSee('Activa en');
+    }
+
+    /** DOC-27 (plan D1): otro componente, incluso Lectura, sabe dónde está activa la persona, y nada más de la estadía. */
+    public function test_doc26_la_ficha_dice_en_que_componente_esta_activa_sin_datos_de_la_estadia(): void
+    {
+        $estadia = Estadia::factory()->en($this->basica)->activa()->create(['usuario_hc_id' => $this->ficha->id, 'sede_nombre' => 'Sede Secreta']);
+
+        $this->como(RolDependencia::Lectura, $this->estabilizacion)->get(route('usuarios-hc.show', $this->ficha))
+            ->assertOk()->assertSee('Activa en Básica')->assertDontSee('Sede Secreta')
+            ->assertDontSee($estadia->ingreso_en->fechaHora());
+    }
 }

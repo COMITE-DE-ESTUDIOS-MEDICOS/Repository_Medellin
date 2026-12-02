@@ -64,7 +64,12 @@ class UsuarioHcController extends Controller
     /** UHC-11: la ficha. Identificación y foto para todo el que la ve; lo sensible lo decide la vista con `@can`. */
     public function show(UsuarioHc $usuarioHc)
     {
-        return view('usuarios-hc.ver', ['ficha' => $usuarioHc->load(['componenteRegistro', 'foto'])]);
+        return view('usuarios-hc.ver', ['ficha' => $usuarioHc->load([
+            'componenteRegistro', 'foto',
+            // DOC-27 (plan D1): de la estadía activa, en cualquier componente, solo el nombre del componente.
+            'estadiaActiva' => fn ($query) => $query->select(['estadias.id', 'estadias.usuario_hc_id', 'estadias.componente_id']),
+            'estadiaActiva.componente:id,nombre',
+        ])]);
     }
 
     /** UHC-11: el historial de cambios. La ruta lleva `can:verCaracterizacion`; cada apertura queda auditada, sin valores. */
