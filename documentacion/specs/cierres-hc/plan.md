@@ -55,7 +55,7 @@ Si el plan de DOC-29 no puede cumplir alguno, se ajusta este plan antes de CIE-0
 
 ## Decisiones
 
-### D1. Modelo de datos (una migración, `2026_12_16_000001_crear_cierres.php`)
+### D1. Modelo de datos (una migración, `2026_12_02_000001_crear_cierres.php`)
 
 Fechada después de la de DOC-27. Reversible. Sin `SoftDeletes` (constitución IV), sin JSON.
 
