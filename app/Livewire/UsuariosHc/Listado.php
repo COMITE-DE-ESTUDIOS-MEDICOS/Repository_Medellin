@@ -3,6 +3,7 @@
 namespace App\Livewire\UsuariosHc;
 
 use App\Models\Componente;
+use App\Models\Estadia;
 use App\Models\IdentidadUsuarioHc;
 use App\Models\Scopes\ComponenteScope;
 use App\Models\UsuarioHc;
@@ -133,9 +134,41 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
                     ->authorize('update')
                     ->visible(fn () => Route::has('usuarios-hc.edit'))
                     ->url(fn (UsuarioHc $record) => route('usuarios-hc.edit', $record)),
+                // UHC-22 (DOC-26 CA-27, plan D7): abre «Registrar ingreso» de Ingresos y egresos con la persona puesta.
+                Action::make('registrarIngreso')
+                    ->label('Registrar ingreso')
+                    ->icon('heroicon-m-arrow-right-end-on-rectangle')
+                    ->link()
+                    // El lector de pantalla dice de quién es cada enlace, no solo «Registrar ingreso».
+                    ->extraAttributes(fn (UsuarioHc $record) => ['aria-label' => "Registrar ingreso de {$record->nombre_completo}"])
+                    ->authorize(fn () => $this->puedeRegistrarIngresos())
+                    ->visible(fn (UsuarioHc $record) => $this->puedeIngresar($record))
+                    ->url(fn (UsuarioHc $record) => route('ingresos-egresos.index', [
+                        'tableAction' => 'registrarIngreso',
+                        'tableActionArguments' => ['usuario_hc' => $record->id],
+                        'actionComponent' => 'estadias',
+                    ])),
             ])
             ->emptyStateHeading(fn () => $this->hasTableSearch() ? 'Nadie coincide con la búsqueda' : 'Todavía no hay personas registradas')
             ->emptyStateDescription(fn () => $this->hasTableSearch() ? 'Prueba con otra parte del nombre o del alias, el documento sin puntos o el número de ficha.' : null);
+    }
+
+    /** El permiso se calcula una sola vez por petición, no por fila. */
+    private ?bool $puedeRegistrarIngresosMemo = null;
+
+    /** El componente de la sesión tiene Ingresos y egresos y el usuario puede crear estadías. */
+    private function puedeRegistrarIngresos(): bool
+    {
+        return $this->puedeRegistrarIngresosMemo ??= Gate::allows('modulo', 'ingresos_egresos')
+            && Gate::allows('create', Estadia::class);
+    }
+
+    /** Viva y sin estadía activa en ningún componente; las estadías válidas ya vienen cargadas con la lista. */
+    private function puedeIngresar(UsuarioHc $persona): bool
+    {
+        return $this->puedeRegistrarIngresos()
+            && $persona->estado_vital === UsuarioHc::VIVA
+            && ! $persona->estadiasValidas->contains('estado', Estadia::ACTIVA);
     }
 
     /** El alias y, si la búsqueda casó con un dato anterior, la marca. Nunca el dato anterior. */

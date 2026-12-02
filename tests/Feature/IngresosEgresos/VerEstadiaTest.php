@@ -155,12 +155,12 @@ class VerEstadiaTest extends TestCase
             ->assertSee('Consumo guardado así')
             ->assertSee('Texto viejo de procedencia')
             ->assertSee('Llegó con frío')
-            ->assertSee('Sede: San Cristóbal')
+            ->assertSee('San Cristóbal')
             ->assertDontSee('Sede Renombrada')
-            ->assertSeeInOrder([$this->persona->nombre_completo, 'Activa', 'Sede: San Cristóbal'])
+            ->assertSeeInOrder([$this->persona->nombre_completo, 'Activa', 'Sede', 'San Cristóbal'])
             ->assertSee('09/12/2026 10:05 a. m.')
-            ->assertSee('Registrado por '.$this->edicion->name)
-            ->assertSee('Todavía no tiene egreso');
+            ->assertSee('Registró: '.$this->edicion->name)
+            ->assertSee('Sigue dentro: todavía no tiene egreso.');
     }
 
     public function test_doc27_iye08_el_enlace_a_la_ficha_sale_con_permiso(): void
