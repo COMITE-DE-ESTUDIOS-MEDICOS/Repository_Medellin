@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\EstadiaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -9,3 +10,6 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::view('/', 'ingresos-egresos.index')->name('index')->middleware('can:viewAny,App\Models\Estadia');
+
+// IYE-08: ver una estadía. El binding pasa por los scopes de dependencia y componente (otro → 404).
+Route::get('/estadias/{estadia}', [EstadiaController::class, 'show'])->whereNumber('estadia')->name('estadias.show')->middleware('can:view,estadia');

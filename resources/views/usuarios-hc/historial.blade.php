@@ -11,12 +11,13 @@
 
     <ul class="space-y-3">
         @forelse($cambios as $cambio)
-            <li class="rounded-xl bg-[var(--card)] p-4 text-sm ring-1 ring-[var(--border)]">
+            {{-- Una causa o una observación larga se corta dentro de la tarjeta y conserva sus saltos de línea. --}}
+            <li class="rounded-xl bg-[var(--card)] p-4 text-sm ring-1 ring-[var(--border)] break-words">
                 <p class="font-medium text-[var(--text)]">{{ $cambio->etiqueta }}</p>
                 <p class="mt-1 text-[var(--text)]">
-                    <span class="text-[var(--muted)]">{{ $vacio($cambio->antes) }}</span>
+                    <span class="whitespace-pre-line text-[var(--muted)]">{{ $vacio($cambio->antes) }}</span>
                     <span aria-hidden="true">→</span><span class="sr-only">cambió a</span>
-                    {{ $vacio($cambio->despues) }}
+                    <span class="whitespace-pre-line">{{ $vacio($cambio->despues) }}</span>
                 </p>
                 <p class="mt-1 text-xs text-[var(--muted)]">
                     {{ $cambio->created_at->fechaHora() }} · {{ $cambio->usuario?->name ?? 'Sin dato' }} · {{ $cambio->componente?->nombre ?? 'Sin dato' }}

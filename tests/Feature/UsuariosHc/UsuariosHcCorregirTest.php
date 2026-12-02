@@ -269,24 +269,24 @@ class UsuariosHcCorregirTest extends TestCase
     {
         Notification::fake();
 
-        $this->corregir(['estado_vital' => 'fallecida', 'fecha_fallecimiento' => '2026-11-20', 'motivo' => ''])->assertSessionHasErrors('motivo');
+        $this->corregir(['estado_vital' => 'fallecida', 'fecha_fallecimiento' => '2026-11-20', 'causa_fallecimiento' => 'No se conoce', 'motivo' => ''])->assertSessionHasErrors('motivo');
         $this->assertSame('viva', $this->ficha->fresh()->estado_vital);
 
-        $this->corregir(['estado_vital' => 'fallecida', 'fecha_fallecimiento' => '2026-11-20', 'motivo' => 'Certificado de defunción'])
+        $this->corregir(['estado_vital' => 'fallecida', 'fecha_fallecimiento' => '2026-11-20', 'causa_fallecimiento' => 'No se conoce', 'motivo' => 'Certificado de defunción'])
             ->assertSessionHasNoErrors();
 
         $ficha = $this->ficha->fresh();
         $this->assertSame('fallecida', $ficha->estado_vital);
         $this->assertSame('2026-11-20', $ficha->fecha_fallecimiento->format('Y-m-d'));
         $filas = CambioUsuarioHc::pluck('despues', 'campo')->all();
-        $this->assertSame(['estado_vital' => 'Fallecida', 'fecha_fallecimiento' => '2026-11-20'], $filas);
+        $this->assertSame(['estado_vital' => 'Fallecida', 'fecha_fallecimiento' => '2026-11-20', 'causa_fallecimiento' => 'No se conoce'], $filas);
         Notification::assertNothingSent();
         $this->assertSame(0, \DB::table('notifications')->count());
 
         // Fecha desconocida: se puede dejar vacía. Volver a «Viva» deja la fecha en nulo.
         $this->corregir(['estado_vital' => 'viva', 'fecha_fallecimiento' => '2026-11-21', 'motivo' => 'Fue un error'])->assertSessionHasNoErrors();
         $this->assertNull($this->ficha->fresh()->fecha_fallecimiento);
-        $this->corregir(['estado_vital' => 'fallecida', 'fecha_fallecimiento' => null])->assertSessionHasNoErrors();
+        $this->corregir(['estado_vital' => 'fallecida', 'fecha_fallecimiento' => null, 'causa_fallecimiento' => 'No se conoce'])->assertSessionHasNoErrors();
         $this->assertNull($this->ficha->fresh()->fecha_fallecimiento);
         $this->assertSame('fallecida', $this->ficha->fresh()->estado_vital);
     }

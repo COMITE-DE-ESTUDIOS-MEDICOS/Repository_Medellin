@@ -102,6 +102,12 @@ class Estadias extends Component implements HasActions, HasSchemas, HasTable
                     ->authorize(fn (Estadia $record) => $record->usuarioHc !== null && Gate::allows('view', $record->usuarioHc))
                     ->visible(fn () => Route::has('usuarios-hc.show'))
                     ->url(fn (Estadia $record) => route('usuarios-hc.show', $record->usuario_hc_id)),
+                Action::make('verEstadia')
+                    ->label('Ver estadía')
+                    ->icon('heroicon-m-eye')
+                    ->link()
+                    ->authorize(fn (Estadia $record) => Gate::allows('view', $record))
+                    ->url(fn (Estadia $record) => route('ingresos-egresos.estadias.show', $record)),
                 $this->registrarEgreso(),
             ])
             ->emptyStateHeading('Todavía no hay ingresos registrados')

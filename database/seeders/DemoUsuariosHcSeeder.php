@@ -13,6 +13,7 @@ use App\Models\UsuarioHc;
 use App\Services\Auditor;
 use App\Services\ContextoDependencia;
 use App\Services\FichasUsuariosHc;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,8 @@ class DemoUsuariosHcSeeder extends Seeder
     private const COMPONENTES = ['basica' => 'DEMO · Básica', 'estabilizacion' => 'DEMO · Estabilización'];
 
     /**
-     * [componente, tipo, documento, nombres, apellidos, alias, ficha, caracterización].
+     * [componente, tipo, documento, nombres, apellidos, alias, ficha, caracterización, dato anterior,
+     * con foto, fallecida [fecha, causa]].
      * La caracterización usa los códigos de UsuarioHc::CAMPOS; 'cie10' y 'pais' se
      * resuelven con los catálogos si tienen filas.
      */
@@ -92,6 +94,14 @@ class DemoUsuariosHcSeeder extends Seeder
         ['basica', 'RC', '920000010', ['Sofía'], ['Acevedo', '(DEMO)'], null, null, [
             'fecha_nacimiento' => '2014-04-12', 'sexo' => 'F',
         ]],
+        // Fallecidas (v1.3): la primera con causa, escrita desde «Corregir»; la segunda sin causa, como
+        // la deja un egreso por Fallecimiento (muestra «No informada»). El último dato: [fecha, causa].
+        ['basica', 'CC', '920000011', ['Gloria'], ['Patiño', '(DEMO)'], null, null, [
+            'fecha_nacimiento' => '1961-08-30', 'sexo' => 'F',
+        ], null, null, ['2026-10-05', 'Paro cardiorrespiratorio']],
+        ['estabilizacion', 'CC', '920000012', ['Hernando'], ['Quintero', '(DEMO)'], null, null, [
+            'fecha_nacimiento' => '1957-02-19', 'sexo' => 'M',
+        ], null, null, ['2026-09-18', null]],
     ];
 
     public function run(ContextoDependencia $contexto, FichasUsuariosHc $fichas, Auditor $auditor): void
@@ -121,7 +131,7 @@ class DemoUsuariosHcSeeder extends Seeder
         Auth::setUser($autor);
         try {
             foreach (self::FICHAS as $fila) {
-                [$clave, $tipo, $documento, $nombres, $apellidos, $alias, $numeroFicha, $carac, $antes, $foto] = array_pad($fila, 10, null);
+                [$clave, $tipo, $documento, $nombres, $apellidos, $alias, $numeroFicha, $carac, $antes, $foto, $fallecida] = array_pad($fila, 11, null);
                 $contexto->establecerComponente($componentes[$clave]);
 
                 if ($this->yaExiste($dependencia, array_filter([$documento, $antes[1] ?? null]), implode(' ', [...$nombres, ...$apellidos]))) {
@@ -149,7 +159,7 @@ class DemoUsuariosHcSeeder extends Seeder
                 $inicial = $antes === null ? $datos : [...$datos, 'primer_nombre' => $antes[0], 'numero_documento' => $antes[1]];
 
                 // Una ficha entera o nada: si algo falla, la transacción la deshace y el archivo se borra.
-                $fichas->protegiendoArchivos(fn () => DB::transaction(function () use ($fichas, $auditor, $dependencia, $componentes, $clave, $inicial, $datos, $antes, $carac, $conFoto, $autor) {
+                $fichas->protegiendoArchivos(fn () => DB::transaction(function () use ($fichas, $auditor, $dependencia, $componentes, $clave, $inicial, $datos, $antes, $carac, $conFoto, $autor, $fallecida) {
                     $ficha = new UsuarioHc($inicial + [
                         'dependencia_id' => $dependencia->id,
                         'tipo_documento_texto' => config("repositorio.usuarios_hc.tipos_documento.opciones.{$inicial['tipo_documento']}"),
@@ -168,6 +178,17 @@ class DemoUsuariosHcSeeder extends Seeder
                         $fichas->corregir($ficha, $datos, (int) $ficha->revision, 'Corrección de demostración: nombre y documento mal escritos.');
                     }
                     $this->caracterizar($fichas, $ficha, $carac);
+
+                    if ($fallecida !== null) {
+                        [$fecha, $causa] = $fallecida;
+                        $revision = (int) $ficha->fresh()->revision;
+                        if ($causa !== null) {
+                            $fichas->corregir($ficha, ['estado_vital' => UsuarioHc::FALLECIDA, 'fecha_fallecimiento' => $fecha,
+                                'causa_fallecimiento' => $causa], $revision, 'Certificado de defunción (demostración).');
+                        } else {
+                            $fichas->cambiarEstadoVital($ficha, UsuarioHc::FALLECIDA, Carbon::parse($fecha), 'Egreso por fallecimiento (demostración).');
+                        }
+                    }
                 }));
                 $creadas++;
             }

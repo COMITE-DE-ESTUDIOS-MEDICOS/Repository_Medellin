@@ -11,6 +11,11 @@ use Illuminate\Support\Carbon;
  * DOC-26: lo de la caracterización que no es una lista (fechas y tiempo en
  * calle), 1 a 1 con la ficha. En tabla aparte a propósito: la lista y la
  * búsqueda nunca tocan una columna sensible (CA-21).
+ *
+ * También guarda `causa_fallecimiento` (v1.3, plan D13): vive aquí por ser lo sensible 1 a 1 de la
+ * ficha, pero NO es caracterización. No está en FichasUsuariosHc::COLUMNAS ni en UsuarioHc::CAMPOS;
+ * solo la escribe FichasUsuariosHc::corregir() y cambiarEstadoVital(). Puede haber una fila que
+ * solo tenga la causa: «caracterizada» se cuenta por columnas o respuestas, no por la fila.
  */
 class CaracterizacionUsuarioHc extends Model
 {

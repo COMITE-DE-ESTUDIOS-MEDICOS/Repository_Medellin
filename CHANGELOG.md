@@ -18,6 +18,7 @@ Cada viñeta, corta y para quien no programa.
 
 ## Sin publicar
 
+- **Causa de fallecimiento en Usuarios HC:** al marcar a una persona como «Fallecida» en «Corregir» ahora se escribe la causa (si no se conoce, «No se conoce»). Se ve en la ficha solo para quienes pueden ver la caracterización (no para Lectura), no sale en la lista ni en Ingresos y egresos, y si se cambia queda en el historial.
 - **Usuarios HC** (grupo «Personas atendidas» del menú): la ficha de cada habitante de calle atendido (pensado para Básica y Estabilización). El superadministrador enciende el módulo en cada componente desde «Componentes y nodos»; lo abren todos los roles, desde Lectura.
 - **Lista y búsqueda:** se busca por nombre, alias, documento o número de ficha, con varias palabras, sin importar tildes ni mayúsculas. Si se corrigió un dato, buscar el anterior lleva a la ficha vigente. Se ven las fichas de todos los componentes que tienen el módulo, nunca las de otra dependencia, y solo con los datos de identificación (sin fotos).
 - **Nueva ficha:** se crea con tipo y número de documento (o «Sin documento» y un nombre provisional). Mientras se escribe, avisa si ya hay alguien parecido; un documento o un número de ficha repetido no deja guardar.

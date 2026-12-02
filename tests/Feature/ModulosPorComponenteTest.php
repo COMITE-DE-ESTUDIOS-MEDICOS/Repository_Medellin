@@ -101,6 +101,7 @@ class ModulosPorComponenteTest extends TestCase
                 'calificacion_global' => 4, 'incidencia' => 'leve', 'casos_escalados' => false, 'recomendaciones' => 'Ninguna',
             ])->id,
             'usuarioHc' => UsuarioHc::factory()->en($c)->create()->id,
+            'estadia' => Estadia::factory()->en($c)->create()->id,
         ];
     }
 

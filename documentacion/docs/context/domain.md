@@ -213,6 +213,12 @@ configuración (`excluyentes`).
 foto pide **motivo** siempre, aunque el dato estuviera vacío (también la primera foto). En la
 caracterización, el motivo se pide al cambiar o quitar un dato que ya estaba informado; llenar
 un campo vacío no lo pide, pero queda en el historial.
+**(v1.3, decisiones de José; por ratificar por Edwar)** Al pasar de «Viva» a «Fallecida» desde la
+ficha se pide además la **causa de fallecimiento**, texto libre de hasta 500 caracteres («No se
+conoce» si no se sabe). Es el único guardado que la exige: corregir cualquier otra cosa de una
+Fallecida sin causa, también la fecha, no la pide. Ya escrita, no se vacía mientras siga
+Fallecida. Volver a Viva quita la fecha y la causa, que quedan en el historial. Ingresos y
+egresos no la pide ni la cambia, salvo al volver a Viva.
 Si otra persona cambió la ficha mientras se editaba, el segundo guardado se rechaza con un
 aviso. Edita el componente donde la persona está activa o, sin estadías, el componente de
 registro; el coordinador líder y el superadministrador, siempre; Lectura nunca. **Hasta que
@@ -230,15 +236,20 @@ identidades, sus fotos y su historial no se borran nunca.
 Edición, los componentes que **conocen** a la persona (el de registro; con DOC-27, también el
 de una estadía activa o egresada, no el de una estadía anulada), el coordinador líder y el
 superadministrador. Lectura y los componentes que no la conocen ven la identificación y reciben
-rechazo al abrirlos. **Hasta que llegue DOC-27** solo la conoce el componente de registro
-(`conocidaPor`). Abrir la caracterización y ver la foto queda auditado cada vez; la auditoría
+rechazo al abrirlos (`conocidaPor`, con las estadías desde UHC-19). Abrir la caracterización y
+ver la foto queda auditado cada vez; la auditoría
 general guarda de cada corrección solo los campos y el motivo, no los valores. La foto es parte
 de la identificación (la puede ver todo componente con el módulo), no sale en la lista: se ve
-solo dentro de la ficha (hoy, en la pantalla de corregir; con UHC-11, también al ver la ficha), se
-guarda sin datos de ubicación y el navegador no la guarda en su caché. Con DOC-27 llegan además:
-la lista dirá el componente donde la persona está activa o «Inactivo», y marcar «Fallecida» a
-alguien con estadía activa avisará por la campana a la Coordinación de ese componente y al
-coordinador líder (UHC-19 a UHC-22; aún no existe).
+solo dentro de la ficha (al verla y en la pantalla de corregir), se
+guarda sin datos de ubicación y el navegador no la guarda en su caché. Marcar «Fallecida» a
+alguien con estadía activa avisa por la campana a la Coordinación de ese componente y al
+coordinador líder (UHC-21). Con DOC-27 llega además que la lista diga el componente donde la
+persona está activa o «Inactivo» (UHC-20; aún no existe).
+**(v1.3, decisiones de José; por ratificar por Edwar)** La **causa de fallecimiento**, aunque se
+escribe con el estado vital, es un dato de salud: la ven los mismos que ven la caracterización.
+Lectura y los componentes que no conocen a la persona ven el estado vital y la fecha, no la
+causa. No sale en la lista, la búsqueda, los avisos ni en Ingresos y egresos. Verla no se audita,
+como la edad (PA-34); sus correcciones se auditan sin el texto.
 *Origen:* DOC-26 (PA-11, PA-15, PA-17) · *Código:* `UsuarioHcPolicy::verCaracterizacion`, `UsuarioHc::conocidaPor`, `UsuarioHcFotoController`, `AccionAuditoria::UsuarioHcConsultado`, `UsuarioHcFotoVista`.
 
 ### Seguridad CCTV

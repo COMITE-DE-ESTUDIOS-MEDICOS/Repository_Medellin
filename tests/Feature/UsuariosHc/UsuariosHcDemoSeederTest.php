@@ -58,7 +58,10 @@ class UsuariosHcDemoSeederTest extends TestCase
 
         $n = UsuarioHc::count();
         $this->assertGreaterThanOrEqual(8, $n);
-        $this->assertLessThanOrEqual(10, $n);
+        $this->assertLessThanOrEqual(12, $n);
+        // v1.3 (D18): dos fallecidas, una con causa y otra sin ella.
+        $this->assertSame(2, UsuarioHc::where('estado_vital', UsuarioHc::FALLECIDA)->count());
+        $this->assertSame(1, CaracterizacionUsuarioHc::whereNotNull('causa_fallecimiento')->count());
         $this->assertSame($n, UsuarioHc::where('nombre_completo', 'like', '%(DEMO)%')->count());
         $this->assertSame(1, UsuarioHc::where('tipo_documento', UsuarioHc::SIN_DOCUMENTO)->count());
         $this->assertNotNull(UsuarioHc::where('numero_ficha', 'DEMO-120')->first());

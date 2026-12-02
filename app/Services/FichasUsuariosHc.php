@@ -46,7 +46,12 @@ class FichasUsuariosHc
         'alias' => 'Alias',
         'estado_vital' => 'Estado vital',
         'fecha_fallecimiento' => 'Fecha de fallecimiento',
+        // Se guarda en usuario_hc_caracterizaciones, no en usuarios_hc (plan D13).
+        'causa_fallecimiento' => 'Causa de fallecimiento',
     ];
+
+    /** Largo máximo de la causa de fallecimiento, ya recortada (PA-33). */
+    public const CAUSA_MAXIMO = 500;
 
     /** Las columnas de la caracterización que no son listas (usuario_hc_caracterizaciones), con su etiqueta. */
     public const COLUMNAS = [
@@ -98,6 +103,7 @@ class FichasUsuariosHc
                 return [];
             }
 
+            $this->exigirCausa($ficha, $nuevos);
             $motivo = $this->exigirMotivo($motivo);
 
             // Atómico en cualquier motor: si otra persona guardó entre la apertura y ahora, da 0.
@@ -114,7 +120,13 @@ class FichasUsuariosHc
             if ($jpeg !== null || $quitar) {
                 $nuevos['foto_id'] = $jpeg !== null ? $this->guardarFoto($ficha, $jpeg)->getKey() : null;
             }
+            // La causa no es columna de usuarios_hc: sale de los datos de la ficha y se escribe aparte.
+            $causa = $nuevos['causa_fallecimiento'] ?? null;
+            unset($nuevos['causa_fallecimiento']);
             $ficha->forceFill($nuevos + ['revision' => $revision + 1, 'actualizado_por' => auth()->id()])->save();
+            if (isset($filas['causa_fallecimiento'])) {
+                $this->escribirCausa($ficha, $causa);
+            }
 
             $this->guardarIdentidades($ficha, $antes);
             $this->historial($ficha, $filas, $motivo);
@@ -258,6 +270,10 @@ class FichasUsuariosHc
             $this->exigirEstado($estado);
             $nuevos = ['estado_vital' => $estado,
                 'fecha_fallecimiento' => $estado === UsuarioHc::VIVA ? null : $fecha?->format('Y-m-d')];
+            // «Viva» quita la causa; «Fallecida» no la pide ni la toca (CA-43, CA-44).
+            if ($estado === UsuarioHc::VIVA) {
+                $nuevos['causa_fallecimiento'] = null;
+            }
 
             $filas = $this->comparar($ficha, $nuevos);
             if ($filas === []) {
@@ -265,7 +281,11 @@ class FichasUsuariosHc
             }
             $motivo = $this->exigirMotivo($motivo);
 
+            unset($nuevos['causa_fallecimiento']);
             $ficha->forceFill($nuevos + ['actualizado_por' => auth()->id()])->save();
+            if (isset($filas['causa_fallecimiento'])) {
+                $this->escribirCausa($ficha, null);
+            }
 
             // Atómico, sobre lo que hay en la base y no sobre la instancia en memoria: con una
             // instancia vieja la revisión nunca retrocede y los formularios abiertos quedan viejos (CA-15).
@@ -691,12 +711,60 @@ class FichasUsuariosHc
      */
     private function recortarMotivo(?string $motivo): string
     {
-        $motivo = preg_replace('/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', (string) $motivo) ?? '';
+        $motivo = $this->recortar($motivo);
         if (mb_strlen($motivo) > self::MOTIVO_MAXIMO) {
             throw ValidationException::withMessages(['motivo' => 'El motivo puede tener hasta '.self::MOTIVO_MAXIMO.' caracteres.']);
         }
 
         return $motivo;
+    }
+
+    /** Quita los espacios de los extremos, también el espacio duro. */
+    private function recortar(?string $texto): string
+    {
+        return preg_replace('/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', (string) $texto) ?? '';
+    }
+
+    /**
+     * PA-31: la causa se exige solo al pasar de «Viva» a «Fallecida»; una ya escrita no se vacía mientras
+     * siga «Fallecida»; una fallecida sin causa se corrige sin escribirla (CA-41, CA-47). Si no llegó, es
+     * la que hay. El largo se cuenta ya recortada (CA-40).
+     */
+    private function exigirCausa(UsuarioHc $ficha, array $nuevos): void
+    {
+        if (($nuevos['estado_vital'] ?? $ficha->estado_vital) !== UsuarioHc::FALLECIDA) {
+            return;
+        }
+
+        $antes = $this->causaVigente($ficha);
+        $despues = array_key_exists('causa_fallecimiento', $nuevos) ? $nuevos['causa_fallecimiento'] : $antes;
+
+        if (mb_strlen((string) $despues) > self::CAUSA_MAXIMO) {
+            throw ValidationException::withMessages(['causa_fallecimiento' => 'La causa de fallecimiento puede tener hasta '.self::CAUSA_MAXIMO.' caracteres.']);
+        }
+        if ($despues !== null && $despues !== '') {
+            return;
+        }
+        if ($ficha->estado_vital === UsuarioHc::VIVA) {
+            throw ValidationException::withMessages(['causa_fallecimiento' => 'Escribe la causa de fallecimiento; si no se conoce, escribe «No se conoce».']);
+        }
+        if ($antes !== null && $antes !== '') {
+            throw ValidationException::withMessages(['causa_fallecimiento' => 'La causa de fallecimiento no se puede dejar vacía mientras la persona esté fallecida; si no se conoce, escribe «No se conoce».']);
+        }
+    }
+
+    /** La causa que hay hoy, leída de la base y no de una relación que pudo cargarse antes. */
+    private function causaVigente(UsuarioHc $ficha): ?string
+    {
+        return $ficha->caracterizacion()->value('causa_fallecimiento');
+    }
+
+    /** Escribe la causa; crea la fila de caracterización si la ficha nunca se caracterizó. */
+    private function escribirCausa(UsuarioHc $ficha, ?string $causa): void
+    {
+        $car = $ficha->caracterizacion()->first() ?? new CaracterizacionUsuarioHc(['usuario_hc_id' => $ficha->getKey()]);
+        $car->forceFill(['causa_fallecimiento' => $causa])->save();
+        $ficha->unsetRelation('caracterizacion');
     }
 
     /** Solo «viva» o «fallecida», también para quien llama sin pasar por el formulario (DOC-27). */
@@ -731,6 +799,15 @@ class FichasUsuariosHc
         if ($estado === UsuarioHc::VIVA) {
             $nuevos['fecha_fallecimiento'] = null;
         }
+        // La causa: recortada (también el espacio duro), vacía es nula; con «Viva», nula siempre (PA-32).
+        // Si no llega, no está en $nuevos y no cambia.
+        if ($estado === UsuarioHc::VIVA) {
+            $nuevos['causa_fallecimiento'] = null;
+        } elseif (array_key_exists('causa_fallecimiento', $nuevos)) {
+            // El navegador manda cada salto de línea como CRLF: se guarda y se cuenta como uno (CA-40).
+            $causa = is_string($nuevos['causa_fallecimiento']) ? $this->recortar(str_replace(["\r\n", "\r"], "\n", $nuevos['causa_fallecimiento'])) : '';
+            $nuevos['causa_fallecimiento'] = $causa === '' ? null : $causa;
+        }
         // Con «Sin documento» el número queda vacío (§2); el formulario ya lo exige.
         if (($nuevos['tipo_documento'] ?? $ficha->tipo_documento) === UsuarioHc::SIN_DOCUMENTO) {
             $nuevos['numero_documento'] = null;
@@ -751,7 +828,11 @@ class FichasUsuariosHc
         // En el orden de IDENTIFICACION, no en el que llegó el formulario.
         foreach (array_intersect_key(self::IDENTIFICACION, $nuevos) as $campo => $_) {
             $despues = $nuevos[$campo];
-            $antes = $campo === 'fecha_fallecimiento' ? $ficha->fecha_fallecimiento?->format('Y-m-d') : $ficha->{$campo};
+            $antes = match ($campo) {
+                'fecha_fallecimiento' => $ficha->fecha_fallecimiento?->format('Y-m-d'),
+                'causa_fallecimiento' => $this->causaVigente($ficha),
+                default => $ficha->{$campo},
+            };
             if ((string) $antes === (string) $despues) {
                 continue;
             }

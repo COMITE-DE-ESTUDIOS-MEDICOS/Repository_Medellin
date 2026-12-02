@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Historia | DOC-26 |
-| Tipo | Historia de usuario · módulo nuevo · propone RN-52 a RN-56 · abre una excepción a «cada componente ve solo lo suyo» (RN-01 tal como quedó con DOC-25) |
-| Estado | **Aprobada** (v1.1) · **v1.2 por aprobar**: mínimo de caracteres para buscar (PA-30, CA-38) |
-| Versión | 1.2 (propuesta) |
-| Fuentes | «Sistema_HC_Especificacion_v1_6» (11-11-2026, de otra persona del Comité; aún sin código de fuente, se propone F-12), secciones 3 a 3.4, 7.2 y 8. Decisiones de Edwar, 2026-11-20. Respuestas por defecto aceptadas por Edwar para avanzar, 2026-11-24. Decisiones de Edwar al aprobar, 2026-11-24. [Investigación del CIE-10 y los países](investigacion-cie10-y-paises.md), 2026-11-24. **Desde la 0.2 no se volvió a leer el documento v1.6 (no está disponible):** lo que aquí se cita de él viene de la 0.1 |
+| Tipo | Historia de usuario · módulo nuevo · propone RN-52 a RN-56 · abre una excepción a «cada componente ve solo lo suyo» (RN-01 tal como quedó con DOC-25) · la v1.3 cambia RN-55 y RN-56 |
+| Estado | **Aprobada** (v1.1) · **v1.2 por aprobar**: mínimo de caracteres para buscar (PA-30, CA-38) · **v1.3: decisiones de José; pendiente de ratificación de Edwar en el PR a develop**: causa de fallecimiento (§5.1, PA-31 a PA-36 resueltas por José, CA-39 a CA-47) |
+| Versión | 1.3 (decisiones de José, por ratificar; la 1.2 sigue por aprobar) |
+| Fuentes | «Sistema_HC_Especificacion_v1_6» (11-11-2026, de otra persona del Comité; aún sin código de fuente, se propone F-12), secciones 3 a 3.4, 7.2 y 8. Decisiones de Edwar, 2026-11-20. Respuestas por defecto aceptadas por Edwar para avanzar, 2026-11-24. Decisiones de Edwar al aprobar, 2026-11-24. [Investigación del CIE-10 y los países](investigacion-cie10-y-paises.md), 2026-11-24. Pedido y decisiones de José Amaya sobre la causa de fallecimiento, 2026-12-02 (v1.3). **Desde la 0.2 no se volvió a leer el documento v1.6 (no está disponible):** lo que aquí se cita de él viene de la 0.1 |
 | Depende de | **DOC-25** (acceso por componente), construida en todo lo que esta spec usa: módulos por componente y la pantalla «Componentes y nodos» donde el superadministrador los enciende (ACC-09), aislamiento por componente, coordinador líder, usuarios con componente (ACC-07 y ACC-08), avisos por componente (ACC-10) y auditoría por componente. **DOC-27** (estadías): lo marcado «con DOC-27» (ver §8) |
 | La necesita | **DOC-27**, que necesita en `develop` **el 30/11/2026** la tabla y el modelo de Usuarios HC, sus permisos y la búsqueda (§8) |
 | Redactó | Claude |
@@ -117,6 +117,7 @@ registro**.
 | Foto de la persona | No | Imagen. Formatos, tamaño, metadatos y sello: §6.3 |
 | Estado vital | Sí | Viva · Fallecida. Nace en «Viva» |
 | Fecha de fallecimiento | No | Puede no conocerse |
+| Causa de fallecimiento (v1.3) | Solo al pasar de «Viva» a «Fallecida» desde la ficha (§5.1, PA-31) | Texto libre, hasta 500 caracteres (PA-33); si no se conoce, «No se conoce». **No existe al crear** (la ficha nace «Viva»). **No la ve todo rol:** es un dato de salud y se ve con el permiso de la caracterización (§6) |
 
 - El **nombre completo** junta primer nombre, segundo nombre y apellidos que existan, con un
   solo espacio, sin textos de relleno.
@@ -165,7 +166,9 @@ cero. Las selecciones de una sola opción se pueden limpiar.
 ### 4. Ver la ficha
 
 La ficha tiene tres partes: **Identificación** (con la foto vigente), **Caracterización** e
-**Historial de cambios**. Qué partes ve cada quien está en §6.
+**Historial de cambios**. Qué partes ve cada quien está en §6. **(v1.3)** Si la persona está
+«Fallecida», quien puede ver la caracterización ve también, junto al estado vital, la causa de
+fallecimiento (o «No informada» si no tiene); los demás ven solo «Fallecida» y la fecha (§5.1).
 
 ### 5. Editar, con motivo e historial
 
@@ -200,7 +203,65 @@ La ficha tiene tres partes: **Identificación** (con la foto vigente), **Caracte
     se avisa por la campana a la Coordinación del componente de esa estadía y al coordinador
     líder, para que registren el egreso (DOC-27 §6; PA-16). Los avisos por componente ya
     existen (DOC-25, ACC-10).
+  - **(v1.3)** Marcar «Fallecida» desde aquí pide además la causa de fallecimiento (§5.1).
 - Una ficha **no se borra** (constitución IV). Las repetidas se unifican (DOC-31).
+
+#### 5.1 Causa de fallecimiento (v1.3, decisiones de José; pendiente de ratificación de Edwar en el PR a develop)
+
+Pedido de José Amaya, 2026-12-02. Todo lo de esta sección lo decidió José ese día: las tres
+decisiones del pedido y sus respuestas a PA-31 a PA-36 (ver «Decisiones de José»).
+
+- **Dónde se escribe.** En «Corregir», sección «Estado vital»: con el estado «Fallecida» aparece,
+  junto a la fecha de fallecimiento, el campo **«Causa de fallecimiento»**. Con «Viva» no aparece.
+  Al crear una ficha no existe: la ficha nace «Viva».
+- **Texto libre, no una lista** (decisión de José). Si no se conoce, se escribe algo como «No se
+  conoce», y la ayuda del campo lo dice: «Si no se conoce, escribe “No se conoce”». Se guarda como
+  se escribió, sin los espacios de los extremos; escrita solo con espacios cuenta como vacía. Hasta
+  **500 caracteres** (PA-33). No se busca por ella.
+- **Cuándo es obligatoria** (PA-31): **solo al pasar de «Viva» a «Fallecida» en «Corregir».**
+  Sin causa no se guarda, y el mensaje dice «Escribe la causa de fallecimiento; si no se conoce,
+  escribe “No se conoce”».
+- **No frena las demás correcciones** (PA-31): a una persona «Fallecida» sin causa (porque
+  falleció por un egreso de Ingresos y egresos, o porque ya estaba así antes de este cambio) se le
+  corrige cualquier otra cosa sin escribir la causa: la fecha de fallecimiento, el nombre, el
+  documento, la ficha, el alias, la foto o la caracterización. La causa se puede completar en
+  cualquier momento, sola, con motivo.
+- **Ya escrita, no se deja vacía** mientras la persona siga «Fallecida» (PA-31): se corrige
+  escribiendo otra (por ejemplo «No se conoce»), con motivo. Si se intenta vaciar, el mensaje dice
+  «La causa de fallecimiento no se puede dejar vacía mientras la persona esté fallecida; si no se
+  conoce, escribe “No se conoce”».
+- **Motivo e historial:** escribirla, cambiarla o quitarla es una corrección de la identificación:
+  pide motivo (RN-55) y deja en el historial de la ficha la causa anterior y la nueva, con quién,
+  cuándo, por qué y desde qué componente. La auditoría general guarda solo que cambió «Causa de
+  fallecimiento» y el motivo, **nunca el texto de la causa** (§6.2).
+- **Volver a «Viva»** (PA-32): la causa se quita, igual que la fecha de fallecimiento, y la
+  anterior queda en el historial. Vale al corregir la ficha y también cuando Ingresos y egresos
+  devuelve a la persona a «Viva» (al responder «Sí» a «¿La persona está viva?», DOC-27 §6). Si
+  después se la vuelve a marcar «Fallecida», la causa se pide otra vez: la anterior no vuelve sola
+  (está en el historial).
+- **Ingresos y egresos no la pide ni la cambia** (decisión de José): el egreso por
+  «Fallecimiento» deja a la persona «Fallecida» sin causa, o con la que ya tenía si ya estaba
+  «Fallecida» desde la ficha; corregir ese egreso o su fecha de fallecimiento no la toca. Solo la
+  quita volver a «Viva». Esas personas quedan sin causa hasta que alguien corrija la ficha, y
+  **hoy esa corrección la pueden hacer solo el coordinador líder y el superadministrador**: quien
+  falleció por un egreso tuvo estadías y ya no está activa en ningún componente (§8, CA-24; PA-36).
+- **Quién la ve** (decisión de José): es un dato de salud y la ve **quien ve la caracterización**
+  (§6): Edición y Coordinación de un componente que conoce a la persona, el coordinador líder y el
+  superadministrador. Se muestra en la ficha, junto al estado vital, y en «Corregir»; a una persona
+  «Fallecida» sin causa le aparece «No informada». **Lectura y los componentes que no conocen a la
+  persona** ven «Fallecida» y la fecha, pero no la causa ni si hay una. Quien puede corregir una
+  ficha siempre puede ver su caracterización (edita un componente que conoce a la persona, el
+  coordinador líder o el superadministrador; §5 y §8), así que «Corregir» no se la muestra a quien
+  no debe verla.
+- **Dónde no aparece nunca:** la lista y la búsqueda, el aviso de coincidencias, los mensajes de
+  documento o ficha repetidos, el aviso de la campana por «Fallecida» con estadía activa y las
+  pantallas de Ingresos y egresos.
+- **Ver la causa no queda en la auditoría** (PA-34), como hoy la edad: abrir la ficha o
+  «Corregir» no deja un registro de lectura. Lo que la protege es el permiso de la
+  caracterización. Sí quedan en la auditoría sus correcciones, sin el texto.
+- **Personas que ya están «Fallecidas»** (PA-35): quedan sin causa. No se les escribe ningún texto
+  de relleno (tampoco «No se conoce», que diría algo que nadie dijo). A quien puede verla le
+  aparece «No informada», y se completa con una corrección, como arriba.
 
 ### 6. Datos sensibles: quién ve qué
 
@@ -212,8 +273,8 @@ parado.
 
 | Qué | Quién |
 |---|---|
-| Buscar y ver la **identificación** (nombre, documento, ficha, alias, estado vital y componente que muestra la lista; y, al abrir la ficha, su foto) | Cualquier rol de un componente que tenga el módulo, sobre **todas** las fichas de la dependencia. El coordinador líder y el superadministrador, parados en un componente con el módulo |
-| Ver la **caracterización** y el **historial de cambios** (que es donde están los valores de cada cambio) | Edición y Coordinación de un **componente que conoce a la persona** (con DOC-26 sola, el componente de registro; con DOC-27, también donde tiene o tuvo una estadía válida); coordinador líder; superadministrador. Lectura, no (PA-11) |
+| Buscar y ver la **identificación** (nombre, documento, ficha, alias, estado vital y componente que muestra la lista; y, al abrir la ficha, su foto y la fecha de fallecimiento, **sin la causa**, v1.3) | Cualquier rol de un componente que tenga el módulo, sobre **todas** las fichas de la dependencia. El coordinador líder y el superadministrador, parados en un componente con el módulo |
+| Ver la **caracterización**, la **causa de fallecimiento** (v1.3, §5.1) y el **historial de cambios** (que es donde están los valores de cada cambio) | Edición y Coordinación de un **componente que conoce a la persona** (con DOC-26 sola, el componente de registro; con DOC-27, también donde tiene o tuvo una estadía válida); coordinador líder; superadministrador. Lectura, no (PA-11) |
 | Crear una ficha y llenarla por primera vez | Edición en adelante (en su componente, que queda como componente de registro) |
 | Editar identificación o caracterización | Edición y Coordinación, según §5; coordinador líder y superadministrador, siempre |
 | Cambiar las listas de opciones y los catálogos | Solo el superadministrador (§7) |
@@ -240,7 +301,9 @@ excepción (PA-01). **Lo que cruza componentes:**
 - **el módulo:** un componente sin Usuarios HC (Calle) no ve ninguna ficha, ni por dirección
   directa (RN-49);
 - **la caracterización y el historial:** solo para los componentes que conocen a la persona;
-  para los demás, rechazo, también por dirección directa;
+  para los demás, rechazo, también por dirección directa. **La causa de fallecimiento (v1.3)
+  sigue la misma regla:** la ficha de una persona «Fallecida» que abre otro componente o Lectura
+  no la trae (§5.1);
 - **las fotos de ingreso y egreso de una estadía** (DOC-27 §8.1): solo el componente de esa
   estadía (desde Edición, y el coordinador líder parado en ese componente) y el
   superadministrador. Otro componente que conozca a la persona no las ve, aunque vea su
@@ -264,6 +327,9 @@ excepción (PA-01). **Lo que cruza componentes:**
   caracterización no lee diagnósticos, sustancias ni orientación sexual.
 - Como la lista no muestra fotos (PA-17), buscar no deja registros de fotos: cada vez que
   alguien abre la foto de una persona queda un registro.
+- **Causa de fallecimiento (v1.3):** corregirla deja en la auditoría solo el nombre del campo
+  («Causa de fallecimiento») y el motivo, nunca su texto (como CA-30). **Verla** en la ficha o en
+  «Corregir» **no deja registro** (PA-34, decisión de José), como hoy la edad.
 
 #### 6.3 Fotos
 
@@ -332,6 +398,7 @@ persona no tenga estadías, la conoce el componente donde se creó su ficha (PA-
 | Coordinador líder y superadministrador | Ven y editan todo | Igual |
 | «Registrar ingreso» | No aparece | Aparece según DOC-27 §3 |
 | Marcar «Fallecida» | Cambia el dato, con motivo e historial; sin aviso | Si hay estadía activa, avisa por la campana y no egresa |
+| Causa de fallecimiento (v1.3, §5.1) | Se pide al marcar «Fallecida» desde la ficha; volver a «Viva» la quita | Igual. El egreso por «Fallecimiento» no la pide ni la cambia; volver a «Viva» desde Ingresos y egresos la quita. A quien falleció por egreso solo le completan la causa el coordinador líder y el superadministrador (PA-36) |
 
 Qué entrega DOC-26 sola, para usarla o probarla en el servidor de pruebas: el módulo encendido en
 Básica y Estabilización; crear, buscar y ver fichas en toda la dependencia; la caracterización
@@ -357,6 +424,10 @@ siguen abiertas: bloquean el paso a producción, no el desarrollo.** Las que no 
 (PA-08, PA-11, PA-16, PA-19 y PA-21 a PA-26) quedan aprobadas con su respuesta por defecto; las
 aceptadas por defecto para avanzar (PA-14, PA-17, PA-28 y PA-29), también. La columna
 «Decisión» dice cómo quedó cada una.
+
+**v1.3 (2026-12-02):** PA-31 a PA-36 las resolvió José el mismo día («Solo exige la causa y
+ya»): en PA-31 y PA-34, la alternativa simple; en las demás, la propuesta. Ninguna bloquea. Quedan
+pendientes de ratificación de Edwar en el PR a develop.
 
 | PA | Pregunta | Decisión | Estado |
 |---|---|---|---|
@@ -390,6 +461,12 @@ aceptadas por defecto para avanzar (PA-14, PA-17, PA-28 y PA-29), también. La c
 | PA-28 | **Nueva (del plan, P-05).** Cambiar o quitar una respuesta de la caracterización, ¿qué deja? | **La respuesta vigente se reemplaza y la anterior queda completa en el historial**, con su opción o código y su texto. El historial es el registro de verdad; así se cumple «nada se pierde» (constitución IV), y se escribe en `domain.md` como forma de cumplirla (§5; P-17 del plan) | **Resuelta** (Edwar, 2026-11-24) |
 | PA-29 | **Nueva.** ¿Cómo se enciende el módulo Usuarios HC en Básica y Estabilización? | **Lo enciende Edwar**, como superadministrador, desde la pantalla «Componentes y nodos» de cada servidor (construida con DOC-25, ACC-09), **sin migración ni carga de datos** | **Resuelta** (Edwar, 2026-11-24) |
 | PA-30 | **Nueva (v1.2, José, 2026-11-27).** Buscar con una o dos letras («a», «j») trae a casi toda la dependencia y hace consultas que no sirven. ¿Se pide un mínimo? | **Propuesta:** mínimo **3 letras o números**, contados después de normalizar. Con menos, **solo se busca el número de ficha exacto** (también entre las fichas anteriores), porque una ficha puede tener 1 o 2 caracteres («F7», PA-20) y es una búsqueda instantánea; si no hay, la lista lo dice. El mínimo es de la pantalla de Usuarios HC: `buscar()` no cambia, y DOC-27 decide el suyo. Además la lista espera a que la persona deje de escribir (1 segundo), lo que no cambia ninguna regla. Alternativas: mínimo 2; mínimo sin la excepción de la ficha (no se podría buscar «F7»); buscar solo al presionar Enter | **Por aprobar** (Edwar) |
+| PA-31 | **Nueva (v1.3).** ¿Cuándo se exige la causa de fallecimiento? Desde la ficha, el formulario «Corregir» manda siempre el estado vital; si la causa se exigiera siempre que diga «Fallecida», a quien falleció por un egreso (sin causa, decisión de José) no se le podría corregir ni el nombre sin escribirla | **La alternativa simple:** se exige **solo al pasar de «Viva» a «Fallecida» en «Corregir»**. Corregir cualquier otra cosa de una «Fallecida» sin causa, **incluida la fecha de fallecimiento**, no la pide. Se puede completar en cualquier momento, con motivo. Ya escrita, no se deja vacía mientras siga «Fallecida»: se reemplaza por otro texto («No se conoce») (§5.1). Descartadas: exigirla también al corregir la fecha (la propuesta), y siempre que el formulario diga «Fallecida» | **Resuelta** (José, 2026-12-02) |
+| PA-32 | **Nueva (v1.3).** ¿Qué pasa con la causa al volver a «Viva»? | **La propuesta:** se quita, como la fecha de fallecimiento, y la anterior queda en el historial con quién, cuándo y por qué (RN-55: el valor anterior nunca se pierde). Vale desde la ficha y desde Ingresos y egresos («¿La persona está viva?» → «Sí», DOC-27 §6). Marcarla «Fallecida» otra vez pide la causa de nuevo; la anterior no vuelve sola. Descartada: conservarla oculta mientras la persona está viva | **Resuelta** (José, 2026-12-02) |
+| PA-33 | **Nueva (v1.3).** ¿Qué largo y qué forma tiene la causa? José decidió texto libre | **La propuesta:** de 1 a **500 caracteres**, contados sin los espacios de los extremos; solo espacios es vacía; se guarda como se escribió (sin pasar a mayúsculas ni quitar tildes); no sirve para buscar. 500 alcanza para una secuencia de causas como las de un certificado de defunción y es el largo que ya usa Documenta en textos medianos (ubicación de los casos, motivos de turnos). Descartadas: 255; 1000 (el del motivo) | **Resuelta** (José, 2026-12-02) |
+| PA-34 | **Nueva (v1.3).** ¿Ver la causa queda en la auditoría? RN-04 y RN-56 auditan cada apertura de la caracterización, del historial y de la foto. La edad, que también se ve solo con el permiso de la caracterización, hoy se muestra en la ficha **sin** auditoría (UHC-11), y José pidió la causa «como hoy la edad» en cuanto al permiso; no dijo nada de la auditoría | **La alternativa simple: no se audita**, como hoy la edad. Se muestra en la ficha (junto al estado vital) y en «Corregir», solo con el permiso de la caracterización; abrir esas pantallas no deja un registro de lectura. Sus correcciones sí van a la auditoría, sin el texto (§6.2). **RN-04 no cambia.** Descartadas: auditar cada vez que se ve (la propuesta), y mostrarla solo en la pantalla de Caracterización | **Resuelta** (José, 2026-12-02) |
+| PA-35 | **Nueva (v1.3).** ¿Qué pasa con las personas que ya están «Fallecidas» sin causa? DOC-26 aún no está en producción: hoy solo hay fichas en el servidor de pruebas y en los datos de demostración | **La propuesta:** quedan sin causa; no se les escribe ningún texto de relleno (tampoco «No se conoce», que afirmaría algo que nadie dijo). A quien puede verla le aparece «No informada»; se completa con una corrección (PA-31). No hace falta una carga de datos | **Resuelta** (José, 2026-12-02) |
+| PA-36 | **Nueva (v1.3).** José decidió que quien falleció por un egreso queda sin causa «hasta que alguien corrija la ficha». Pero esa persona tuvo estadías y ya no está activa en ninguna, y por CA-24 (§8) **solo la editan el coordinador líder y el superadministrador**: la Coordinación del componente donde falleció no puede completarle la causa | **La propuesta: no cambia;** la completan el coordinador líder y el superadministrador (CA-24 sigue igual). La alternativa (que Edición o Coordinación del componente del egreso complete solo la causa) cambiaría RN-55 y CA-24: queda como candidato | **Resuelta** (José, 2026-12-02) |
 
 ## Criterios de aceptación
 
@@ -437,6 +514,15 @@ demás se prueban con DOC-26 sola.
 | CA-36 | **Nuevo.** Cargar el CIE-10 o los países desde un archivo fuera del repositorio llena el catálogo una sola vez; el comando deja en el registro del servidor qué archivo cargó, cuántos códigos y cuándo; la carga no aparece en la pantalla de Auditoría; los selectores de diagnóstico y nacionalidad ofrecen los códigos cargados | Pendiente (UHC-15, después del 15/12) |
 | CA-37 | **Nuevo.** Llenar por primera vez un campo vacío de la caracterización se guarda sin motivo y queda en el historial; cambiar o quitar un dato ya informado, o cualquier dato de la identificación, sin motivo no se guarda (PA-04) | Hecha (UHC-12, UHC-14) |
 | CA-38 | **Nuevo (v1.2, por aprobar).** Con menos de 3 letras o números en la búsqueda (después de normalizar), la lista solo trae la ficha con ese número exacto (vigente, o anterior si nadie la tiene) y, si no hay, queda vacía con «Escribe al menos 3 letras o números para buscar por nombre, alias o documento»: «a» no trae a quien se llama «Ana», «F7» trae la ficha «F-7» y «12» no trae el documento 1234. Con 3 o más, la búsqueda es la de CA-03. Sin texto, la lista no se filtra | Por construir (no está en las tareas: espera la aprobación de PA-30) |
+| CA-39 | **Nuevo (v1.3, decisión de José; PA-31).** En «Corregir», cambiar a una persona de «Viva» a «Fallecida», con motivo pero sin causa (vacía o solo con espacios), no guarda nada y dice «Escribe la causa de fallecimiento; si no se conoce, escribe “No se conoce”»; con la causa «No se conoce» (o cualquier otro texto) se guarda y la ficha queda «Fallecida» con esa causa. Es el **único** guardado que exige la causa. Con «Viva», el campo no aparece | Hecha (UHC-23, UHC-24; por ratificar por Edwar) |
+| CA-40 | **Nuevo (v1.3, decisión de José; PA-33).** La causa acepta texto libre de 500 caracteres y rechaza uno de 501 con un mensaje que dice el máximo; se guarda sin los espacios de los extremos y sin cambiar mayúsculas ni tildes («  Paro cardíaco  » queda «Paro cardíaco»); buscar en la lista una palabra que solo está en la causa no encuentra la ficha | Hecha (UHC-23, UHC-24; por ratificar por Edwar) |
+| CA-41 | **Nuevo (v1.3, decisión de José; PA-31).** A una persona «Fallecida» sin causa se le corrigen, sin escribir causa y con motivo, la fecha de fallecimiento, el nombre y la foto, y se guardan; su caracterización también; escribirle solo la causa, con motivo, se guarda. A una «Fallecida» con causa, dejarla vacía se rechaza con «La causa de fallecimiento no se puede dejar vacía mientras la persona esté fallecida…», y cambiarla por otro texto, con motivo, se guarda. Escribir o cambiar la causa sin motivo no se guarda | Hecha (UHC-23, UHC-24; por ratificar por Edwar) |
+| CA-42 | **Nuevo (v1.3, decisión de José).** Escribir, cambiar o quitar la causa deja una fila en el historial de la ficha con la causa anterior y la nueva, autor, fecha y hora, motivo y componente; el registro de la auditoría general nombra el campo «Causa de fallecimiento» y el motivo, y no contiene el texto de la causa | Hecha (UHC-23, UHC-24; por ratificar por Edwar) |
+| CA-43 | **Nuevo (v1.3, decisión de José; PA-32).** Volver a «Viva» desde «Corregir» deja vacías la causa y la fecha de fallecimiento, y el historial guarda la causa anterior; volver a marcarla «Fallecida» después pide la causa otra vez (la anterior no aparece escrita) | Hecha (UHC-23, UHC-24; por ratificar por Edwar) |
+| CA-44 | **Nuevo (v1.3, decisión de José), con DOC-27.** El egreso por «Fallecimiento» deja a la persona «Fallecida» sin pedir causa; si ya estaba «Fallecida» con causa desde la ficha, la conserva; corregir el egreso a «Fallecimiento» o cambiar su fecha de fallecimiento desde Ingresos y egresos no cambia la causa; responder «Sí» a «¿La persona está viva?» (al reabrir, anular o corregir desde «Fallecimiento») la quita y deja la anterior en el historial de la ficha | Hecha salvo reabrir y anular, que llegan con IYE-10 (DOC-27) |
+| CA-45 | **Nuevo (v1.3, decisión de José).** La causa se ve en la ficha y en «Corregir» para Edición y Coordinación de un componente que conoce a la persona, el coordinador líder y el superadministrador; a una «Fallecida» sin causa les muestra «No informada». A Lectura y a un componente que no conoce a la persona, la ficha les muestra «Fallecida» y la fecha, pero la página no contiene la causa ni la etiqueta «Causa de fallecimiento». La lista, la búsqueda, el aviso de coincidencias, el mensaje de documento o ficha repetidos, el aviso de la campana por «Fallecida» y las pantallas de Ingresos y egresos no contienen la causa | Hecha (UHC-23, UHC-24; por ratificar por Edwar) |
+| CA-46 | **Nuevo (v1.3, decisión de José; PA-34; reescrito).** Ver la causa no se audita, como la edad: abrir la ficha o «Corregir» de una persona con causa escrita, con permiso para verla, no crea ningún registro nuevo en la auditoría; y ningún registro de la auditoría contiene el texto de la causa | Hecha (UHC-23, UHC-24; por ratificar por Edwar) |
+| CA-47 | **Nuevo (v1.3, decisión de José; PA-35).** Una ficha que ya estaba «Fallecida» antes de este cambio queda sin causa (el sistema no le escribe ningún texto), muestra «No informada» a quien puede verla y se corrige como dice CA-41 | Hecha (UHC-23, UHC-24; por ratificar por Edwar) |
 
 ## Reglas que cambian
 
@@ -488,6 +574,30 @@ Propuestas para `docs/context/domain.md` al aprobarse (el número lo fija quien 
 - **Constitución, fila «Parámetros» del stack:** no cambia (PA-13): los catálogos de referencia
   externos no son parámetros.
 
+**v1.3 (causa de fallecimiento; decisiones de José, pendiente de ratificación de Edwar en el PR a
+develop).** Se aplican en `domain.md` cuando Edwar la ratifique:
+
+- **RN-55 (cambia):** al pasar de «Viva» a «Fallecida» desde la ficha se pide la **causa de
+  fallecimiento**, texto libre de hasta 500 caracteres («No se conoce» si no se sabe). Es el único
+  guardado que la exige (PA-31): corregir cualquier otra cosa de una Fallecida sin causa, también
+  la fecha, no la pide. Ya escrita, no se vacía mientras siga Fallecida. Volver a Viva quita la
+  fecha y la causa, que quedan en el historial. Ingresos y egresos no la pide ni la cambia, salvo
+  al volver a Viva.
+- **RN-56 (cambia):** la causa de fallecimiento, aunque se escribe con el estado vital, es un dato
+  de salud: la ven los mismos que ven la caracterización. Lectura y los componentes que no conocen
+  a la persona ven el estado vital y la fecha, no la causa. No sale en la lista, la búsqueda, los
+  avisos ni en Ingresos y egresos. Verla no se audita, como la edad (PA-34).
+- **RN-04 no cambia** (PA-34): ver la causa no es una lectura auditada; sus correcciones se
+  auditan sin el texto, como todas las de la ficha.
+- **RN-61** (propuesta por DOC-27, todavía no escrita en `domain.md`): al escribirla, agregar que
+  el egreso por fallecimiento **no pide la causa ni la cambia** (quien no la tenía queda Fallecida
+  sin causa) y que volver a Viva la quita (§5.1).
+- **RN-54 no cambia:** la causa no es parte de la caracterización, que sigue siendo toda opcional.
+  Es un dato del estado vital con el permiso de la caracterización.
+- **`glossary.md`:** «Estado vital» nombra la causa; término nuevo «Causa de fallecimiento».
+- **Constitución V:** no cambia. La causa es un dato sensible más para lo que responda jurídica
+  en PA-09 (retención) y PA-18 (autorización de tratamiento).
+
 ## Notas para el arquitecto
 
 No cambian el comportamiento; son puntos que el `plan.md` debe resolver. **El plan y las tareas
@@ -529,6 +639,17 @@ de la 0.2 cambian** en lo que dice cada nota marcada «cambia».
   auditoría (CA-36). Diagnósticos y nacionalidad se recortan del 15/12. Los selectores muestran
   el texto guardado (CA-33).
 - **Datos de prueba:** fichas ficticias; nunca personas reales.
+- **Causa de fallecimiento (v1.3):**
+  - **Dónde se guarda:** el plan (D2) dejó lo sensible fuera de `usuarios_hc` a propósito, para
+    que la lista y la búsqueda nunca toquen una columna sensible (CA-21). La causa es sensible pero
+    va con el estado vital: el plan decide dónde vive sin romper esa regla.
+  - **`cambiarEstadoVital`** (la firma que usa DOC-27): «viva» también quita la causa (CA-43,
+    CA-44); «fallecida» no la toca. Si la firma cambia, DOC-27 la usa al registrar, corregir,
+    reabrir y anular.
+  - **Pruebas que ya existen:** las de CA-19 y CA-26, y las de DOC-27 que marcan «Fallecida»
+    desde la ficha, lo hacen sin causa: con CA-39 necesitan una.
+  - **Datos de demostración:** fichas «Fallecidas» con causa y sin ella, ficticias.
+  - **Sin carga de datos** para las fichas que ya están «Fallecidas» (PA-35).
 
 ## Decisiones (Edwar, 2026-11-20)
 
@@ -588,6 +709,26 @@ desde «Componentes y nodos» (PA-29). El Dueño de Producto es Edwar; José des
   PA-26**, con su respuesta por defecto.
 - **PA-09 y PA-18 (Ley 1581) siguen abiertas:** bloquean el paso a producción, no el desarrollo.
 
+## Decisiones de José (2026-12-02, v1.3)
+
+José Amaya pidió agregar la causa de fallecimiento a la ficha, tomó estas decisiones y respondió
+las preguntas abiertas de la v1.3 el mismo día («Solo exige la causa y ya»). Como el Dueño de
+Producto es Edwar, **quedan pendientes de ratificación de Edwar en el PR a develop**.
+
+1. **Texto libre, no una lista.** Si no se sabe, se escribe algo como «No se conoce».
+2. **Solo en la ficha.** El egreso por «Fallecimiento» de Ingresos y egresos (DOC-27 §6) no la
+   pide: esas personas quedan «Fallecidas» sin causa hasta que alguien corrija la ficha.
+3. **La ve quien ve la caracterización** (el mismo permiso, como hoy la edad). Lectura no la ve.
+   Es un dato de salud.
+4. **PA-31:** se exige solo al pasar de «Viva» a «Fallecida» en «Corregir». Corregir cualquier
+   otra cosa de una «Fallecida» sin causa, incluida la fecha, no la pide; se completa cuando se
+   quiera, con motivo; ya escrita, no se deja vacía mientras siga «Fallecida».
+5. **PA-34:** ver la causa no se audita, como la edad. RN-04 no cambia.
+6. **PA-32, PA-33, PA-35 y PA-36:** se aceptan las propuestas: volver a «Viva» la quita y queda
+   en el historial; hasta 500 caracteres; las que ya están «Fallecidas» quedan sin causa
+   («No informada»); a quien falleció por egreso se la completan el coordinador líder y el
+   superadministrador.
+
 ## Candidatos para la siguiente versión
 
 - Permisos sueltos por persona (editar identidad, editar caracterización) si los roles no alcanzan.
@@ -611,12 +752,26 @@ desde «Componentes y nodos» (PA-29). El Dueño de Producto es Edwar; José des
   - ¿Se guarda el alias anterior como dato buscable? Hoy no: §1 nombra solo nombre, documento y
     ficha.
   - El motivo que se escribe al corregir va también a la pantalla de Auditoría (§6.2) y puede
-    traer datos de salud. ¿Se advierte en el formulario que no los lleve?
+    traer datos de salud. ¿Se advierte en el formulario que no los lleve? **Con la causa de
+    fallecimiento (v1.3) es más probable:** quien la escribe puede repetirla en el motivo
+    («falleció de…»), y el motivo sí va a la auditoría general.
+- **De la causa de fallecimiento (v1.3):**
+  - Una lista de causas, o el CIE-10 para la causa, si después se quiere contar por causa (José
+    decidió texto libre).
+  - Pedir la causa también en el egreso por «Fallecimiento» de Ingresos y egresos (José decidió
+    que no, por ahora).
+  - Un filtro o un aviso de «Fallecidas sin causa», para que el coordinador líder las complete.
+  - Que Edición o Coordinación del componente del egreso por fallecimiento complete la causa
+    (alternativa de PA-36; cambia RN-55 y CA-24).
+  - Auditar cada vez que se ve la causa (alternativa de PA-34; cambiaría RN-04).
+  - DOC-31 (unificar fichas): la causa es un campo más de la comparación campo por campo, y ahí
+    también se ve solo con el permiso de la caracterización.
 
 ## Historial de cambios
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.3 | 2026-12-02 | **Decisiones de José; pendiente de ratificación de Edwar en el PR a develop.** Pedido de José Amaya: «Causa de fallecimiento» obligatoria al marcar «Fallecida» desde la ficha. Decisiones de José: texto libre; solo en la ficha (el egreso por «Fallecimiento» de DOC-27 no la pide); la ve quien ve la caracterización, Lectura no. PA-31 a PA-36 resueltas por José el mismo día («Solo exige la causa y ya»): se exige solo al pasar de «Viva» a «Fallecida» (PA-31), ver la causa no se audita (PA-34), y se aceptan las propuestas de PA-32, PA-33, PA-35 y PA-36. Nueva §5.1; cambian §2 (fila nueva), §4, §6 (tabla), §6.1, §6.2 y §8 (fila nueva). CA-39 a CA-47 nuevos (CA-46 reescrito: la lectura no se audita). Cambian RN-55 y RN-56 (RN-61 de DOC-27 al escribirla); RN-04 y RN-54 no cambian. Notas para el arquitecto y candidatos nuevos. Lo aprobado (v1.1) y la propuesta 1.2 no cambian |
 | 1.2 | 2026-11-27 | **Propuesta, por aprobar.** Mínimo de 3 letras o números para buscar en la lista; con menos, solo el número de ficha exacto (PA-30, CA-38, §1). La lista busca cuando se deja de escribir. El resto sigue aprobado (v1.1) |
 | 1.1 | 2026-11-24 | Decisión de Edwar 2026-11-24: la ficha se compara sin guion. «F-120» = «F120» = «F--120» en la unicidad y en la búsqueda; se guarda y se muestra en mayúsculas con sus guiones; se exige al menos una letra o un número. Cambian §1, §2, PA-20, PA-22, CA-03, CA-29, RN-53 y la nota de búsqueda. Sigue aprobada |
 | 1.0 | 2026-11-24 | **Aprobada por Edwar.** Resueltas todas las PA salvo PA-09 y PA-18 (Ley 1581), que siguen abiertas y bloquean el paso a producción, no el desarrollo. Decisiones al aprobar: EPS solo del Usuario HC (Nómina sigue fuera); número de ficha con guion (`A–Z`, `0–9`, «-», 1 a 30) y búsqueda de ficha con su guion; Excel de los catálogos fuera del repositorio, cargado por Edwar con un comando; carga registrada en el registro del servidor y en el `CHANGELOG.md`, no en Auditoría (excepción nombrada a RN-04); diagnósticos y nacionalidad recortados del 15/12; al cambiar una respuesta, la vigente se reemplaza y la anterior queda completa en el historial (registro de verdad); sin carga inicial de fichas. CA-03, CA-29, CA-33 y CA-34 cambian; CA-36 (carga de catálogos) y CA-37 (motivo según PA-04) nuevos; criterios de catálogos marcados «después del 15/12». RN-53, RN-55, RN-04 y las filas de constitución ajustadas |
