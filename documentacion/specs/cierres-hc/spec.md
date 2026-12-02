@@ -339,6 +339,9 @@ No cambian el comportamiento; son puntos que el `plan.md` debe resolver.
 - Bloqueo por borradores de atenciones, cuando exista ese módulo (PA-04).
 - Cierre de todas las sedes de un componente en un solo paso.
 - Aviso cuando un mes terminado lleva días sin cerrarse (PA-13).
+- Corregir solo la fecha de fallecimiento de un egreso por Fallecimiento en un mes cerrado hoy no
+  se bloquea (QA de CIE-02). Si el reporte de DOC-29 trae esa fecha, debe bloquear: decidir al
+  aprobar DOC-29.
 - Guardar la huella del archivo (SHA-256, como en RN-12) y mostrarla en el historial, para probar
   ante terceros que el archivo no cambió.
 - Una hoja con los indicadores del tablero (cupos/día ejecutados y posibles, ocupación) dentro del
