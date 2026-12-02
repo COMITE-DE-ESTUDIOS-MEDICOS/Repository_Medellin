@@ -104,7 +104,7 @@ class RegistroEstadias
             ])->save();
 
             if ($motivo === Estadia::MOTIVO_FALLECIMIENTO) {
-                $fecha = filled($datos['fecha_fallecimiento'] ?? null) ? $this->hora($datos['fecha_fallecimiento']) : null;
+                $fecha = $this->fechaFallecimiento($datos['fecha_fallecimiento'] ?? null);
                 $this->fichas->cambiarEstadoVital($persona, UsuarioHc::FALLECIDA, $fecha,
                     "Egreso por fallecimiento en {$estadia->sede_nombre} (Ingresos y egresos)");
             }
@@ -206,12 +206,15 @@ class RegistroEstadias
             $desde = $estadia->motivo_egreso === $fallecimiento && $nuevos['motivo_egreso'] !== $fallecimiento;
             $this->exigirPersonaViva($desde, $datos['persona_viva'] ?? null, 'No se corrigió');
 
-            // A «Fallecimiento» (o ya en él, con la fecha de la ficha editada): la ficha queda Fallecida.
+            // Corregir el motivo A «Fallecimiento», o cambiar la fecha de la ficha mientras sigue en él (D5.7).
+            // Corregir otro dato de ese egreso no toca la ficha, aunque alguien la haya dejado Viva a mano.
             $fecha = array_key_exists('fecha_fallecimiento', $datos)
-                ? (filled($datos['fecha_fallecimiento']) ? $this->hora($datos['fecha_fallecimiento']) : null)
+                ? $this->fechaFallecimiento($datos['fecha_fallecimiento'])
                 : $persona->fecha_fallecimiento;
+            $cambiaFecha = array_key_exists('fecha_fallecimiento', $datos)
+                && $fecha?->format('Y-m-d') !== $persona->fecha_fallecimiento?->format('Y-m-d');
             $aFallecida = $nuevos['motivo_egreso'] === $fallecimiento
-                && ($persona->estado_vital !== UsuarioHc::FALLECIDA || $fecha?->format('Y-m-d') !== $persona->fecha_fallecimiento?->format('Y-m-d'));
+                && ($estadia->motivo_egreso !== $fallecimiento || $cambiaFecha);
 
             $this->guardarCorreccion($estadia, $revision, 'corregir_egreso', $motivo, $nuevos, $filas,
                 array_merge($desde ? ['estado de la persona'] : [], $aFallecida ? ['fecha de fallecimiento'] : []));
@@ -244,12 +247,20 @@ class RegistroEstadias
 
             $fallecida = $estadia->motivo_egreso === Estadia::MOTIVO_FALLECIMIENTO;
             $this->exigirPersonaViva($fallecida, $personaViva, 'No se reabrió');
+            // Fallecida desde la ficha después de un egreso por otro motivo: no puede volver a estar dentro (RN-61).
+            if (! $fallecida && $persona->estaFallecida()) {
+                throw $this->error('motivo', 'No se reabrió: la persona está registrada como fallecida en su ficha. Si es un error, corrige primero la ficha.');
+            }
 
             $quien = $estadia->egreso_registrado_por ? User::find($estadia->egreso_registrado_por)?->name : null;
+            // [campo, código, texto]: lo que tenía el egreso queda completo en el historial (CA-14, CA-33).
             $datos = [
-                ['egreso_en', $estadia->egreso_en->fechaHora()], ['motivo_egreso', $estadia->motivo_egreso_texto],
-                ['destino', $estadia->destino_texto], ['observacion_egreso', $estadia->observacion_egreso],
-                ['egreso_registrado_por', $quien], ['egreso_registrado_en', $estadia->egreso_registrado_en?->fechaHora()],
+                ['egreso_en', null, $estadia->egreso_en->fechaHora()],
+                ['motivo_egreso', $estadia->motivo_egreso, $estadia->motivo_egreso_texto],
+                ['destino', $estadia->destino, $estadia->destino_texto],
+                ['observacion_egreso', null, $estadia->observacion_egreso],
+                ['egreso_registrado_por', null, $quien],
+                ['egreso_registrado_en', null, $estadia->egreso_registrado_en?->fechaHora()],
             ];
             $estadia->forceFill([
                 'estado' => Estadia::ACTIVA, 'activa_usuario_hc_id' => $persona->id, 'egreso_en' => null,
@@ -258,9 +269,9 @@ class RegistroEstadias
                 'revision' => $revision + 1,
             ])->save();
 
-            foreach ($datos as [$campo, $antes]) {
+            foreach ($datos as [$campo, $codigo, $antes]) {
                 if (filled($antes)) {
-                    $this->historial($estadia, 'reabrir', $motivo, $campo, null, null, $antes);
+                    $this->historial($estadia, 'reabrir', $motivo, $campo, $codigo, null, $antes);
                 }
             }
             if ($fallecida) {
@@ -324,6 +335,10 @@ class RegistroEstadias
         $estadia = Estadia::findOrFail($estadiaId);
         if ($estadia->estado === Estadia::ANULADA && Gate::allows('view', $estadia)) {
             throw $this->error('revision', "Esta estadía fue anulada: ya no se puede {$accion}. Recarga para ver cómo quedó.");
+        }
+        // Doble envío de «Reabrir»: un aviso en vez del 403 de la Policy (CA-13).
+        if ($accion === 'reabrir' && $estadia->estado === Estadia::ACTIVA && Gate::allows('view', $estadia)) {
+            throw $this->error('revision', 'Esta estadía ya está activa: alguien la reabrió. Recarga para ver cómo quedó.');
         }
         $this->autorizar($accion, $estadia);
 
@@ -594,6 +609,20 @@ class RegistroEstadias
 
         // Las que ya tenía conservan el texto con que se guardaron, aunque estén retiradas (CA-33).
         return array_replace($elegidas, array_intersect_key($yaTiene, $elegidas));
+    }
+
+    /** La fecha de fallecimiento de la ficha: vacía = no se conoce; futura se rechaza. */
+    private function fechaFallecimiento(mixed $valor): ?Carbon
+    {
+        if (blank($valor)) {
+            return null;
+        }
+        $fecha = $this->hora($valor);
+        if ($fecha->toDateString() > now(config('repositorio.horario.zona'))->toDateString()) {
+            throw $this->error('fecha_fallecimiento', 'La fecha de fallecimiento no puede ser futura.');
+        }
+
+        return $fecha;
     }
 
     /** Hora de pared de Colombia, al minuto (D3). Acepta `2026-12-03T23:50` con o sin segundos. */
