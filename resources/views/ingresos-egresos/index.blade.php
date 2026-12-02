@@ -22,4 +22,8 @@
 
 @livewire(\App\Livewire\IngresosEgresos\Estadias::class)
 
+@can('viewAny', \App\Models\Sede::class)
+    <div class="mt-6">@livewire(\App\Livewire\IngresosEgresos\Sedes::class)</div>
+@endcan
+
 @endsection
