@@ -223,7 +223,7 @@ class Estadias extends Component implements HasActions, HasSchemas, HasTable
             ->modalHeading('Registrar ingreso')
             ->modalSubmitActionLabel('Guardar ingreso')
             ->fillForm(fn (array $arguments) => [
-                'usuario_hc_id' => $this->personasQueIngresan()->whereKey($arguments['usuario_hc'] ?? 0)->value('usuarios_hc.id'),
+                'usuario_hc_id' => $this->personaDeLaDireccion($arguments),
                 'sede_id' => ($sedes = $this->sedesActivas())->count() === 1 ? $sedes->keys()->first() : null,
             ])
             ->schema([
@@ -463,6 +463,33 @@ class Estadias extends Component implements HasActions, HasSchemas, HasTable
         return UsuarioHc::query()
             ->where('estado_vital', UsuarioHc::VIVA)
             ->whereNotIn('usuarios_hc.id', Estadia::entreComponentes()->where('estado', Estadia::ACTIVA)->select('usuario_hc_id'));
+    }
+
+    /**
+     * UHC-22: la persona que llega por la dirección desde Usuarios HC. Solo un entero positivo, y solo si
+     * hoy puede ingresar; si no, el campo queda vacío y se dice por qué sin contar de quién se trata.
+     */
+    private function personaDeLaDireccion(array $arguments): ?int
+    {
+        if (! array_key_exists('usuario_hc', $arguments)) {
+            return null;
+        }
+
+        // Filament no limpia la dirección: sin esto, recargar después de guardar abre otra vez la ventana
+        // y el ID de la persona queda a la vista en la barra. La ventana ya está abierta; esto solo limpia la URL.
+        $this->defaultTableAction = $this->defaultTableActionArguments = $this->defaultActionComponent = null;
+
+        // Solo dígitos, sin espacios ni signos: MySQL convertiría «1abc» en 1.
+        $valor = $arguments['usuario_hc'];
+        $id = (is_int($valor) && $valor > 0) || (is_string($valor) && preg_match('/^[1-9][0-9]{0,18}$/', $valor)) ? (int) $valor : null;
+        $persona = $id === null ? null : $this->personasQueIngresan()->whereKey($id)->value('usuarios_hc.id');
+
+        if ($persona === null) {
+            Notification::make()->warning()->title('Elige la persona')
+                ->body('La persona del enlace no puede ingresar ahora: ya está dentro de una sede o está fallecida.')->send();
+        }
+
+        return $persona;
     }
 
     private function etiqueta(?UsuarioHc $persona): string
