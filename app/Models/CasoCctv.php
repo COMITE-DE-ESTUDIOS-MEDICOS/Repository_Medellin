@@ -43,7 +43,7 @@ class CasoCctv extends Model
 
     protected $fillable = [
         'dependencia_id', 'componente_id', 'numero', 'clave_formulario', 'estado', 'entidad', 'entidad_otra',
-        'requerido_at', 'colaborador_asignado_id', 'nodo_id', 'descripcion', 'ubicacion', 'comuna',
+        'requerido_at', 'colaborador_asignado_id', 'nodo_id', 'punto_critico_id', 'punto_critico_otro', 'descripcion', 'ubicacion', 'comuna',
         'soporte_documento_id', 'evidencia1_documento_id', 'evidencia2_documento_id', 'evidencia3_documento_id',
         'creado_por', 'actualizado_por', 'colaborador_id', 'cedula', 'nombre', 'cargo', 'enlace_turno_id',
         'atendido_at', 'tiempo_respuesta_min', 'justificacion', 'cerrado_por', 'cerrado_at',
@@ -141,6 +141,17 @@ class CasoCctv extends Model
     public function nodo(): BelongsTo
     {
         return $this->belongsTo(Nodo::class);
+    }
+
+    public function puntoCritico(): BelongsTo
+    {
+        return $this->belongsTo(PuntoCritico::class);
+    }
+
+    /** El punto crítico para mostrar: el de la lista, el escrito con «Otro» o «Sin punto crítico». */
+    public function puntoLegible(): string
+    {
+        return $this->puntoCritico?->nombre ?? ($this->punto_critico_otro ? "Otro: {$this->punto_critico_otro}" : 'Sin punto crítico');
     }
 
     /** A quién se le pasó la novedad. */

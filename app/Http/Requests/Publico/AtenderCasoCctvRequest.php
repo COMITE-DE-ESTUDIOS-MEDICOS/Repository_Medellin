@@ -26,6 +26,8 @@ class AtenderCasoCctvRequest extends FormRequest
         return [
             'cedula' => ['required', 'string', 'min:5', 'max:20', 'regex:/^[0-9A-Z]+$/'],
             'numero' => ['required', 'string', 'max:20'],
+            // El servidor decide si hace falta y de qué componente es (controlador).
+            'nodo_id' => ['nullable', 'integer'],
             'justificacion' => ['nullable', 'string', 'max:5000'],
             'evidencia1' => ['required', ...$imagen],
             'evidencia2' => ['nullable', ...$imagen],

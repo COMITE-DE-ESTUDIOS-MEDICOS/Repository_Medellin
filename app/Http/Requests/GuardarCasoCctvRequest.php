@@ -74,12 +74,20 @@ class GuardarCasoCctvRequest extends FormRequest
             ->where('componente_id', $componente)
             ->where(fn ($q) => $q->where('activo', 1)->when($nodoActual, fn ($q) => $q->orWhere('id', $nodoActual)));
 
+        // «punto_critico» es el id de la lista o «otro». Al corregir se conserva el ya elegido aunque se haya inactivado.
+        $puntoActual = $caso?->punto_critico_id;
+        $punto = $this->input('punto_critico') === 'otro' ? Rule::in(['otro']) : Rule::exists('puntos_criticos', 'id')
+            ->where('componente_id', $componente)
+            ->where(fn ($q) => $q->where('activo', 1)->when($puntoActual, fn ($q) => $q->orWhere('id', $puntoActual)));
+
         $reglas = [
             'entidad' => ['required', Rule::in(array_keys(CasoCctv::ENTIDADES))],
             'entidad_otra' => ['nullable', 'required_if:entidad,otras', 'string', 'max:255'],
             'requerido_at' => ['required', 'date', 'before_or_equal:now'],
             'cedula_asignado' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Z]+$/'],
             'nodo_id' => ['nullable', 'integer', $nodo],
+            'punto_critico' => ['nullable', 'string', ...($this->input('punto_critico') === 'otro' ? [] : ['integer']), $punto],
+            'punto_critico_otro' => ['nullable', 'required_if:punto_critico,otro', 'string', 'max:255'],
             'descripcion' => ['required', 'string', 'max:5000'],
             'ubicacion' => ['required', 'string', 'max:500'],
             'comuna' => ['required', 'integer', Rule::in(array_keys(config('repositorio.comunas')))],
@@ -111,6 +119,8 @@ class GuardarCasoCctvRequest extends FormRequest
             'requerido_at.before_or_equal' => 'La fecha y hora del requerimiento no puede ser futura ni posterior a la respuesta.',
             'comuna.in' => 'Elige una comuna o un corregimiento de la lista.',
             'cedula_asignado.regex' => 'La cédula solo lleva números y letras, sin puntos ni espacios.',
+            'punto_critico.exists' => 'Elige un punto crítico activo de la lista o «Otro».',
+            'punto_critico_otro.required_if' => 'Escribe cuál es el punto crítico.',
             'nodo_id.exists' => 'Elige un nodo activo de la lista.',
         ];
     }
@@ -124,6 +134,7 @@ class GuardarCasoCctvRequest extends FormRequest
             'requerido_at' => 'fecha y hora del requerimiento',
             'cedula_asignado' => 'cédula de la persona a quien se le pasa la novedad',
             'nodo_id' => 'nodo que atiende',
+            'punto_critico' => 'punto crítico',
             'descripcion' => 'descripción del caso',
             'ubicacion' => 'ubicación',
             'comuna' => 'comuna',
