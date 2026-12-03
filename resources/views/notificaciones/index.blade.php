@@ -15,7 +15,10 @@
 </div>
 
 @php
-    $tipos = \App\Http\Controllers\NotificacionController::TIPOS;
+    // Las pestañas de un módulo apagado en el componente no se muestran (si quedó algo sin leer, sí).
+    $tipos = collect(\App\Http\Controllers\NotificacionController::TIPOS)
+        ->filter(fn ($t, $clave) => ! in_array($clave, ['usuarios_hc', 'seguridad_cctv'], true)
+            || \Illuminate\Support\Facades\Gate::allows('modulo', $clave) || $sinLeer[$clave] > 0);
     $colores = [
         'derivaciones' => 'text-[var(--danger)] ring-[var(--danger)]',
         'supervision' => 'text-[var(--warning)] ring-[var(--warning)]',
