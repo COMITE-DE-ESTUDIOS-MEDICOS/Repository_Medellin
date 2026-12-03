@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\RolDependencia;
 use App\Enums\TemaInterfaz;
 use App\Models\Carpeta;
+use App\Models\Componente;
 use App\Models\Dependencia;
 use App\Models\Documento;
 use App\Models\User;
@@ -31,7 +32,7 @@ class MenuLateralTemporalTest extends TestCase
     }
 
     /** Misma firma que el ayudante de Tests\TestCase; por defecto, Inclusión Social. */
-    protected function usuarioCon(RolDependencia $rol, ?Dependencia $dependencia = null): User
+    protected function usuarioCon(RolDependencia $rol, ?Dependencia $dependencia = null, ?Componente $componente = null): User
     {
         $usuario = User::create([
             'name' => 'Prueba '.$rol->value,
@@ -41,9 +42,7 @@ class MenuLateralTemporalTest extends TestCase
             'es_superadmin' => false,
         ]);
 
-        $usuario->dependencias()->attach(($dependencia ?? $this->inclusion)->id, ['rol' => $rol->value]);
-
-        return $usuario;
+        return $this->darRol($usuario, $rol, $dependencia ?? $this->inclusion, $componente);
     }
 
     protected function documentoDePrueba(User $autor): Documento
@@ -151,7 +150,8 @@ class MenuLateralTemporalTest extends TestCase
             if ($rol->puedeGestionar()) {
                 $pantallas['admin.usuarios.index'] = route('admin.usuarios.index');
                 $pantallas['admin.usuarios.create'] = route('admin.usuarios.create');
-                $pantallas['admin.usuarios.edit'] = route('admin.usuarios.edit', $usuario);
+                // DOC-25: la ficha de otra persona; la de Administración solo la abre el superadministrador.
+                $pantallas['admin.usuarios.edit'] = route('admin.usuarios.edit', $this->darRol(User::factory()->create(), RolDependencia::Lectura, $this->inclusion));
                 $pantallas['admin.tipos.index'] = route('admin.tipos.index');
                 $pantallas['auditoria.index'] = route('auditoria.index');
             }
@@ -287,7 +287,7 @@ class MenuLateralTemporalTest extends TestCase
             'perfil.edit' => route('perfil.edit'),
             'admin.usuarios.index' => route('admin.usuarios.index'),
             'admin.usuarios.create' => route('admin.usuarios.create'),
-            'admin.usuarios.edit' => route('admin.usuarios.edit', $usuario),
+            'admin.usuarios.edit' => route('admin.usuarios.edit', $this->darRol(User::factory()->create(), RolDependencia::Lectura, $this->inclusion)),
             'admin.tipos.index' => route('admin.tipos.index'),
             'auditoria.index' => route('auditoria.index'),
         ];

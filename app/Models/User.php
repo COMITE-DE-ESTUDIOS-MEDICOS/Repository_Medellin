@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\RolDependencia;
 use App\Enums\TemaInterfaz;
+use App\Models\Scopes\ComponenteScope;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -106,7 +108,7 @@ class User extends Authenticatable
     public function dependencias(): BelongsToMany
     {
         return $this->belongsToMany(Dependencia::class, 'dependencia_usuario')
-            ->withPivot('rol', 'aprueba_novedades')
+            ->withPivot('rol', 'aprueba_novedades', 'responsable_cctv', 'componente_id')
             ->withTimestamps();
     }
 
@@ -159,7 +161,46 @@ class User extends Authenticatable
         return RolDependencia::tryFrom($relacion->pivot->rol);
     }
 
-    /** La dependencia con su pivote (rol, aprueba_novedades), o null si no pertenece. */
+    /** DOC-25: el componente del usuario en esa dependencia; null = Administración o sin componente. */
+    public function componenteEn(Dependencia|int|null $dependencia): ?int
+    {
+        $id = $dependencia instanceof Dependencia ? $dependencia->id : $dependencia;
+        $componente = $id === null ? null : $this->membresia($id)?->pivot->componente_id;
+
+        return $componente === null ? null : (int) $componente;
+    }
+
+    /**
+     * DOC-25: los roles que puede repartir en esa dependencia. Administración
+     * solo la da el superadministrador (PA-03); los demás, hasta Coordinación.
+     *
+     * @return list<RolDependencia>
+     */
+    public function rolesAsignablesEn(Dependencia|int|null $dependencia): array
+    {
+        return $this->es_superadmin ? RolDependencia::cases() : ($this->rolEn($dependencia)?->asignables() ?? []);
+    }
+
+    /**
+     * DOC-25: los componentes en que puede poner a alguien. Administración y el
+     * superadministrador, cualquiera activo de la dependencia (salto a propósito
+     * del scope de componente); Coordinación, solo el suyo.
+     *
+     * @return Collection<int, Componente>
+     */
+    public function componentesAsignablesEn(Dependencia|int $dependencia): Collection
+    {
+        $id = $dependencia instanceof Dependencia ? $dependencia->id : $dependencia;
+
+        return Componente::withoutGlobalScope(ComponenteScope::class)
+            ->where('dependencia_id', $id)
+            ->where('activo', true)
+            ->when(! $this->puedeAdministrarEn($id), fn ($q) => $q->whereKey($this->componenteEn($id) ?? 0))
+            ->orderBy('id')
+            ->get();
+    }
+
+    /** La dependencia con su pivote (rol, aprueba_novedades, componente_id), o null si no pertenece. */
     protected function membresia(int $id): ?Dependencia
     {
         return $this->dependencias->firstWhere('id', $id)
@@ -179,6 +220,21 @@ class User extends Authenticatable
         $id = $dependencia instanceof Dependencia ? $dependencia->id : $dependencia;
 
         return $id !== null && $this->puedeEditarEn($id) && (bool) $this->membresia($id)?->pivot->aprueba_novedades;
+    }
+
+    /**
+     * Seguridad CCTV (DOC-33): registrar, compartir el enlace y ver las imágenes.
+     * Coordinación y Administración siempre; de Edición, solo con «Responsable de Seguridad CCTV».
+     */
+    public function puedeGestionarCctvEn(Dependencia|int|null $dependencia): bool
+    {
+        if ($this->puedeGestionarEn($dependencia)) {
+            return true;
+        }
+
+        $id = $dependencia instanceof Dependencia ? $dependencia->id : $dependencia;
+
+        return $id !== null && $this->puedeEditarEn($id) && (bool) $this->membresia($id)?->pivot->responsable_cctv;
     }
 
     public function perteneceA(Dependencia|int|null $dependencia): bool

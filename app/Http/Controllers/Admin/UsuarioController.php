@@ -6,6 +6,10 @@ use App\Enums\AccionAuditoria;
 use App\Enums\RolDependencia;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GuardarUsuarioRequest;
+use App\Models\CasoCctv;
+use App\Models\Componente;
+use App\Models\GrupoCustodia;
+use App\Models\Scopes\ComponenteScope;
 use App\Models\User;
 use App\Services\Auditor;
 use App\Services\AuthentikProvisioner;
@@ -21,8 +25,7 @@ class UsuarioController extends Controller
         protected ContextoDependencia $contexto,
         protected Auditor $auditor,
         protected AuthentikProvisioner $authentik,
-    ) {
-    }
+    ) {}
 
     /** La lista es una tabla de Filament (App\Livewire\Usuarios): búsqueda, filtros y revocar. */
     public function index(): View
@@ -36,7 +39,10 @@ class UsuarioController extends Controller
     {
         $this->autorizar();
 
-        return view('admin.usuarios.create', ['roles' => $this->rolesAsignables($request)]);
+        return view('admin.usuarios.create', [
+            'roles' => $this->rolesAsignables($request),
+            'componentes' => $request->user()->componentesAsignablesEn($this->contexto->requerida()),
+        ]);
     }
 
     public function store(GuardarUsuarioRequest $request): RedirectResponse
@@ -45,6 +51,7 @@ class UsuarioController extends Controller
         $dependencia = $this->contexto->requerida();
 
         $rol = RolDependencia::from($request->string('rol')->toString());
+        $componente = $this->componenteElegido($request, $rol);
 
         // firstOrCreate y no firstOrNew: una cuenta que ya existe pertenece
         // también a otras dependencias, y darle acceso aquí no autoriza a
@@ -66,16 +73,26 @@ class UsuarioController extends Controller
         $esCuentaNueva = $usuario->wasRecentlyCreated;
 
         // Un usuario puede pertenecer a varias dependencias con roles distintos.
+        // Quien ya está en esta no llega aquí: GuardarUsuarioRequest lo rechaza.
         $usuario->dependencias()->syncWithoutDetaching([
-            $dependencia->id => ['rol' => $rol->value, 'aprueba_novedades' => $request->boolean('aprueba_novedades')],
+            $dependencia->id => [
+                'rol' => $rol->value,
+                'aprueba_novedades' => $this->casilla($request, 'aprueba_novedades', 'turnos', $componente),
+                'responsable_cctv' => $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente),
+                'componente_id' => $componente?->id,
+            ],
         ]);
+        $this->sincronizarCustodiaCctv($usuario, $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente));
+
+        $en = $componente ? " en {$componente->nombre}" : '';
 
         $this->auditor->registrar(
             AccionAuditoria::UsuarioCreado,
             $usuario,
             $esCuentaNueva
-                ? "Creó la cuenta de {$usuario->name} con rol {$rol->etiqueta()}"
-                : "Dio acceso a {$usuario->name}, que ya tenía cuenta, con rol {$rol->etiqueta()}",
+                ? "Creó la cuenta de {$usuario->name} con rol {$rol->etiqueta()}{$en}"
+                : "Dio acceso a {$usuario->name}, que ya tenía cuenta, con rol {$rol->etiqueta()}{$en}",
+            ['componente' => $componente?->nombre, 'responsable_cctv' => $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente)],
         );
 
         // Nueva o ya existente: si está activa, queda en el grupo de
@@ -105,7 +122,13 @@ class UsuarioController extends Controller
             'usuario' => $usuario,
             'rolActualUsuario' => $usuario->rolEn($this->contexto->id()),
             'apruebaNovedades' => (bool) $usuario->dependencias()->whereKey($this->contexto->id())->first()?->pivot->aprueba_novedades,
-            'roles' => $this->rolesAsignables($request),
+            // En su propia ficha no cambia su acceso: solo ve su rol.
+            'roles' => $usuario->is($request->user()) && ! $request->user()->es_superadmin
+                ? [$usuario->rolEn($this->contexto->id())]
+                : $this->rolesAsignables($request),
+            'componentes' => $request->user()->componentesAsignablesEn($this->contexto->requerida()),
+            'responsableCctv' => (bool) $usuario->dependencias()->whereKey($this->contexto->id())->first()?->pivot->responsable_cctv,
+            'componenteActualUsuario' => $usuario->componenteEn($this->contexto->id()),
         ]);
     }
 
@@ -130,15 +153,37 @@ class UsuarioController extends Controller
 
         $usuario->save();
 
+        $rol = RolDependencia::from($request->string('rol')->toString());
+        $componente = $this->componenteElegido($request, $rol);
+        $antes = $this->componenteDeId($usuario->componenteEn($this->contexto->id()));
+
+        $cctvAntes = (bool) $usuario->dependencias()->whereKey($this->contexto->id())->first()?->pivot->responsable_cctv;
+        $cctvDespues = $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente);
+
         $usuario->dependencias()->updateExistingPivot(
             $this->contexto->id(),
-            ['rol' => $request->string('rol')->toString(), 'aprueba_novedades' => $request->boolean('aprueba_novedades')],
+            [
+                'rol' => $rol->value,
+                'aprueba_novedades' => $this->casilla($request, 'aprueba_novedades', 'turnos', $componente),
+                'responsable_cctv' => $cctvDespues,
+                'componente_id' => $componente?->id,
+            ],
         );
+        $this->sincronizarCustodiaCctv($usuario, $cctvDespues);
+
+        $cambio = $antes?->id !== $componente?->id;
+        $cambioCctv = $cctvAntes !== $cctvDespues;
 
         $this->auditor->registrar(
             AccionAuditoria::UsuarioActualizado,
             $usuario,
-            "Actualizó el acceso de {$usuario->name}",
+            "Actualizó el acceso de {$usuario->name}"
+                .($cambio ? ": pasó de {$this->nombreDe($antes)} a {$this->nombreDe($componente)}" : '')
+                .($cambioCctv ? ($cctvDespues ? ': quedó como responsable de Seguridad CCTV' : ': dejó de ser responsable de Seguridad CCTV') : ''),
+            [
+                ...($cambio ? ['componente' => ['antes' => $antes?->nombre, 'despues' => $componente?->nombre]] : []),
+                ...($cambioCctv ? ['responsable_cctv' => ['antes' => $cctvAntes, 'despues' => $cctvDespues]] : []),
+            ],
         );
 
         // Nada de la ficha viaja a Authentik (DOC-22): ni nombre, ni correo,
@@ -173,6 +218,7 @@ class UsuarioController extends Controller
         abort_if($usuario->id === $request->user()->id, 403, 'No puedes revocar tu propio acceso.');
 
         $usuario->dependencias()->detach($this->contexto->id());
+        $this->sincronizarCustodiaCctv($usuario, false);
 
         $this->auditor->registrar(
             AccionAuditoria::UsuarioDesactivado,
@@ -207,14 +253,46 @@ class UsuarioController extends Controller
             .' y vuelve a guardar esta ficha para reintentarlo.';
     }
 
+    /** La casilla «Responsable de Seguridad CCTV» manda; el grupo de custodia solo protege el repositorio (D5). */
+    protected function sincronizarCustodiaCctv(User $usuario, bool $marcada): void
+    {
+        $datos = ['dependencia_id' => $this->contexto->id(), 'nombre' => CasoCctv::GRUPO_CUSTODIA];
+        $grupo = $marcada
+            ? GrupoCustodia::withoutGlobalScopes()->firstOrCreate($datos)
+            : GrupoCustodia::withoutGlobalScopes()->where($datos)->first();
+
+        if ($grupo === null) {
+            return;
+        }
+
+        $marcada
+            ? $grupo->usuarios()->syncWithoutDetaching([$usuario->id])
+            : $grupo->usuarios()->detach($usuario->id);
+    }
+
     protected function autorizar(): void
     {
         abort_unless($this->contexto->puedeGestionar(), 403, 'No tienes permiso para gestionar usuarios.');
     }
 
+    /**
+     * Es de esta dependencia y, para quien no es Administración, de su
+     * componente (DOC-25): Coordinación de Calle no ve a nadie de Básica.
+     */
     protected function verificarPertenencia(User $usuario): void
     {
-        abort_unless($usuario->perteneceA($this->contexto->id()), 404);
+        $dependencia = $this->contexto->id();
+        $actor = auth()->user();
+
+        abort_unless($usuario->perteneceA($dependencia), 404);
+
+        // Las cuentas de Administración (sin componente) las rechaza con 403
+        // verificarRango; aquí no se adelanta un 404 que lo esconda.
+        if ($actor->puedeAdministrarEn($dependencia) || $usuario->rolEn($dependencia) === RolDependencia::Administracion) {
+            return;
+        }
+
+        abort_unless($usuario->componenteEn($dependencia) === ($actor->componenteEn($dependencia) ?? 0), 404);
     }
 
     /**
@@ -240,11 +318,44 @@ class UsuarioController extends Controller
         $suyo = $usuario->rolEn($this->contexto->id())?->nivel() ?? 0;
 
         abort_if($suyo > $mio, 403, 'No puedes gestionar a alguien con un rol por encima del tuyo.');
+
+        // DOC-25 (PA-03, P-02 del plan): Administración la da solo el
+        // superadministrador, y solo él gestiona esas cuentas (bajarlas incluido).
+        // Su propia ficha sí la edita (Edwar 2026-11-24): sin tocar su acceso,
+        // que lo fija GuardarUsuarioRequest.
+        abort_if(
+            $suyo === RolDependencia::Administracion->nivel() && ! $actor->es_superadmin && ! $usuario->is($actor),
+            403,
+            'Las cuentas de Administración solo las gestiona el superadministrador.',
+        );
     }
 
     /** Los roles que este usuario puede repartir, nunca por encima del suyo. */
     protected function rolesAsignables(Request $request): array
     {
-        return $request->user()->rolEn($this->contexto->id())?->asignables() ?? [];
+        return $request->user()->rolesAsignablesEn($this->contexto->id());
+    }
+
+    /** DOC-25: el componente del formulario (ya validado); Administración, ninguno. */
+    protected function componenteElegido(Request $request, RolDependencia $rol): ?Componente
+    {
+        return $rol === RolDependencia::Administracion ? null : $this->componenteDeId($request->integer('componente_id'));
+    }
+
+    /** Las casillas de Turnos y de CCTV solo valen en un componente con ese módulo; Administración no tiene componente. */
+    protected function casilla(Request $request, string $campo, string $modulo, ?Componente $componente): bool
+    {
+        return $request->boolean($campo) && ($componente === null || $componente->tieneModulo($modulo));
+    }
+
+    /** Sin el scope de componente: Administración asigna cualquiera de la dependencia. */
+    protected function componenteDeId(?int $id): ?Componente
+    {
+        return $id ? Componente::withoutGlobalScope(ComponenteScope::class)->find($id) : null;
+    }
+
+    protected function nombreDe(?Componente $componente): string
+    {
+        return $componente?->nombre ?? 'ningún componente';
     }
 }

@@ -5,6 +5,7 @@ use App\Http\Middleware\VerificarUsuarioActivo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -20,6 +21,18 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/turnos-admin.php'));
 
             Route::middleware('web')->group(base_path('routes/turnos-publico.php'));
+
+            // DOC-26 (plan D2): Usuarios HC. La clave del módulo entre comillas.
+            Route::middleware(['web', 'auth', 'usuario.activo', 'dependencia', "can:modulo,'usuarios_hc'"])
+                ->prefix('usuarios-hc')
+                ->name('usuarios-hc.')
+                ->group(base_path('routes/usuarios-hc.php'));
+
+            // DOC-27 (plan D2): Ingresos y egresos de Usuarios HC.
+            Route::middleware(['web', 'auth', 'usuario.activo', 'dependencia', "can:modulo,'ingresos_egresos'"])
+                ->prefix('ingresos-egresos')
+                ->name('ingresos-egresos.')
+                ->group(base_path('routes/ingresos-egresos.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -28,7 +41,17 @@ return Application::configure(basePath: dirname(__DIR__))
             'usuario.activo' => VerificarUsuarioActivo::class,
         ]);
 
+        // La dependencia y el componente se ponen ANTES de resolver el modelo de la
+        // ruta: si no, sus filtros (DependenciaScope, ComponenteScope) no actúan ahí
+        // y un registro de otro componente se abre por su dirección.
+        $middleware->prependToPriorityList(SubstituteBindings::class, EstablecerDependencia::class);
+
         $middleware->redirectGuestsTo(fn () => route('login'));
+
+        // Quien ya inició sesión y abre una página de invitado («/», «ingresar»)
+        // va a la llegada. Sin esto Laravel lo mandaba a «/», que es de
+        // invitado, y el navegador quedaba en un ciclo de redirecciones.
+        $middleware->redirectUsersTo(fn () => route('inicio'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

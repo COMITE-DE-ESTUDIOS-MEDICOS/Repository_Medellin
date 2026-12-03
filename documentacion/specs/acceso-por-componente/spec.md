@@ -4,8 +4,8 @@
 |---|---|
 | Historia | DOC-25 |
 | Tipo | Historia de usuario · cambia RN-01, RN-02, RN-03 y a quién avisan RN-23, RN-25, RN-33 y RN-45; agrega RN-49 a RN-51 |
-| Estado | **Aprobada** |
-| Versión | 1.0 |
+| Estado | **Aprobada · Construida** |
+| Versión | 1.3 |
 | Fuentes | Pedido y decisiones de Edwar, 2026-11-20 y 2026-11-23. Documento «Sistema_HC_Especificacion_v1_6» (de otra persona; **aún no está en `fuentes/`**, se propone F-12), secciones 1, 7 y 8, de las que aquí solo se usan las decisiones que Edwar tomó. F-06 (reunión del 9-10-2026: componentes Calle, Básica, Estabilización) |
 | Redactó | Claude |
 | Aprobó (Dueño de Producto) | Edwar, 2026-11-23 |
@@ -45,6 +45,9 @@ Al arrancar:
 | Calle | Documentos, Turnos, Derivaciones, Supervisión |
 | Básica | Ninguno, hasta que existan los de Habitante de Calle |
 | Estabilización | Ninguno, hasta que existan los de Habitante de Calle |
+
+Después se sumaron Seguridad CCTV (DOC-33, se enciende en Calle desde la pantalla), Usuarios HC
+(DOC-26) e Ingresos y egresos (DOC-27); la lista vigente está en RN-49.
 
 - **Documentos es solo de Calle** (decisión de Edwar). Como los documentos y las carpetas no
   pertenecen a un componente, este módulo **no se puede encender en un segundo componente**
@@ -118,7 +121,7 @@ de Administración quedan así:
 | Usuarios | Coordinación y Administración | Coordinación: solo los usuarios de su componente; crea usuarios solo en su componente y no puede pasarlos a otro. Administración: todos los usuarios, en cualquier componente |
 | Componentes y nodos | Coordinación y Administración | Coordinación: solo su componente (sus nodos y sus reglas). Administración: todos. Crear un componente y cambiar sus módulos: solo el superadministrador |
 | Tipos de documento, Grupos de custodia | Coordinación de Calle y Administración | Como hoy (son del módulo Documentos) |
-| Auditoría | Coordinación y Administración | Coordinación: lo que hicieron los usuarios de su componente (PA-06). Administración: todo |
+| Auditoría | Coordinación y Administración | Coordinación: lo de su componente, también lo de la vía pública y lo automático (PA-06). Administración: todo |
 | Enviar aviso | Administración | A los usuarios de los componentes que elija |
 | Manual de usuario | Todos | Como hoy |
 
@@ -169,7 +172,7 @@ excepción a «cada usuario ve solo los datos de su componente» del §4.
 | PA-03 | ¿Quién da el rol Administración (coordinador líder)? | **Resuelta (Edwar, 2026-11-23): solo el superadministrador.** Los usuarios que hoy tienen Administración siguen siéndolo; Edwar revisa la lista antes de desplegar, porque pasan a ver todos los componentes | — |
 | PA-04 | ¿Los usuarios actuales de Lectura, Edición y Coordinación pasan a Calle? | **Resuelta (Edwar, 2026-11-23): sí, todos a Calle.** Administración no lleva componente | — |
 | PA-05 | ¿Cómo trabaja Administración (el coordinador líder) con varios componentes? | **Aprobada con la spec (propuesta por defecto):** un selector de componente en el menú, debajo del de dependencia; parado en uno, ve lo de ese componente. Sin vista «todos juntos» por ahora | — |
-| PA-06 | Auditoría: ¿qué ve Coordinación de un componente? Los registros de auditoría no están ligados a un componente | **Aprobada con la spec (propuesta por defecto):** ve las acciones hechas por usuarios de su componente; Administración y el superadministrador, todo | — |
+| PA-06 | Auditoría: ¿qué ve Coordinación de un componente? Los registros de auditoría no están ligados a un componente | **Cambiada por Edwar (2026-11-24):** cada registro guarda su componente; Coordinación ve los de su componente, incluidos los de la vía pública y los automáticos (los anteriores a DOC-25, sin componente, los ve el componente con Documentos); Administración y el superadministrador, todo | — |
 | PA-07 | ¿Quién crea componentes y decide sus módulos? ¿Cambian los catálogos que ya existen? | **Resuelta (Edwar, 2026-11-23): crear componentes y decidir sus módulos es solo del superadministrador.** Los catálogos que ya existen (tipos de turno, puntos críticos, cargos, tipos de documento) siguen como hoy; «solo Edwar cambia las listas» aplica a las listas de Habitante de Calle | — |
 | PA-08 | El documento «Sistema_HC_Especificacion_v1_6» y las decisiones del 2026-11-20 no están en `documentacion/fuentes/` | Registrarlos como fuente (F-12) y como decisiones (D-NN) antes de aprobar, para poder citarlos | No |
 | PA-09 | ¿Básica y Estabilización necesitan nodos o reglas propias desde ya? | No: se crean vacíos y se completan con las specs de Habitante de Calle | No |
@@ -178,25 +181,25 @@ excepción a «cada usuario ve solo los datos de su componente» del §4.
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-01 | Existen los componentes Básica y Estabilización en Inclusión Social, activos y sin módulos; Calle tiene Documentos, Turnos, Derivaciones y Supervisión | Por construir |
-| CA-02 | Después del cambio, los usuarios que ya existían con Lectura, Edición o Coordinación pertenecen a Calle; los de Administración no tienen componente; todos conservan su rol y su «Aprueba novedades» | Por construir |
-| CA-03 | Un usuario de Calle (Lectura, Edición, Coordinación y Administración) ve el mismo menú y abre las mismas pantallas que antes; todas las pruebas que ya existían siguen pasando | Por construir |
-| CA-04 | Un usuario de Básica o de Estabilización, con cualquier rol, no ve en el menú Documentos, Turnos, Atención territorial ni las pantallas de Administración que dependen de Documentos, y al entrar llega a la pantalla de bienvenida | Por construir |
-| CA-05 | Ese mismo usuario recibe rechazo al abrir por dirección directa cada pantalla de Documentos, Turnos, Derivaciones y Supervisión, incluidos sus reportes y descargas | Por construir |
-| CA-06 | Un usuario de un componente recibe rechazo al abrir, corregir o descargar un dato de otro componente (persona de campo, marcación, novedad, enlace por cédula, derivación, supervisión, tipo de turno, punto crítico), y esos datos no salen en sus listados, contadores ni reportes | Por construir |
-| CA-07 | Un documento, una carpeta o un enlace de carga no se pueden abrir ni descargar desde un componente sin el módulo Documentos | Por construir |
-| CA-08 | Al crear o editar un usuario de Lectura, Edición o Coordinación el componente es obligatorio; Coordinación solo puede elegir el suyo y solo ve a los usuarios de su componente; Administración elige cualquiera; el cambio queda en la auditoría | Por construir |
-| CA-09 | Un usuario de Administración no tiene componente, ve y trabaja todos los componentes de la dependencia y administra los usuarios de todos; bajarlo a Coordinación exige asignarle un componente y lo deja solo en él | Por construir |
-| CA-10 | Solo el superadministrador da el rol Administración, crea componentes y cambia los módulos de un componente; a los demás (incluida Administración) se les rechaza | Por construir |
-| CA-11 | Encender un módulo en un componente lo hace aparecer en el menú de sus usuarios y apagarlo lo quita y rechaza el acceso, sin cambiar el programa. Documentos no se puede encender en un segundo componente | Por construir |
-| CA-12 | Los avisos de novedades de turno, «no registró entrada», derivación vencida y supervisión importante llegan solo a los usuarios del componente del registro y al coordinador líder | Por construir |
-| CA-13 | Un aviso enviado por Administración llega solo a los usuarios de su componente; la Auditoría de Coordinación muestra solo acciones de usuarios de su componente | Por construir |
-| CA-14 | Los enlaces públicos por cédula de turnos, derivaciones y supervisión funcionan igual que antes, con las mismas direcciones | Por construir (y las pruebas que ya existen) |
-| CA-15 | Un usuario sin componente no abre ningún módulo y ve el mensaje para pedir que se lo asignen; el superadministrador sigue viendo todo | Por construir |
+| CA-01 | Existen los componentes Básica y Estabilización en Inclusión Social, activos y sin módulos; Calle tiene Documentos, Turnos, Derivaciones y Supervisión | `test_doc25_ca01_…` (AccesoPorComponenteTest) |
+| CA-02 | Después del cambio, los usuarios que ya existían con Lectura, Edición o Coordinación pertenecen a Calle; los de Administración no tienen componente; todos conservan su rol y su «Aprueba novedades» | `test_doc25_ca02_…` (AccesoPorComponenteTest) |
+| CA-03 | Un usuario de Calle (Lectura, Edición, Coordinación y Administración) ve el mismo menú y abre las mismas pantallas que antes; todas las pruebas que ya existían siguen pasando | Toda la suite que ya existía, sin cambiar lo que verifica |
+| CA-04 | Un usuario de Básica o de Estabilización, con cualquier rol, no ve en el menú Documentos, Turnos, Atención territorial ni las pantallas de Administración que dependen de Documentos, y al entrar llega a la pantalla de bienvenida | `test_doc25_ca04_…` (AccesoPorComponenteMenuTest, LlegadaYSelectorTest) |
+| CA-05 | Ese mismo usuario recibe rechazo al abrir por dirección directa cada pantalla de Documentos, Turnos, Derivaciones y Supervisión, incluidos sus reportes y descargas | `test_doc25_ca05_…` (ModulosPorComponenteTest) |
+| CA-06 | Un usuario de un componente recibe rechazo al abrir, corregir o descargar un dato de otro componente (persona de campo, marcación, novedad, enlace por cédula, derivación, supervisión, tipo de turno, punto crítico), y esos datos no salen en sus listados, contadores ni reportes | `test_doc25_ca06_…` (AislamientoPorComponenteTest, CargaMasivaCasosTest) |
+| CA-07 | Un documento, una carpeta o un enlace de carga no se pueden abrir ni descargar desde un componente sin el módulo Documentos | `test_doc25_ca07_…` (ModulosPorComponenteTest) |
+| CA-08 | Al crear o editar un usuario de Lectura, Edición o Coordinación el componente es obligatorio; Coordinación solo puede elegir el suyo y solo ve a los usuarios de su componente; Administración elige cualquiera; el cambio queda en la auditoría | `test_doc25_ca08_…` (AccesoPorComponenteUsuariosTest, …UsuariosFormularioTest) |
+| CA-09 | Un usuario de Administración no tiene componente, ve y trabaja todos los componentes de la dependencia y administra los usuarios de todos; bajarlo a Coordinación exige asignarle un componente y lo deja solo en él | `test_doc25_ca09_…` (AccesoPorComponenteUsuariosTest, …UsuariosFormularioTest, LlegadaYSelectorTest) |
+| CA-10 | Solo el superadministrador da el rol Administración, crea componentes y cambia los módulos de un componente; a los demás (incluida Administración) se les rechaza | `test_doc25_ca10_…` (AccesoPorComponenteComponentesTest, …Usuarios*Test) |
+| CA-11 | Encender un módulo en un componente lo hace aparecer en el menú de sus usuarios y apagarlo lo quita y rechaza el acceso, sin cambiar el programa. Documentos no se puede encender en un segundo componente | `test_doc25_ca11_…` (AccesoPorComponenteComponentesTest, …MenuTest, ModulosPorComponenteTest) |
+| CA-12 | Los avisos de novedades de turno, «no registró entrada», derivación vencida y supervisión importante llegan solo a los usuarios del componente del registro y al coordinador líder | `test_doc25_ca12_…` (AvisosCampanaPorComponenteTest) |
+| CA-13 | Un aviso enviado por Administración llega solo a los usuarios de su componente; la Auditoría de Coordinación muestra solo acciones de usuarios de su componente | `test_doc25_ca13_…` (AuditoriaYAvisosPorComponenteTest) |
+| CA-14 | Los enlaces públicos por cédula de turnos, derivaciones y supervisión funcionan igual que antes, con las mismas direcciones | `test_doc25_ca14_…` (ViaPublicaPorComponenteTest, AccesoPorComponenteTest) y las pruebas que ya existían |
+| CA-15 | Un usuario sin componente no abre ningún módulo y ve el mensaje para pedir que se lo asignen; el superadministrador sigue viendo todo | `test_doc25_ca15_…` (AccesoPorComponenteTest, AislamientoPorComponenteTest) |
 
 ## Reglas que cambian
 
-Esta spec no modifica `docs/context/`; al aprobarse, el contexto debe recibir:
+Estas reglas ya están en `docs/context/` (ACC-15, versión 1.4):
 
 - **RN-01:** además de la dependencia, cada usuario ve solo los datos de **su componente**.
 - **RN-02:** el rol sigue siendo por dependencia. Lectura, Edición y Coordinación se ejercen
@@ -205,7 +208,7 @@ Esta spec no modifica `docs/context/`; al aprobarse, el contexto debe recibir:
 - **RN-03:** dar acceso a una persona exige elegir su componente.
 - **RN-23, RN-25, RN-33, RN-45:** los avisos van a los usuarios del componente del registro y al
   coordinador líder, no a toda la dependencia.
-- **Nuevas (propuestas):**
+- **Nuevas:**
   - **RN-49. Módulos por componente.** Cada componente tiene su lista de módulos; un usuario
     solo abre los módulos de su componente y, dentro de ellos, lo que su rol permite. La lista
     la cambia solo el superadministrador.
@@ -247,6 +250,12 @@ Esta spec no modifica `docs/context/`; al aprobarse, el contexto debe recibir:
   líder. Da los permisos y lleva el soporte de cuentas y accesos, para que no recaiga en el
   superadministrador («no quiero estar brindando soporte dentro del sistema»).
 - No hay marca aparte de coordinador líder.
+- **Los módulos que existen hoy (Documentos, Turnos, Derivaciones, Supervisión) son de Calle,**
+  incluidos sus enlaces públicos: por cédula (turnos, derivaciones, supervisión) y de carga de
+  documentos.
+  Los casos DC siguen con su numeración de siempre, porque Derivaciones es solo de Calle. Si
+  Básica o Estabilización necesitan algo parecido, se hace un módulo nuevo con su spec,
+  reutilizando la lógica (Edwar, 2026-11-24).
 - El rol **Administración lo da solo el superadministrador**.
 - **Los usuarios actuales** de Lectura, Edición y Coordinación **pasan a Calle**.
 - **Un solo componente por usuario.**
@@ -263,13 +272,17 @@ Esta spec no modifica `docs/context/`; al aprobarse, el contexto debe recibir:
 - Vista «todos los componentes juntos» para el coordinador líder.
 - Una persona de campo que trabaje en dos componentes (hoy la cédula es única por dependencia y
   tiene un solo componente).
-- Pantalla para que el superadministrador encienda y apague módulos, si cambiarlos se vuelve
-  frecuente.
+- ~~Pantalla para que el superadministrador encienda y apague módulos~~: hecha en ACC-09
+  («Componentes y nodos» → Módulos).
 
 ## Historial de cambios
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.4 | 2026-11-30 | Construida (ACC-01 a ACC-15): las «Reglas que cambian» ya están en `docs/context/` y cada criterio tiene su prueba. Sin cambios de comportamiento |
+| 1.3 | 2026-11-24 | Decisiones de Edwar tras la revisión de ACC-11: la auditoría guarda el componente (PA-06), y Administración recibe los avisos manuales (P-04 del plan) |
+| 1.2 | 2026-11-24 | Las «Reglas que cambian» pasan a `docs/context/` (RN-01, RN-02, RN-03, RN-23, RN-25, RN-33, RN-45; nuevas RN-49 a RN-51; actores y glosario) con ACC-15. Lo que depende de ACC-07 a ACC-10 queda marcado como pendiente allí |
+| 1.1 | 2026-11-24 | Aclaración de Edwar: los módulos de hoy son de Calle y la numeración DC no cambia; otro componente que necesite algo así tendrá su propio módulo |
 | 1.0 | 2026-11-23 | Aprobada por Edwar: Administración la da solo el superadministrador, usuarios actuales a Calle, un componente por usuario, componentes y módulos solo del superadministrador; PA-05 y PA-06 con la propuesta |
 | 0.3 | 2026-11-23 | Decisiones de Edwar: Coordinación atada a su componente; Administración es el coordinador líder (sin componente, acceso total, da los permisos); sin marca aparte. PA-01 resuelta; PA-03 y PA-04 reformuladas |
 | 0.2 | 2026-11-20 | Leído el documento v1.6: se enlazan DOC-26 a DOC-31 y el plan de trabajo; se anota la excepción de búsqueda entre componentes y la contradicción sobre el alcance del coordinador general (PA-03) |

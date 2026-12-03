@@ -5,11 +5,20 @@
 | Término | Significado |
 |---|---|
 | **Dependencia** | Unidad del Comité que usa Documenta con sus propios datos (Inclusión Social; Salud Mental, inactiva). Nada se ve entre dependencias |
-| **Componente** | Programa dentro de una dependencia: Calle, Básica, Estabilización. Tiene sus reglas de turno, cargos y catálogo (`componentes`) |
+| **Componente** | Programa dentro de una dependencia: Calle, Básica, Estabilización. Tiene sus reglas de turno, cargos y catálogo, y desde DOC-25 **sus módulos**: cada usuario pertenece a uno y ve solo sus módulos y sus datos (`componentes`, RN-01, RN-49) |
+| **Módulo** | Parte de Documenta que un componente usa o no: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV, y los de Habitante de Calle (Usuarios HC, Ingresos y egresos). Calle nace con los cuatro primeros; Básica y Estabilización nacen sin ninguno y el superadministrador les enciende **Usuarios HC** (DOC-26). Los decide solo el superadministrador (`componentes.modulos`, `Componente::MODULOS`, RN-49, DOC-25) |
 | **Nodo** | Equipo o zona de un componente (Nodo 1…). Puede tener centro y radio para saber si una marca quedó lejos (`nodos`) |
 | **Punto crítico** | Lugar de la calle que se cubre en un turno (Parque Bolívar, Terminal del Norte…), con enlace al mapa (`puntos_criticos`) |
 | **Persona de campo** | Quien trabaja en la calle y se identifica solo con su cédula; no tiene cuenta (`colaboradores`) |
-| **Usuario** | Quien entra a Documenta con cuenta (`users`) |
+| **Usuario** | Quien entra a Documenta con cuenta (`users`). El documento de origen de Habitante de Calle lo llama «Funcionario». Desde DOC-25 pertenece a un componente en cada dependencia, salvo con rol Administración (`dependencia_usuario.componente_id`) |
+| **Coordinador líder** | Quien tiene el rol **Administración**: no pertenece a ningún componente, trabaja todos los de la dependencia (elige en el menú en cuál está parado) y da los permisos. No es un rol ni una marca aparte. El documento de origen lo llama «Coordinador general» (RN-50, DOC-25) |
+| **Usuario HC** | Habitante de calle atendido en un componente con el módulo (pensado para Básica y Estabilización). Su módulo es «Usuarios HC» (DOC-26). No es un usuario con cuenta ni una persona de campo (`usuarios_hc`, RN-52) |
+| **Ficha** | El registro único de un Usuario HC en la dependencia: identificación, foto, estado vital y componente de registro. Nada se borra de ella (RN-52, RN-55) |
+| **Caracterización** | Datos de salud y de situación social de un Usuario HC (EPS, diagnósticos, sustancias, discapacidad, tiempo en calle…). Es opcional: vacío es «no informado». La ven solo los componentes que conocen a la persona (RN-54, RN-56) |
+| **Estado vital** | Si el Usuario HC está **viva** o **fallecida**. Cambiarlo es una corrección con motivo y queda en el historial (`estado_vital`). Al marcar «fallecida» se pide la causa de fallecimiento (v1.3) |
+| **Causa de fallecimiento** | Texto libre (hasta 500 caracteres; «No se conoce» si no se sabe) que se pide al marcar «Fallecida» desde la ficha. Es un dato de salud: la ven quienes ven la caracterización, no Lectura. Volver a «viva» la quita (v1.3, por ratificar por Edwar; RN-55, RN-56) |
+| **Componente de registro** | El componente donde se creó la ficha (para el coordinador líder, el que tenía elegido). No cambia al editarla (`componente_registro_id`, RN-52) |
+| **Identidad anterior** | Nombre, documento o número de ficha que se corrigió. Sigue sirviendo para buscar y lleva a la ficha vigente (`usuario_hc_identidades`, RN-53) |
 | **Líder** | Usuario con rol Edición que gestiona turnos y derivaciones de su componente o nodo |
 | **Documento** | Ficha de un archivo del repositorio; el archivo físico está en sus versiones |
 | **Versión** | Cada carga física de un documento. Nunca se sobrescribe (`documento_versiones`) |
@@ -17,7 +26,7 @@
 | **Custodia** | Restricción de una carpeta a un grupo: solo sus miembros la ven y la trabajan (`grupos_custodia`) |
 | **Enlace de carga** | Enlace temporal para que alguien de fuera envíe documentos sin cuenta (`enlaces_carga`) |
 | **Recepción** | Lo que llega por un enlace de carga, con su cadena de custodia (`recepciones`) |
-| **Enlace por cédula** | Enlace o QR de un componente donde las personas de campo se identifican con la cédula. Sirve para **turnos** (`/t/…`) o **derivaciones** (`/d/…`) (`enlaces_turno`, columna `tipo`) |
+| **Enlace por cédula** | Enlace o QR de un componente donde las personas de campo se identifican con la cédula. Sirve para **turnos** (`/t/…`), **derivaciones** (`/d/…`) o **Seguridad CCTV** (`enlaces_turno`, columna `tipo`) |
 | **Marcación** | Una entrada o una salida. Inmutable: corregir la anula y crea otra (`marcaciones`) |
 | **Turno** (de una persona) | Una entrada con su salida |
 | **Tipo de turno** | Código de la malla con horario y horas de nómina: N1, N1., T3, N7, T4, C13, AP… (`tipos_turno`, `es_turno = true`) |
@@ -33,10 +42,12 @@
 | **Derivación** | Caso que una persona de campo escala (lo pide una entidad: Policía, Línea 123…) y que se debe responder en máximo 3 h. En el Excel heredado se llama «novedad» («quien escala la novedad») (`derivaciones`) |
 | **Solucionada** | Derivación que un líder ya respondió; su tiempo quedó detenido |
 | **Vencida** | Derivación pendiente que ya pasó la meta de 3 h |
+| **Caso CCTV** | Requerimiento de seguridad (cámaras, 123 Telegram, Policía, Espacio público) que la oficina registra con su número CCTV-001 y una persona de campo atiende por su enlace. Sin meta de tiempo (`casos_cctv`, RN-67, RN-68) |
+| **Responsable de Seguridad CCTV** | Casilla del usuario (rol Edición o mayor) que le permite registrar, compartir el enlace y cerrar casos de Seguridad CCTV; solo sirve en ese módulo. La marcan Coordinación o Administración (RN-67) |
 | **Supervisión** | Visita del Apoyo al control territorial a una dupla de dinamizadores en un punto crítico, calificada de 1 a 5 (`supervisiones`) |
 | **Dinamizador** | Persona de campo que atiende un punto crítico, normalmente en dupla; es a quien se supervisa |
 | **EPP** | Elementos de protección personal. Al marcar entrada se responde si se recibieron |
 | **Evidencia** | Foto con sello de hora y lugar, de un envío, una marcación o una derivación |
 | **Sello** | Franja estampada en la foto: hora grande, fecha, dirección y coordenadas (D-01) |
-| **Aviso** | Mensaje por la campana a usuarios (de versión o enviado por Administración) |
+| **Aviso** | Mensaje por la campana a usuarios: de versión, para todos, o enviado por Administración a los componentes que elija (DOC-25) |
 | **RN / RFD / RFN** | Recargo nocturno / festivo-dominical diurno / festivo-dominical nocturno (Nómina, F-09) |

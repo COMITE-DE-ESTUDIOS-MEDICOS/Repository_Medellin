@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AccionAuditoria;
 use App\Http\Controllers\Controller;
+use App\Models\CasoCctv;
 use App\Models\Derivacion;
 use App\Models\Documento;
 use App\Services\AlmacenamientoDocumentos;
@@ -17,7 +18,7 @@ use Throwable;
 
 /**
  * DOC-34: completar, desde la ficha, una evidencia vacía de un caso de
- * Derivaciones (Solucionado).
+ * Derivaciones (Solucionado) o de Seguridad CCTV (Atendido o Cerrado).
  * Nunca reemplaza una evidencia y no cambia nada más del caso.
  */
 class EvidenciaFichaController extends Controller
@@ -34,7 +35,14 @@ class EvidenciaFichaController extends Controller
         return $this->cargar($request, $derivacion, $n, 'admin.turnos.derivaciones.show');
     }
 
-    private function cargar(Request $request, Derivacion $caso, int $n, string $ruta): RedirectResponse
+    public function cctv(Request $request, CasoCctv $caso, int $n): RedirectResponse
+    {
+        Gate::authorize('cargarEvidencia', $caso);
+
+        return $this->cargar($request, $caso, $n, 'admin.turnos.cctv.show');
+    }
+
+    private function cargar(Request $request, Derivacion|CasoCctv $caso, int $n, string $ruta): RedirectResponse
     {
         $campo = "evidencia{$n}";
         $columna = "{$campo}_documento_id";

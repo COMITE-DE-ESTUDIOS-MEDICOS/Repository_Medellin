@@ -73,8 +73,11 @@ class AdminMarcacionesYNovedadesTest extends TestCase
         Marcacion::factory()->de($this->persona)->create(['marcada_at' => $noche]);
         Marcacion::factory()->de($this->persona)->salida()->create(['marcada_at' => $noche->copy()->addHours(8)->addMinutes(30)]);
 
+        // Con el rango del turno: el de por defecto empieza el 1 del mes, y el 1 y el 2 de cada mes
+        // dejaba por fuera un turno de hace dos días.
+        $rango = ['desde' => $noche->toDateString(), 'hasta' => $noche->copy()->addDay()->toDateString()];
         $turnos = $this->hojaXlsx(
-            $this->actingAs($this->coordinador)->get(route('admin.turnos.marcaciones.exportar'))->assertOk(),
+            $this->actingAs($this->coordinador)->get(route('admin.turnos.marcaciones.exportar', $rango))->assertOk(),
             'Turnos',
         );
 
@@ -244,7 +247,7 @@ class AdminMarcacionesYNovedadesTest extends TestCase
 
         $admin = $this->usuarioCon(RolDependencia::Administracion, $this->dependencia);
         $this->actingAs($admin)->put(route('admin.usuarios.update', $deisy), [
-            'name' => $deisy->name, 'documento' => $deisy->documento, 'rol' => 'edicion', 'activo' => '1', 'aprueba_novedades' => '1',
+            'name' => $deisy->name, 'documento' => $deisy->documento, 'rol' => 'edicion', 'componente_id' => $this->calle->id, 'activo' => '1', 'aprueba_novedades' => '1',
         ])->assertSessionHasNoErrors();
         $this->assertTrue($deisy->fresh()->puedeAprobarNovedadesEn($this->dependencia));
         $this->actingAs($admin)->get(route('admin.usuarios.edit', $deisy))->assertSee('Aprueba novedades de turno');
@@ -264,6 +267,8 @@ class AdminMarcacionesYNovedadesTest extends TestCase
         $this->actingAs($lector)->get(route('admin.turnos.marcaciones.index'))->assertForbidden();
         $this->actingAs($lector)->get(route('admin.turnos.novedades.index'))->assertForbidden();
 
+        // DOC-25: se siembra fuera de una petición (el contexto quedó en el componente del lector).
+        app(\App\Services\ContextoDependencia::class)->establecer(null);
         $ajena = Colaborador::factory()->en(Componente::factory()->create())->create();
         $marca = Marcacion::factory()->de($ajena)->create();
         $novedad = NovedadTurno::withoutGlobalScopes()->create([

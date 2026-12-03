@@ -46,6 +46,9 @@ class MenuPorGruposTest extends TestCase
 
     public function test_administracion_ve_los_componentes_en_administracion(): void
     {
+        // DOC-25: Administración no tiene componente propio; se para en uno de la
+        // dependencia, y sin ninguno no ve los enlaces que piden un módulo.
+        Componente::factory()->create(['dependencia_id' => $this->dependencia->id]);
         $admin = $this->usuarioCon(RolDependencia::Administracion, $this->dependencia);
 
         $this->actingAs($admin)->get(route('documentos.index'))
@@ -74,8 +77,9 @@ class MenuPorGruposTest extends TestCase
 
     public function test_el_grupo_de_la_pagina_actual_viene_abierto_y_las_pantallas_hijas_marcan_su_enlace(): void
     {
-        $coordinador = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
-        $persona = Colaborador::factory()->en(Componente::factory()->create(['dependencia_id' => $this->dependencia->id]))->create();
+        $componente = Componente::factory()->create(['dependencia_id' => $this->dependencia->id]);
+        $coordinador = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia, $componente);
+        $persona = Colaborador::factory()->en($componente)->create();
 
         $html = $this->actingAs($coordinador)
             ->get(route('admin.turnos.colaboradores.show', $persona))
@@ -88,8 +92,8 @@ class MenuPorGruposTest extends TestCase
 
     public function test_cerrado_el_grupo_muestra_sus_pendientes_en_el_titulo(): void
     {
-        $coordinador = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
         $componente = Componente::factory()->create(['dependencia_id' => $this->dependencia->id]);
+        $coordinador = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia, $componente);
         Colaborador::factory()->en($componente)->autoregistrado()->count(3)->create();
 
         $this->actingAs($coordinador)->get(route('documentos.index'))

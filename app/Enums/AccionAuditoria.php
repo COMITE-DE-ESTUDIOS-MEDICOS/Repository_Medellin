@@ -60,7 +60,31 @@ enum AccionAuditoria: string
     case CasoComentarioBorrado = 'caso.comentario_borrado';
     case CarpetaCustodia = 'carpeta.custodia';
     case GrupoCustodiaGuardado = 'grupo_custodia.guardado';
-    case EvidenciaCargadaDesdeFicha = 'evidencia.cargada_desde_ficha';
+    case AvisoEnviado = 'aviso.enviado';
+    case UsuarioHcCreado = 'usuario_hc.creado';
+    case UsuarioHcActualizado = 'usuario_hc.actualizado';
+    case UsuarioHcConsultado = 'usuario_hc.consultado';
+    case UsuarioHcFotoVista = 'usuario_hc.foto_vista';
+    case CasoCctvRegistrado = 'caso_cctv.registrado';
+    case CasoCctvCorregido = 'caso_cctv.corregido';
+    case CasoCctvConsultado = 'caso_cctv.consultado';
+    case CasoCctvAtendido = 'caso_cctv.atendido';
+    case CasoCctvCerrado = 'caso_cctv.cerrado';
+    case CasoCctvCerradoSinEnlace = 'caso_cctv.cerrado_sin_enlace';
+    case CasoCctvAnulado = 'caso_cctv.anulado';
+    case CasoCctvArchivoAbierto = 'caso_cctv.archivo_abierto';
+    case EstadiaIngreso = 'estadia.ingreso';
+    case EstadiaEgreso = 'estadia.egreso';
+    case EstadiaCorregida = 'estadia.corregida';
+    case EstadiaReabierta = 'estadia.reabierta';
+    case EstadiaAnulada = 'estadia.anulada';
+    case EstadiaConsultada = 'estadia.consultada';
+    case EstadiaFotoVista = 'estadia.foto_vista';
+    case SedeGuardada = 'sede.guardada';
+    case CierreCreado = 'cierre.creado';
+    case CierreReabierto = 'cierre.reabierto';
+    case CierreDescargado = 'cierre.descargado';
+    case EvidenciaCargadaDesdeFicha = 'caso.evidencia_ficha';
 
     public function etiqueta(): string
     {
@@ -119,7 +143,31 @@ enum AccionAuditoria: string
             self::CasoComentarioBorrado => 'Borró un comentario de un caso',
             self::CarpetaCustodia => 'Cambió la custodia de una carpeta',
             self::GrupoCustodiaGuardado => 'Creó o cambió un grupo de custodia',
+            self::AvisoEnviado => 'Envió un aviso por la campana',
+            self::UsuarioHcCreado => 'Creó un Usuario HC',
+            self::UsuarioHcActualizado => 'Corrigió un Usuario HC',
+            self::UsuarioHcConsultado => 'Abrió la caracterización o el historial de un Usuario HC',
+            self::UsuarioHcFotoVista => 'Vio la foto de un Usuario HC',
+            self::CasoCctvRegistrado => 'Registró un caso de Seguridad CCTV',
+            self::CasoCctvCorregido => 'Corrigió un caso de Seguridad CCTV',
+            self::CasoCctvConsultado => 'Consultó un caso de Seguridad CCTV desde el enlace',
+            self::CasoCctvAtendido => 'Atendió un caso de Seguridad CCTV',
+            self::CasoCctvCerrado => 'Cerró un caso de Seguridad CCTV',
+            self::CasoCctvCerradoSinEnlace => 'Cerró sin enlace un caso de Seguridad CCTV',
+            self::CasoCctvAnulado => 'Anuló un caso de Seguridad CCTV',
+            self::CasoCctvArchivoAbierto => 'Abrió una imagen de un caso de Seguridad CCTV',
             self::EvidenciaCargadaDesdeFicha => 'Cargó una evidencia desde la ficha',
+            self::EstadiaIngreso => 'Registró un ingreso',
+            self::EstadiaEgreso => 'Registró un egreso',
+            self::EstadiaCorregida => 'Corrigió una estadía',
+            self::EstadiaReabierta => 'Reabrió una estadía',
+            self::EstadiaAnulada => 'Anuló una estadía',
+            self::EstadiaConsultada => 'Abrió una estadía',
+            self::EstadiaFotoVista => 'Vio una foto de una estadía',
+            self::SedeGuardada => 'Guardó una sede',
+            self::CierreCreado => 'Cerró un periodo',
+            self::CierreReabierto => 'Reabrió un periodo',
+            self::CierreDescargado => 'Descargó un cierre',
         };
     }
 }

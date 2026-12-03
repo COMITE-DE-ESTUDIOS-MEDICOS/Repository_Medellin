@@ -18,6 +18,7 @@
         'personas' => 'Personas de campo, turnos y ausencias',
         'seguimiento' => 'Seguimiento: en turno, novedades y reportes',
         'derivaciones' => 'Atención territorial: derivaciones',
+        'seguridad-cctv' => 'Atención territorial: Seguridad CCTV',
         'administracion' => 'Administración',
         'notificaciones' => 'Notificaciones y avisos',
         'preguntas' => 'Preguntas frecuentes',
@@ -54,7 +55,7 @@
 
     <div class="nota">
         <span class="nota-titulo">Cómo leer este manual</span>
-        Cada capítulo indica qué roles usan esa parte. Lo que ves en el menú depende de tu rol: si algo de este manual no te aparece, es porque tu rol no lo necesita.
+        Cada capítulo indica qué roles usan esa parte. Lo que ves en el menú depende de tu <strong>componente</strong> (Calle, Básica, Estabilización) y de tu rol: si algo de este manual no te aparece, es porque tu componente no lo usa o tu rol no lo necesita.
     </div>
 </section>
 
@@ -67,7 +68,7 @@
     <ol class="pasos">
         <li>Abre Documenta en el navegador y toca <strong>Entrar con la cuenta institucional</strong>.</li>
         <li>Te lleva a la página de acceso del Comité (Authentik). Es la <strong>misma cuenta</strong> de MedTech y de las otras aplicaciones: escribe tu <strong>usuario</strong> (por norma interna, tu cédula, sin puntos ni espacios), tu contraseña y, si te lo pide, tu segundo factor.</li>
-        <li>Al entrar llegas a <strong>Documentos</strong>.</li>
+        <li>Al entrar llegas a la primera parte que usa tu componente (en Calle, <strong>Documentos</strong>). Si tu componente todavía no usa ninguna, llegas a una pantalla de bienvenida (ver <strong>Tu componente</strong>, más abajo).</li>
     </ol>
     <p>La <strong>contraseña la defines tú en Authentik</strong>; Documenta no la conoce ni la cambia. La primera vez, quien administra los usuarios te entrega un enlace para crearla (ver <span class="ruta">Administración → Usuarios</span>).</p>
     <div class="nota">
@@ -82,15 +83,38 @@
     <ul>
         <li><strong>Menú lateral:</strong> los módulos agrupados (Turnos, Atención territorial, Administración). Cada grupo se pliega y el menú recuerda cómo lo dejaste. En el celular se abre con el botón <span class="tecla">☰</span>.</li>
         <li><strong>Dependencia:</strong> arriba del menú. Si trabajas en varias, cámbiala ahí; todo lo que ves es de la dependencia elegida.</li>
+        <li><strong>Componente:</strong> debajo de la dependencia, primero en el menú, con el nombre de tu componente a la derecha.</li>
         <li><strong>Barra superior:</strong> la campana de notificaciones, el cambio de tema claro u oscuro y tu cuenta (perfil y salir).</li>
         <li><strong>Versión:</strong> al pie del menú; las novedades de cada versión llegan por la campana.</li>
     </ul>
+
+    <h3>Tu componente</h3>
+    <p>Inclusión Social trabaja por <strong>componentes</strong>: Calle, Básica y Estabilización. Cada persona pertenece a uno y Documenta le muestra solo lo de su componente: las partes que ese componente usa (Documentos, Turnos, Atención territorial) y sus datos (personas de campo, marcaciones, casos, supervisiones). Hoy solo Calle usa esas partes; Básica y Estabilización tendrán las suyas más adelante.</p>
+    <ul>
+        <li><strong>Lectura, Edición y Coordinación:</strong> en el menú ves <strong>Componente</strong> con el nombre del tuyo. Trabajas solo en ese componente; si te corresponde otro, pídelo a quien administra los usuarios.</li>
+        <li><strong>Administración</strong> no pertenece a ningún componente: trabaja en todos, uno a la vez, y elige en cuál desde el menú. El superadministrador también lo elige así.</li>
+    </ul>
+
+    <h4>Cambiar de componente <span class="rol si">Administración</span></h4>
+    <ol class="pasos">
+        <li>En el menú, toca <strong>Componente</strong>. A la derecha ves en cuál estás.</li>
+        <li>Se abre la lista de componentes; el actual aparece resaltado. Toca el que necesitas.</li>
+        <li>Documenta te muestra «Ahora estás en…» y desde ese momento el menú y todas las pantallas son de ese componente.</li>
+    </ol>
+
+    <h4>La pantalla de bienvenida</h4>
+    <p>Si al entrar ves «Hola, …» en lugar de una lista, lee el mensaje:</p>
+    <ul>
+        <li><strong>«Este componente todavía no tiene módulos activos»:</strong> tu cuenta está bien, pero tu componente aún no usa ninguna parte de Documenta. Cuando se activen, aparecerán en el menú. Si eres de Administración, cambia a otro componente desde el menú.</li>
+        <li><strong>«Pide a tu coordinación que te asigne un componente»:</strong> tu cuenta no tiene componente. Avísale a tu coordinación para que te lo asigne.</li>
+    </ul>
+    <p>Mientras tanto puedes abrir el manual, tu perfil y la campana.</p>
 </section>
 
 {{-- ============================================================ --}}
 <section class="capitulo" id="roles">
     {!! $cap('roles') !!}
-    <p class="entrada">Cada persona tiene un rol en cada dependencia. Cada rol incluye lo del anterior.</p>
+    <p class="entrada">Cada persona tiene un rol en cada dependencia. Cada rol incluye lo del anterior. Lectura, Edición y Coordinación usan su rol <strong>dentro de su componente</strong>; Administración, en todos (ver <strong>Tu componente</strong>, en el capítulo anterior).</p>
 
     <table>
         <thead><tr><th>Puede…</th><th class="centro">Lectura</th><th class="centro">Edición</th><th class="centro">Coordinación</th><th class="centro">Administración</th></tr></thead>
@@ -102,7 +126,7 @@
             <tr><td>Ver versiones anteriores de un archivo; reactivar carpetas</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $hay !!}</td><td class="centro">{!! $hay !!}</td></tr>
             <tr><td>Usuarios, tipos de documento, grupos de custodia, componentes y nodos, auditoría</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $hay !!}</td><td class="centro">{!! $hay !!}</td></tr>
             <tr><td>Eliminar derivaciones</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $hay !!}</td><td class="centro">{!! $hay !!}</td></tr>
-            <tr><td>Ver lo inactivo y reactivar documentos; enviar avisos a todos</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $hay !!}</td></tr>
+            <tr><td>Ver lo inactivo y reactivar documentos; enviar avisos; trabajar en todos los componentes</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $no !!}</td><td class="centro">{!! $hay !!}</td></tr>
         </tbody>
     </table>
     <div class="nota">
@@ -320,7 +344,7 @@
         <li>Arriba de la lista: abiertos y vencidos, cumplimiento, nodos con casos sin atender y los <strong>casos atendidos por cada persona de campo</strong>, con su tiempo promedio.</li>
         <li><strong>Avisos:</strong> si un caso pasa 3 horas sin atención, Edición y Coordinación reciben un solo aviso de vencido. Cuando lo atienden, quien lo creó recibe el suyo y el de vencido desaparece.</li>
         <li><strong>Corregir:</strong> Edición y Coordinación corrigen solo los textos. Las horas, el «¿Se cumplió?» y el <strong>cierre a mano</strong> de un caso que se atendió y no se pudo enviar (plan de contingencia) los hace solo el superadministrador, con un motivo que queda en la auditoría.</li>
-        <li><strong>Completar una evidencia que falta:</strong> en la ficha de un caso <strong>Solucionado</strong>, Edición en adelante ven <strong>Cargar evidencia</strong> en las tarjetas «Sin archivo» (foto con la cámara o imagen del dispositivo, y <strong>Guardar</strong>). No cambia el estado, las horas ni quién atendió. Para cambiar una evidencia que ya tiene archivo, se abre con «Abrir en el repositorio» y se sube una nueva versión. El <strong>cierre a mano</strong> sigue siendo solo del superadministrador: en el plan de contingencia, él cierra el caso a mano y después los editores suben las evidencias.</li>
+        <li><strong>Completar una evidencia que falta:</strong> en la ficha de un caso <strong>Solucionado</strong>, Edición en adelante ven <strong>Cargar evidencia</strong> en las tarjetas «Sin archivo» (foto con la cámara o imagen del dispositivo, y <strong>Guardar</strong>). No cambia el estado, las horas ni quién atendió. Para cambiar una evidencia que ya tiene archivo, se abre con «Abrir en el repositorio» y se sube una nueva versión (la anterior queda en el historial, que ve Coordinación en adelante). El <strong>cierre a mano</strong> sigue siendo solo del superadministrador: en el plan de contingencia, él cierra el caso a mano y después los editores suben las evidencias.</li>
         <li><strong>Eliminar:</strong> solo Coordinación; las fotos se conservan.</li>
         <li><strong>Cargar casos ya atendidos (solo Coordinación, hasta el 30/11/2026):</strong> para los casos que se atendieron y no se habían subido. Descarga el <strong>Formato de casos atendidos</strong>, llena una fila por caso con su fecha y hora de inicio y de cierre, la cédula de quien atendió y las imágenes <strong>dentro de las celdas</strong> (Insertar → Imágenes → Colocar en la celda): las tres evidencias son obligatorias y el soporte, si lo hay. Súbelo con <strong>Cargar casos atendidos</strong>. El código lo pone Documenta. Si una fila tiene un error no se carga ninguna y se dice cuál corregir. Los casos quedan atendidos, marcados «Carga masiva», y cuentan para la meta de 3 horas con sus horas reales. Máximo 50 casos por archivo.</li>
         <li><strong>Descargar Excel:</strong> encabezado negro, las fotos dentro de sus celdas y el soporte en PDF como enlace que abre sin cuenta durante 30 días. Al final van el código, quién lo creó, las horas de creación y de atención, el «¿Se cumplió?», la observación, la comuna y la gestión realizada.</li>
@@ -347,12 +371,72 @@
 </section>
 
 {{-- ============================================================ --}}
+<section class="capitulo" id="seguridad-cctv">
+    {!! $cap('seguridad-cctv') !!}
+    <div class="roles">{!! $roles('Edición', 'Coordinación', 'Administración') !!}</div>
+    <p class="entrada">Aquí se llevan los requerimientos de seguridad que llegan de las cámaras, el 123 por Telegram, la Policía o Espacio público. La oficina registra el caso (CCTV-001) y la persona de campo lo atiende desde su enlace. Es solo para el componente Calle. No hay meta de tiempo: el tiempo de respuesta queda solo como registro.</p>
+
+    <h3>Quién hace qué</h3>
+    <ul>
+        <li><strong>Ver</strong> la lista, la ficha y el reporte: Edición, Coordinación y Administración. Lectura no entra a este módulo.</li>
+        <li><strong>Registrar, corregir, compartir el enlace y cerrar:</strong> quien tenga la casilla <strong>Responsable de Seguridad CCTV</strong>, y Coordinación y Administración.</li>
+        <li><strong>Anular</strong> (con motivo): solo Coordinación y Administración.</li>
+        <li><strong>La casilla «Responsable de Seguridad CCTV»</strong> está en la ficha del usuario, junto a «Aprueba novedades de turno». La marcan Coordinación o Administración. Sirve con rol Edición o mayor, y solo dentro de este módulo: no da ningún otro permiso. Si la casilla no está marcada, Edición solo consulta.</li>
+        <li>Las <strong>imágenes</strong> (soporte y evidencias) dentro de Documenta las abren solo los responsables, Coordinación y Administración. Edición sin la casilla ve la ficha, pero no abre las imágenes.</li>
+    </ul>
+
+    <h3>1. Registrar el caso (oficina)</h3>
+    <ol class="pasos">
+        <li><span class="ruta">Atención territorial → Seguridad CCTV → Nuevo caso</span> (funciona bien desde el celular).</li>
+        <li>Elige la <strong>entidad que solicita</strong> (Cámaras, 123 Telegram, Policía, Espacio público u Otras; con «Otras» escribe cuál) y la <strong>fecha y hora del requerimiento</strong>: cuándo llegó; no puede ser una fecha futura.</li>
+        <li>Si quieres, escribe la <strong>cédula de la persona de campo</strong> a quien se le pasa la novedad: al salir del campo aparece su nombre. Si la dejas vacía, la atiende cualquiera del componente que esté en turno. Si esa persona tiene nodo, se pone solo en <strong>Nodo que atiende</strong> (lo puedes cambiar). El <strong>nodo</strong> también es opcional: si no lo eliges, queda el nodo de quien atienda.</li>
+        <li>Escribe la <strong>descripción del caso</strong>, la <strong>ubicación</strong> y elige la <strong>comuna</strong>. Si quieres, elige el <strong>punto crítico</strong>; si la atención es fuera de los puntos críticos, elige <strong>Otro</strong> y escribe cuál. El <strong>soporte</strong> es opcional: una foto con la cámara o una imagen del celular.</li>
+        <li><strong>Guardar.</strong> Aparece el número en grande (CCTV-001, CCTV-002…): díctaselo a la persona de campo. Tocar dos veces el botón no crea dos casos.</li>
+    </ol>
+
+    <h3>2. Compartir el enlace</h3>
+    <p>En <span class="ruta">Seguridad CCTV</span> se crea el <strong>enlace de Seguridad CCTV</strong>, con su QR, igual que el de derivaciones. Se comparte con las personas de campo y se puede revocar cuando ya no haga falta. Lo crean y lo revocan quienes registran casos.</p>
+
+    <h3>3. Atender el caso (persona de campo, desde el celular)</h3>
+    <ol class="pasos">
+        <li>Abre el enlace y escribe tu <strong>cédula</strong>: tiene que estar registrada y <strong>en turno</strong>, con tu entrada marcada. Solo verás tu saludo recortado («Hola, Jos…»).</li>
+        <li>Escribe el <strong>número del caso</strong>: solo los dígitos, porque el «CCTV-» ya está puesto.</li>
+        <li>Aparece el caso que vas a atender: la descripción, la ubicación, la comuna y el soporte, si lo hay. No se muestra nada más.</li>
+        <li>Sube las <strong>evidencias</strong>: la <strong>1 es obligatoria</strong>; la 2 y la 3 son opcionales. Cada una es una foto con la cámara, que lleva el sello de fecha, hora y ubicación, o una imagen del celular.</li>
+        <li>Si ni el caso ni tú tienen nodo asignado, elige el <strong>nodo</strong> desde el que atiendes: es obligatorio.</li>
+        <li>Si quieres, escribe la <strong>justificación en caso de no cumplir</strong> (es opcional).</li>
+        <li><strong>Enviar atención.</strong> La hora de respuesta es la del servidor: nadie la escribe.</li>
+    </ol>
+    <p>Si el caso tiene persona asignada, solo ella lo atiende por el enlace: con otra cédula sale «Este caso está asignado a otra persona». Si no tiene, lo atiende cualquier persona de campo del componente que esté en turno; la ficha muestra a quién se le pasó («Sin asignar», si a nadie) y quién lo atendió. Un caso se atiende <strong>una sola vez</strong>: si ya lo atendieron, sale «Este caso ya fue atendido». Si el número no existe o el caso ya no está abierto, sale «No hay un caso abierto con ese número». Por seguridad se permiten pocas consultas seguidas y cada una queda registrada.</p>
+
+    <h3>4. Seguimiento, cierre y anulación (oficina)</h3>
+    <ul>
+        <li><span class="ruta">Atención territorial → Seguridad CCTV</span>: lista con número, estado, entidad, fecha del requerimiento, comuna, nodo, a quién se le pasó y tiempo de respuesta («Sin asignar» y «Sin nodo» si no hay). Se filtra por estado, entidad, comuna, nodo y fechas. Abajo se cambia de página y arriba se elige ver 25, 50 o 100.</li>
+        <li><strong>Estados:</strong> Abierto (espera la atención), Atendido (ya llegó la atención) y Cerrado (revisado y terminado). Un caso se puede Anular en cualquier momento, menos si ya está anulado.</li>
+        <li><strong>Ficha:</strong> trae todos los datos, quién lo registró, quién lo atendió y cuándo, el tiempo de respuesta en horas y minutos («1 h 25 min»), el soporte y las evidencias.</li>
+        <li><strong>Aviso por la campana:</strong> cuando una persona de campo atiende un caso, les llega un aviso a los responsables, a la Coordinación del componente y a Administración, en la pestaña <strong>Seguridad CCTV</strong> de Notificaciones. Toca el aviso para abrir la ficha.</li>
+        <li><strong>Cerrar:</strong> solo un caso Atendido, después de revisar las evidencias. Lo cierran los responsables, Coordinación y Administración; queda quién y cuándo.</li>
+        <li><strong>Cerrar sin enlace:</strong> si un caso <strong>Abierto</strong> se resolvió sin que nadie enviara la atención por el enlace, los responsables, Coordinación y Administración lo cierran desde la ficha con <strong>Cerrar sin enlace</strong>. Se escribe la <strong>hora de respuesta</strong> (por defecto, ahora; no puede ser futura ni anterior al requerimiento), el <strong>motivo</strong> y, si se quiere, la cédula de quien lo atendió (no tiene que estar en turno) y la justificación. El caso pasa directo a Cerrado, cuenta en el reporte y la ficha lo marca como «Cerrado sin enlace». Sin cédula, dice «Atendido desde la oficina». Las evidencias se completan después desde la ficha.</li>
+        <li><strong>Corregir:</strong> mientras no esté cerrado ni anulado se pueden corregir los datos del registro y la justificación. Cambiar la fecha y hora del requerimiento pide un <strong>motivo</strong>, no puede ser futura ni posterior a la respuesta, y recalcula el tiempo. La hora de respuesta y las evidencias no se cambian. Cada corrección queda en la auditoría.</li>
+        <li><strong>Anular:</strong> Coordinación y Administración, con un <strong>motivo obligatorio</strong>. El caso no se borra: queda «Anulado», con quién, cuándo y por qué, y deja de contar en el reporte.</li>
+        <li><strong>Completar una evidencia que falta:</strong> en la ficha de un caso <strong>Atendido</strong> o <strong>Cerrado</strong>, quienes pueden cerrar (los responsables, Coordinación y Administración) pueden llenar las tarjetas que dicen «Sin archivo» con <strong>Cargar evidencia</strong>. No cambia el caso. Las tarjetas que ya tienen archivo no se reemplazan desde ahí: para cambiar una, ábrela en el repositorio y sube una <strong>nueva versión</strong>; la anterior queda en el historial, que ve Coordinación en adelante.</li>
+    </ul>
+
+    <h3>5. Reporte</h3>
+    <ul>
+        <li><span class="ruta">Atención territorial → Seguridad CCTV → Reporte</span>: se elige el rango de fechas del requerimiento (por defecto, el mes en curso). Los casos anulados no cuentan.</li>
+        <li>Muestra los casos abiertos, atendidos y cerrados con su total; el tiempo de respuesta (promedio, mediana, mínimo y máximo); y la cantidad de casos y el tiempo promedio por entidad y por comuna.</li>
+        <li><strong>Descargar Excel:</strong> encabezado negro y las fotos dentro de sus celdas. La hoja «Casos» trae una fila por caso y la hoja «Resumen», las cifras de la pantalla.</li>
+    </ul>
+</section>
+
+{{-- ============================================================ --}}
 <section class="capitulo" id="administracion">
     {!! $cap('administracion') !!}
     <div class="roles">{!! $roles('Coordinación', 'Administración') !!}</div>
 
     <h3>Componentes y nodos</h3>
-    <p>Crear componentes (Calle, Básica…), sus nodos y la lista de cargos, y ajustar sus reglas: jornada, tolerancia, tolerancia de horas extra (40 a 60 min), duración máxima por cargo, descanso, foto u ubicación obligatoria, autorregistro, turnos por día y cuándo reconocer el turno o avisar «no registró entrada». Todo en un panel lateral: <strong>Nuevo componente</strong> o <strong>Editar</strong> en su fila. Los nodos se agregan, se ordenan arrastrando y se desactivan ahí mismo (no se borran).</p>
+    <p>Crear componentes (Calle, Básica…), sus nodos y la lista de cargos, y ajustar sus reglas: jornada, tolerancia, tolerancia de horas extra (40 a 60 min), duración máxima por cargo, descanso, foto u ubicación obligatoria, autorregistro, turnos por día y cuándo reconocer el turno o avisar «no registró entrada». Todo en un panel lateral: <strong>Nuevo componente</strong> o <strong>Editar</strong> en su fila. Los nodos se agregan, se ordenan arrastrando y se desactivan ahí mismo (no se borran). Coordinación ve solo su componente; Administración, el que tenga elegido en el menú. Crear un componente y marcar sus <strong>Módulos</strong> (las partes de Documenta que usa, como Documentos, Turnos o Derivaciones) lo hace solo el superadministrador; los demás roles no ven ese campo. Documentos solo puede estar en un componente (hoy, Calle).</p>
     <ul>
         <li><strong>Cargos que supervisan:</strong> los cargos que pueden registrar supervisiones (en Calle, «Apoyo al control territorial»). Tiene que estar escrito igual que en «Cargos».</li>
         <li><strong>Salida mínima (minutos):</strong> volver a marcar antes de esto, después de la última marca, es un reintento: no cambia de entrada a salida ni al revés (30 de fábrica).</li>
@@ -370,6 +454,8 @@
         <li>Ve a <span class="ruta">Administración → Usuarios</span> → <strong>Dar acceso</strong>.</li>
         <li>Nombre, <strong>usuario</strong> (por norma interna, la cédula de la persona: solo números, sin puntos ni espacios) y correo. El único usuario con letras es el del superadministrador de Documenta (por ejemplo, <code>adminDocumenta</code>), que se crea a mano en Authentik y se escribe tal cual, con sus mayúsculas y minúsculas.</li>
         <li>Asigna el <strong>rol</strong> en cada dependencia. Puedes desactivar a alguien sin borrarlo.</li>
+        <li>Elige el <strong>componente</strong> en que trabaja (Calle, Básica o Estabilización): solo verá lo de ese componente. Es obligatorio salvo para Administración, que no tiene componente y trabaja en todos. Si eres de Coordinación, la persona queda en tu componente y no se puede cambiar. El rol Administración solo lo da el superadministrador.</li>
+        <li>En tu propia ficha corriges tus datos, pero no cambias tu rol ni tu componente, ni desactivas tu cuenta: eso lo hace otra persona. Si el componente de alguien quedó inactivo, al editarlo Documenta te pide elegir otro.</li>
         <li>Para un usuario de Edición, marca <strong>Aprueba novedades de turno</strong> si debe aprobarlas (Coordinación y Administración siempre pueden).</li>
     </ol>
     <p>Dar acceso le abre Documenta con su <strong>cuenta institucional de Authentik</strong> (la misma de MedTech). Si ya la tenía por otra aplicación, se usa esa. Documenta <strong>no pone ni cambia contraseñas</strong>: cada persona define la suya en Authentik.</p>
@@ -400,9 +486,16 @@
 
     <h3>Auditoría</h3>
     <p>Quién hizo qué y cuándo: cargas, cambios, inactivaciones, ingresos, comentarios… Filtra por usuario, acción y fechas, o busca por <strong>nombre de archivo</strong>. Cada carga muestra su <strong>origen</strong> (aplicación o enlace de carga) y la <strong>carpeta</strong> a la que fue.</p>
+    <p>Coordinación ve solo lo que hicieron los usuarios <strong>de su componente</strong>, y el filtro «Usuario» solo los ofrece a ellos. Administración ve todo lo de la dependencia.</p>
 
     <h3>Enviar aviso <span class="rol si">Administración</span></h3>
-    <p>Un mensaje por la campana a toda la dependencia o solo a ciertos roles.</p>
+    <p>Un mensaje por la campana a los usuarios de la dependencia.</p>
+    <ol class="pasos">
+        <li>Escribe el título y el mensaje.</li>
+        <li>En <strong>Componentes</strong>, marca a cuáles va (al menos uno). Viene marcado el componente en el que estás. Llega a las personas de esos componentes y a Administración. Si con lo que marcaste no le llega a nadie, Documenta te avisa y no lo envía.</li>
+        <li>En <strong>Para quién</strong>, marca roles si es solo para algunos; sin marcar ninguno, va para todos los roles.</li>
+        <li>Toca <strong>Enviar aviso</strong>: Documenta te dice a cuántas personas llegó. El envío queda en la auditoría.</li>
+    </ol>
 </section>
 
 {{-- ============================================================ --}}
@@ -427,6 +520,9 @@
     <dl class="preguntas">
         <dt>No veo una carpeta que antes veía.</dt>
         <dd>Puede estar inactiva o bajo custodia de un grupo al que no perteneces. Pregunta a Coordinación.</dd>
+
+        <dt>Entré y no veo Documentos, Turnos ni Atención territorial.</dt>
+        <dd>Lo que aparece depende de tu componente. Lee el mensaje de la pantalla de bienvenida (capítulo «Ingreso y primeros pasos», <strong>Tu componente</strong>). Si eres de Administración, revisa en el menú, en <strong>Componente</strong>, en cuál estás parado.</dd>
 
         <dt>Subí muchos archivos y llegaron menos.</dt>
         <dd>Documenta ahora te avisa si el servidor recibió menos de los enviados y no guarda nada a medias. Vuelve a intentar; si se repite, avisa a soporte.</dd>

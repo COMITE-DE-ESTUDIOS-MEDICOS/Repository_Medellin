@@ -3,6 +3,7 @@
 namespace Tests\Feature\EvidenciasDesdeLaFicha;
 
 use App\Enums\RolDependencia;
+use App\Models\CasoCctv;
 use App\Models\Componente;
 use App\Models\Dependencia;
 use App\Models\Derivacion;
@@ -127,5 +128,28 @@ class LoQueNoCambiaTest extends TestCase
         // La 1 sigue en el historial y el caso no cambió.
         $this->assertSame([1, 2], $documento->versiones()->reorder('numero')->pluck('numero')->all());
         $this->assertEquals($antes, $caso->fresh()->only(['estado', 'hora_requerimiento', 'atendida_at', 'tiempo_respuesta_min']));
+    }
+
+    public function test_doc34_ca11_cctv_entrega_la_version_vigente_en_la_imagen_y_el_excel(): void
+    {
+        $admin = $this->usuarioCon(RolDependencia::Administracion, $this->dependencia, $this->calle);
+        $caso = CasoCctv::factory()->de($this->calle)->atendido()->create(['numero' => 7]);
+        $documento = $this->documentoConDosVersiones($admin, 'CCTV-007 · Evidencia 1');
+        $caso->update(['evidencia1_documento_id' => $documento->id]);
+        $antes = $caso->fresh()->only(['estado', 'requerido_at', 'atendido_at', 'tiempo_respuesta_min']);
+
+        // La imagen que abre la ficha.
+        $respuesta = $this->actingAs($admin)->get(route('admin.turnos.cctv.archivo', [$caso, 'evidencia1']))->assertOk();
+        $this->assertSame($this->png(120), $respuesta->streamedContent());
+
+        // El Excel.
+        $excel = $this->actingAs($admin)->get(route('admin.turnos.cctv.exportar'))->assertOk();
+        $zip = new ZipArchive;
+        $zip->open($excel->baseResponse->getFile()->getPathname());
+        $this->assertSame($this->miniatura(120), $zip->getFromName('xl/media/hoja1-image1.jpeg'));
+        $zip->close();
+
+        $this->assertSame([1, 2], $documento->versiones()->reorder('numero')->pluck('numero')->all());
+        $this->assertEquals($antes, $caso->fresh()->only(['estado', 'requerido_at', 'atendido_at', 'tiempo_respuesta_min']));
     }
 }

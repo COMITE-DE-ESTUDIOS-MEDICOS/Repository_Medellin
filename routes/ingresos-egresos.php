@@ -1,0 +1,15 @@
+<?php
+
+use App\Http\Controllers\EstadiaController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| DOC-27 (plan D2): Ingresos y egresos. Cargado desde bootstrap/app.php con prefijo
+| «ingresos-egresos», nombres «ingresos-egresos.*» y el módulo «ingresos_egresos».
+| IYE-03: la pantalla pide can:viewAny sobre Estadia.
+*/
+
+Route::view('/', 'ingresos-egresos.index')->name('index')->middleware('can:viewAny,App\Models\Estadia');
+
+// IYE-08: ver una estadía. El binding pasa por los scopes de dependencia y componente (otro → 404).
+Route::get('/estadias/{estadia}', [EstadiaController::class, 'show'])->whereNumber('estadia')->name('estadias.show')->middleware('can:view,estadia');
