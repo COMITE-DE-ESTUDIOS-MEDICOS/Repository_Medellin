@@ -42,6 +42,7 @@
         <div class="{{ $fila }}"><dt class="{{ $dt }}">Inicio del tiempo</dt><dd class="{{ $dd }}">{{ $caso->requerido_at->fechaHora() }}</dd></div>
         <div class="{{ $fila }}"><dt class="{{ $dt }}">Descripción</dt><dd class="{{ $dd }}">{{ $caso->descripcion }}</dd></div>
         <div class="{{ $fila }}"><dt class="{{ $dt }}">Ubicación</dt><dd class="{{ $dd }}">{{ $caso->ubicacion }}</dd></div>
+        <div class="{{ $fila }}"><dt class="{{ $dt }}">Punto crítico</dt><dd class="{{ $dd }}">{{ $caso->puntoLegible() }}</dd></div>
         <div class="{{ $fila }}"><dt class="{{ $dt }}">Comuna</dt><dd class="{{ $dd }}">{{ $caso->nombreComuna() }}</dd></div>
         <div class="{{ $fila }}"><dt class="{{ $dt }}">Se le pasó a</dt><dd class="{{ $dd }}">{{ $caso->asignado?->nombre ?? 'Sin asignar' }}</dd></div>
         <div class="{{ $fila }}"><dt class="{{ $dt }}">Nodo</dt><dd class="{{ $dd }}">{{ $caso->nodo?->nombre ?? 'Sin nodo' }}</dd></div>

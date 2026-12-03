@@ -19,6 +19,11 @@
                 const datos = respuesta.ok ? await respuesta.json() : null;
                 texto.textContent = datos === null ? 'No pudimos buscarla. Vuelve a intentarlo.'
                     : (datos.nombre ?? 'No hay una persona de campo activa de este componente con esa cédula.');
+                // CCTV-15: su nodo, solo si «Nodo que atiende» está vacío y el nodo está en la lista.
+                const nodo = document.getElementById('nodo_id');
+                if (datos?.nodo && nodo.value === '' && [...nodo.options].some(o => o.value === String(datos.nodo.id))) {
+                    nodo.value = String(datos.nodo.id);
+                }
             } catch {
                 texto.textContent = 'No pudimos buscarla. Revisa la conexión.';
             }

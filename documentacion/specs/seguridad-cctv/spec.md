@@ -5,11 +5,11 @@
 | Historia | DOC-33 |
 | Tipo | Historia de usuario · módulo nuevo · cambia RN-01, RN-43, RN-48 y RN-49 · propone RN-67 y RN-68 · v1.1 cambia RN-67 · v1.2 cambia RN-67 y RN-68 |
 | Estado | **Aprobada** |
-| Versión | 1.2 |
+| Versión | 1.3 |
 | Fuentes | Pedido de Edwar, 2026-11-27, y sus decisiones del mismo día (quién cierra, quién registra, tiempos, evidencias; v1.1: asignación opcional por cédula y nodo del que atiende) |
 | Base | DOC-20 (casos de derivación), DOC-23 (comuna), DOC-24 (soporte opcional), DOC-25 (módulos por componente) |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1); 2026-11-30 (v1.2) |
+| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1); 2026-11-30 (v1.2); 2026-12-02 (v1.3) |
 
 ## Problema
 
@@ -201,6 +201,33 @@ comuna), así que la asignación opcional no cambia sus cifras. En la hoja «Cas
 la columna de nodo dice «Sin nodo» y la de persona asignada «Sin asignar» cuando están
 vacías; un caso registrado sin nodo muestra el de quien lo atendió una vez atendido.
 
+### 11. Ajustes para la salida a producción (v1.3)
+
+Pedido de Edwar, 2026-12-02, para que Freddy registre casos desde el 3 de diciembre.
+
+- **Punto crítico del caso.** Al registrar (y al corregir) hay un campo **«Punto crítico»
+  (opcional)**: la lista de puntos críticos activos del componente y, al final, **«Otro»**.
+  Con «Otro» aparece «¿Cuál?», obligatorio, para escribirlo a mano (las atenciones suelen pasar
+  fuera de los puntos críticos). «Ubicación» y «Comuna» siguen igual. La ficha y la hoja «Casos»
+  del Excel muestran el punto crítico, el texto escrito con «Otro», o «Sin punto crítico». Los
+  casos anteriores quedan sin punto crítico.
+- **Nodo al asignar por cédula.** En el registro y en «Corregir», cuando la cédula escrita es de
+  una persona de campo válida, además de su nombre la pantalla **pone su nodo en «Nodo que
+  atiende»** si ese campo está vacío. Se puede cambiar. Si la persona no tiene nodo, el campo
+  queda como estaba.
+- **Nodo en el enlace de atención (/c).** El nodo se toma solo: el del caso; si no tiene, el de
+  la persona que atiende. **Si ninguno tiene nodo, el enlace muestra la lista de nodos activos
+  del componente y elegir uno es obligatorio.** Reemplaza el «Sin nodo» de PA-12 para los casos
+  atendidos por el enlace (un caso cerrado sin enlace por alguien sin nodo puede seguir «Sin
+  nodo»).
+- **Aviso por la campana.** Cuando terreno atiende un caso por el enlace, llega un aviso a los
+  **responsables de Seguridad CCTV del componente y a su Coordinación** (y al coordinador líder,
+  como los demás avisos): «Caso CCTV n.º N atendido por Nombre», con enlace a la ficha. En
+  Notificaciones hay una pestaña nueva **«Seguridad CCTV»**.
+- **Avisos por componente.** Ya está construido en DOC-25 (CA-12): cada aviso llega solo a los
+  usuarios del componente del registro y al coordinador líder, así que Básica no ve lo de Calle
+  ni al revés. Llega a producción con DOC-25; el aviso nuevo sigue la misma regla.
+
 ## Preguntas abiertas
 
 Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian en v1.1.
@@ -252,6 +279,10 @@ Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian 
 | CA-26 | (v1.2) El responsable, Coordinación y Administración cierran sin enlace un caso Abierto con hora de respuesta (no futura ni antes del requerimiento) y motivo; Edición sin la casilla y Lectura no; un caso Atendido, Cerrado o Anulado no se cierra sin enlace | Hecha: `CerrarSinEnlaceTest::test_ca26_…` |
 | CA-27 | (v1.2) Cerrado sin enlace, el caso queda Cerrado con su tiempo de respuesta, quién lo atendió (si se dio, persona de campo activa del componente por cédula, sin exigir turno), el nodo del caso o el de esa persona, y el motivo; la ficha dice «Cerrado sin enlace»; cuenta en los tiempos del reporte; queda en la auditoría | Hecha: `CerrarSinEnlaceTest::test_ca27_…` |
 | CA-28 | (v1.2) Si mientras se cierra sin enlace la persona de campo envía la atención por el enlace, gana el primero: el segundo recibe «Este caso ya fue atendido» (o «ya fue cerrado») y no deja nada guardado | Hecha: `CerrarSinEnlaceTest::test_ca28_…` |
+| CA-29 | (v1.3) El punto crítico es opcional; se elige de los puntos críticos activos del componente o «Otro» con «¿Cuál?» obligatorio; un punto de otro componente o inactivo se rechaza; la ficha y el Excel lo muestran o dicen «Sin punto crítico» | Construido (CCTV-15) · `PuntoCriticoYNodoPorCedulaTest` |
+| CA-30 | (v1.3) Al escribir la cédula de una persona de campo válida con nodo, «Nodo que atiende» vacío se llena con su nodo; si ya tenía uno elegido no se cambia | Construido (CCTV-15) · `PuntoCriticoYNodoPorCedulaTest` |
+| CA-31 | (v1.3) En el enlace, si el caso no tiene nodo y la persona que atiende tampoco, se pide elegir un nodo activo del componente y sin él no se guarda; si alguno tiene nodo, no se pregunta y el caso queda con el del caso o el de la persona | `NodoEnEnlaceYAvisoTest::test_ca31_*` |
+| CA-32 | (v1.3) Al atender por el enlace llega un aviso a los responsables de Seguridad CCTV y a la Coordinación del componente del caso (y al coordinador líder), no a otros componentes, con enlace a la ficha, en la pestaña «Seguridad CCTV» de Notificaciones | `NodoEnEnlaceYAvisoTest::test_ca32_*` |
 
 ## Reglas que cambian
 
@@ -331,4 +362,5 @@ CCTV; para derivaciones nada cambia).
 | 0.1 | 2026-11-27 | Borrador con el pedido y las decisiones de Edwar |
 | 1.0 | 2026-11-27 | Aprobada por Edwar. PA-04 cambia: el enlace muestra el caso (excepción RN-48, se agregan CA-18 y la propuesta de cambio a RN-48; se retira C-03). PA-09: imágenes solo para responsables, Coordinación y Administración (CA-19). PA-01 y PA-03 confirmadas; las demás PA con su respuesta por defecto |
 | 1.1 | 2026-11-27 | Aprobada por Edwar. Persona asignada y nodo opcionales; asignación por cédula; con asignada solo ella atiende («Este caso está asignado a otra persona»); sin asignada, cualquiera en turno; sin nodo toma el de quien atiende; «Corregir» quita o cambia la asignación. Cambian PA-02, PA-03, PA-05, CA-05 y RN-67; nuevas PA-12 (propuesta, no bloquea) y CA-20 a CA-25. Se construye en CCTV-13 (incluye el manual) |
+| 1.3 | 2026-12-02 | Aprobada por Edwar. Pedido de Edwar para la salida a producción: punto crítico con «Otro», nodo de la persona al asignar por cédula, nodo obligatorio en el enlace cuando falta, aviso «Seguridad CCTV» por la campana. Nuevas CA-29 a CA-32; PA-12 cambia para el enlace |
 | 1.2 | 2026-11-30 | Aprobada por Edwar, con las recomendaciones (Excel en C-08). Pedido de Edwar: el responsable (Freddy) puede pasar un caso abierto a otra persona (ya existe con «Corregir») o cerrarlo él mismo. Nuevo «Cerrar sin enlace» para un caso Abierto: hora de respuesta, quién lo atendió opcional por cédula, motivo obligatorio; pasa directo a Cerrado y las evidencias se completan desde las tarjetas (DOC-34). Cambian RN-67, RN-68 y la tabla de estados; nuevas CA-26 a CA-28; C-06 entra; nuevo C-08 |

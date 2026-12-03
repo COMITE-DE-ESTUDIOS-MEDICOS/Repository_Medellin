@@ -46,6 +46,7 @@ class RegistroEstadias
         private readonly Auditor $auditor,
         private readonly ContextoDependencia $contexto,
         private readonly FichasUsuariosHc $fichas,
+        private readonly CierresDePeriodo $cierres,
     ) {}
 
     /**
@@ -102,6 +103,7 @@ class RegistroEstadias
                 'egreso_registrado_en' => now(),
                 'revision' => $revision + 1,
             ])->save();
+            $this->cierres->exigirAbiertos('registrar_egreso', $estadia, [[$estadia->sede_id, $egreso, null]]);
 
             if ($motivo === Estadia::MOTIVO_FALLECIMIENTO) {
                 $fecha = $this->fechaFallecimiento($datos['fecha_fallecimiento'] ?? null);
@@ -163,7 +165,14 @@ class RegistroEstadias
                 ...$this->filasDeCambio($estadia, $nuevos, ['procedencia', 'comuna', 'proyeccion', 'orientacion', 'observacion_ingreso']),
                 ...$this->cambiarCondiciones($estadia, $datos['condiciones'] ?? null)];
 
-            $this->guardarCorreccion($estadia, $revision, 'corregir_ingreso', $motivo, $nuevos, $filas);
+            // Plan D3: fecha de A a B en la sede de antes; sede o proyección, toda la permanencia (antes y después).
+            $tramos = isset($nuevos['ingreso_en']) ? [[$estadia->sede_id, $estadia->ingreso_en->min($ingreso), $estadia->ingreso_en->max($ingreso)]] : [];
+            if ($sede || $nuevos['proyeccion'] !== $estadia->proyeccion) {
+                $tramos[] = [$estadia->sede_id, $estadia->ingreso_en, $estadia->egreso_en];
+                $tramos[] = [$nuevos['sede_id'] ?? $estadia->sede_id, $nuevos['ingreso_en'] ?? $estadia->ingreso_en, $estadia->egreso_en];
+            }
+
+            $this->guardarCorreccion($estadia, $revision, 'corregir_ingreso', $motivo, $nuevos, $filas, [], $tramos);
 
             return [$estadia, $sede ? $this->avisoDeCapacidad($sede, $estadia->ingreso_en) : null];
         });
@@ -216,8 +225,14 @@ class RegistroEstadias
             $aFallecida = $nuevos['motivo_egreso'] === $fallecimiento
                 && ($estadia->motivo_egreso !== $fallecimiento || $cambiaFecha);
 
+            // Plan D3: fecha de A a B; motivo o destino, toda la permanencia con el egreso de antes y el nuevo.
+            $tramos = isset($nuevos['egreso_en']) ? [[$estadia->sede_id, $estadia->egreso_en->min($egreso), $estadia->egreso_en->max($egreso)]] : [];
+            if ($nuevos['motivo_egreso'] !== $estadia->motivo_egreso || $nuevos['destino'] !== $estadia->destino) {
+                $tramos[] = [$estadia->sede_id, $estadia->ingreso_en, $estadia->egreso_en->max($egreso)];
+            }
+
             $this->guardarCorreccion($estadia, $revision, 'corregir_egreso', $motivo, $nuevos, $filas,
-                array_merge($desde ? ['estado de la persona'] : [], $aFallecida ? ['fecha de fallecimiento'] : []));
+                array_merge($desde ? ['estado de la persona'] : [], $aFallecida ? ['fecha de fallecimiento'] : []), $tramos);
 
             if ($desde || $aFallecida) {
                 $this->fichas->cambiarEstadoVital($persona, $desde ? UsuarioHc::VIVA : UsuarioHc::FALLECIDA, $desde ? null : $fecha,
@@ -262,12 +277,14 @@ class RegistroEstadias
                 ['egreso_registrado_por', null, $quien],
                 ['egreso_registrado_en', null, $estadia->egreso_registrado_en?->fechaHora()],
             ];
+            $egresoAntes = $estadia->egreso_en;
             $estadia->forceFill([
                 'estado' => Estadia::ACTIVA, 'activa_usuario_hc_id' => $persona->id, 'egreso_en' => null,
                 'motivo_egreso' => null, 'motivo_egreso_texto' => null, 'destino' => null, 'destino_texto' => null,
                 'observacion_egreso' => null, 'egreso_registrado_por' => null, 'egreso_registrado_en' => null,
                 'revision' => $revision + 1,
             ])->save();
+            $this->cierres->exigirAbiertos('reabrir', $estadia, [[$estadia->sede_id, $egresoAntes, null]]);
 
             foreach ($datos as [$campo, $codigo, $antes]) {
                 if (filled($antes)) {
@@ -297,10 +314,12 @@ class RegistroEstadias
             $this->exigirPersonaViva($fallecida, $personaViva, 'No se anuló');
 
             $antes = $estadia->estado;
+            $egreso = $estadia->egreso_en;
             $estadia->forceFill([
                 'estado' => Estadia::ANULADA, 'activa_usuario_hc_id' => null, 'anulada_por' => auth()->id(),
                 'anulada_en' => now(), 'motivo_anulacion' => $motivo, 'revision' => $revision + 1,
             ])->save();
+            $this->cierres->exigirAbiertos('anular', $estadia, [[$estadia->sede_id, $estadia->ingreso_en, $egreso]]);
 
             $this->historial($estadia, 'anular', $motivo, null, $antes, Estadia::ANULADA, ucfirst($antes), ucfirst(Estadia::ANULADA));
             if ($fallecida) {
@@ -363,13 +382,14 @@ class RegistroEstadias
      *
      * @param  list<array{0: string, 1: ?string, 2: ?string, 3: ?string, 4: ?string}>  $filas  campo, código antes, código después, antes, después
      */
-    private function guardarCorreccion(Estadia $estadia, int $revision, string $accion, string $motivo, array $nuevos, array $filas, array $etiquetasExtra = []): void
+    private function guardarCorreccion(Estadia $estadia, int $revision, string $accion, string $motivo, array $nuevos, array $filas, array $etiquetasExtra = [], array $tramos = []): void
     {
         if ($filas === [] && $etiquetasExtra === []) {
             throw $this->error('motivo', 'No cambiaste ningún dato: no hay nada que corregir.');
         }
 
         $estadia->forceFill($nuevos + ['revision' => $revision + 1])->save();
+        $this->cierres->exigirAbiertos($accion, $estadia, $tramos);
 
         foreach ($filas as [$campo, $codigoAntes, $codigoDespues, $antes, $despues]) {
             $this->historial($estadia, $accion, $motivo, $campo, $codigoAntes, $codigoDespues, $antes, $despues);
@@ -480,6 +500,7 @@ class RegistroEstadias
             'registrado_por' => auth()->id(),
         ]);
         $estadia->save();
+        $this->cierres->exigirAbiertos('registrar_ingreso', $estadia, [[$sede->id, $ingreso, null]]);
 
         $estadia->respuestas()->createMany(collect($condiciones)->map(fn (string $texto, string $codigo) => [
             'campo' => 'condiciones', 'fuente' => 'condiciones', 'opcion' => $codigo, 'texto' => $texto,

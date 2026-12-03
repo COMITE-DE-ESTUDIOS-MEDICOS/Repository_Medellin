@@ -21,6 +21,8 @@
         'supervision' => 'text-[var(--warning)] ring-[var(--warning)]',
         'turnos' => 'text-[var(--warning)] ring-[var(--warning)]',
         'documentos' => 'text-[var(--primary)] ring-[var(--primary)]',
+        'usuarios_hc' => 'text-[var(--warning)] ring-[var(--warning)]',
+        'seguridad_cctv' => 'text-[var(--primary)] ring-[var(--primary)]',
         'avisos' => 'text-[var(--success)] ring-[var(--success)]',
     ];
     $pestana = 'rounded-full px-3 py-1 text-sm font-medium ring-1';

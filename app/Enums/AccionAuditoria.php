@@ -81,6 +81,9 @@ enum AccionAuditoria: string
     case EstadiaConsultada = 'estadia.consultada';
     case EstadiaFotoVista = 'estadia.foto_vista';
     case SedeGuardada = 'sede.guardada';
+    case CierreCreado = 'cierre.creado';
+    case CierreReabierto = 'cierre.reabierto';
+    case CierreDescargado = 'cierre.descargado';
     case EvidenciaCargadaDesdeFicha = 'caso.evidencia_ficha';
 
     public function etiqueta(): string
@@ -162,6 +165,9 @@ enum AccionAuditoria: string
             self::EstadiaConsultada => 'Abrió una estadía',
             self::EstadiaFotoVista => 'Vio una foto de una estadía',
             self::SedeGuardada => 'Guardó una sede',
+            self::CierreCreado => 'Cerró un periodo',
+            self::CierreReabierto => 'Reabrió un periodo',
+            self::CierreDescargado => 'Descargó un cierre',
         };
     }
 }

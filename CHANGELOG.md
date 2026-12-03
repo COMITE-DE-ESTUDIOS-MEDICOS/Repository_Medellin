@@ -31,6 +31,10 @@ Cada viñeta, corta y para quien no programa.
 - La persona de campo **atiende el caso** desde un enlace de Seguridad CCTV: escribe su cédula (en turno) y el número del caso, ve la descripción, la ubicación, la comuna y el soporte, y sube hasta 3 evidencias (la primera obligatoria). No hay meta de tiempo: el tiempo de respuesta queda solo como registro.
 - Nueva casilla **Responsable de Seguridad CCTV** en la ficha del usuario (la marcan Coordinación o Administración): quien la tiene puede registrar, compartir el enlace y cerrar casos, solo en este módulo. Coordinación y Administración anulan casos con motivo.
 - **Reporte de Seguridad CCTV** con casos por estado, tiempos de respuesta, y cantidad por entidad y por comuna, y descarga en Excel.
+- Seguridad CCTV: al registrar o corregir un caso se elige el **punto crítico** (opcional) o **«Otro»** para escribirlo cuando la atención es fuera de los puntos críticos. Sale en la ficha y en el Excel.
+- Al escribir la cédula de la persona a quien se le pasa el caso, el **nodo** de esa persona se pone solo (se puede cambiar).
+- En el enlace de Seguridad CCTV, si ni el caso ni la persona tienen nodo, se pide elegir el nodo desde el que se atiende.
+- Cuando terreno atiende un caso de Seguridad CCTV, llega un **aviso por la campana** a los responsables de Seguridad CCTV y a la Coordinación del componente, en la pestaña nueva **«Seguridad CCTV»** de Notificaciones.
 - Cada persona trabaja en su **componente** (Calle, Básica o Estabilización) y ve solo lo de ese componente: sus pantallas y sus datos. Quienes ya usan Documenta quedan en Calle y ven lo mismo que antes.
 - Se crearon los componentes **Básica** y **Estabilización**, todavía sin pantallas activas: quien entra en uno de ellos ve una bienvenida que lo explica.
 - El menú muestra arriba el **componente** en el que estás. Administración trabaja en todos: toca «Componente» y elige otro.

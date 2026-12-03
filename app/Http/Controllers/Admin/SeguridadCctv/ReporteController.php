@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class ReporteController
 {
     private const ENCABEZADOS = [
-        'Caso', 'Estado', 'Entidad', 'Requerimiento', 'Comuna', 'Nodo', 'Se le pasó a', 'Descripción', 'Ubicación',
+        'Caso', 'Estado', 'Entidad', 'Requerimiento', 'Comuna', 'Nodo', 'Se le pasó a', 'Descripción', 'Ubicación', 'Punto crítico',
         'Cédula de quien atendió', 'Quién atendió', 'Cargo', 'Atendido', 'Tiempo de respuesta', 'Justificación', 'Cerrado',
         'Soporte', 'Evidencia 1', 'Evidencia 2', 'Evidencia 3',
     ];
@@ -37,7 +37,7 @@ class ReporteController
     {
         Gate::authorize('viewAny', CasoCctv::class);
         [$desde, $hasta] = $this->rango($request);
-        $casos = $this->casos($desde, $hasta, ['nodo', 'asignado', 'soporte.versionActual', 'evidencia1.versionActual', 'evidencia2.versionActual', 'evidencia3.versionActual']);
+        $casos = $this->casos($desde, $hasta, ['nodo', 'asignado', 'puntoCritico', 'soporte.versionActual', 'evidencia1.versionActual', 'evidencia2.versionActual', 'evidencia3.versionActual']);
         $resumen = ResumenCctv::de($casos);
 
         $cifras = [
@@ -89,7 +89,7 @@ class ReporteController
 
         return [
             $c->codigo(), ucfirst($c->estado), $c->entidadLegible(), $c->requerido_at->format('d/m/Y H:i'), $c->nombreComuna(),
-            $c->nodo?->nombre ?? 'Sin nodo', $c->asignado?->nombre ?? 'Sin asignar', $c->descripcion, $c->ubicacion, $c->cedula, $c->nombre, $c->cargo,
+            $c->nodo?->nombre ?? 'Sin nodo', $c->asignado?->nombre ?? 'Sin asignar', $c->descripcion, $c->ubicacion, $c->puntoLegible(), $c->cedula, $c->nombre, $c->cargo,
             $c->atendido_at?->format('d/m/Y H:i'), $c->tiempoLegible(), $c->justificacion, $c->cerrado_at?->format('d/m/Y H:i'),
             $foto($c->soporte), $foto($c->evidencia1), $foto($c->evidencia2), $foto($c->evidencia3),
         ];
