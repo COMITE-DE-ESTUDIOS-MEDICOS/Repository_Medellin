@@ -35,3 +35,9 @@ lista de componentes de Habitante de Calle con sus sedes y cupos (tabla y mensaj
 
 **D-32 · DOC-30 Cierres aprobada con las propuestas.** Edwar aprobó la spec de cierres de
 periodo (v0.2) aceptando la propuesta de cada pregunta abierta, PA-01 a PA-14. *(2 de diciembre)*
+
+**D-33 · Fotos del Excel de derivaciones como enlaces.** En «Descargar Excel» de Derivaciones
+(no el ZIP), las fotos dejan de ir dentro de la celda y van como enlace a Documenta, que solo
+abre quien tiene acceso al sistema y permiso de ver la derivación. El soporte en PDF sigue con
+el enlace firmado de 30 días. El enlace abre la foto, no la ficha. Supervisión y Seguridad CCTV
+no cambian. Cambia RN-36. *(4 de diciembre)*

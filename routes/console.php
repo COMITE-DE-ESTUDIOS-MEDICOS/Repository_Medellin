@@ -135,6 +135,18 @@ Artisan::command('derivaciones:recordar', function () {
 
 \Illuminate\Support\Facades\Schedule::command('derivaciones:recordar')->everyMinute()->withoutOverlapping();
 
+// Las miniaturas de los Excel, hechas de antemano: el reporte solo las lee del disco.
+Artisan::command('miniaturas:generar', function (\App\Services\AlmacenamientoDocumentos $almacenamiento) {
+    $hechas = 0;
+    \App\Models\DocumentoVersion::withoutGlobalScopes()->where('mime', 'like', 'image/%')
+        ->lazyById()->each(function ($version) use ($almacenamiento, &$hechas) {
+            $hechas += $almacenamiento->miniatura($version) ? 1 : 0;
+        });
+    $this->info("Fotos con miniatura: {$hechas}");
+})->purpose('Genera las miniaturas que faltan para las fotos de los Excel (derivaciones, supervisión, CCTV)');
+
+\Illuminate\Support\Facades\Schedule::command('miniaturas:generar')->everyTenMinutes()->withoutOverlapping();
+
 /*
 |--------------------------------------------------------------------------
 | Avisos de versión

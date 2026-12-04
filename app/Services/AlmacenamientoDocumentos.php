@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Carpeta;
 use App\Models\Documento;
 use App\Models\DocumentoVersion;
+use App\Support\Xlsx;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -178,5 +179,30 @@ class AlmacenamientoDocumentos
     public function contenido(DocumentoVersion $version): ?string
     {
         return $this->contenidoDeRuta($version->ruta);
+    }
+
+    /**
+     * La miniatura de una foto para los Excel, como celda de Xlsx. Se hace una sola vez por
+     * versión (una versión no cambia) y queda en miniaturas/: los reportes siguientes no
+     * vuelven a abrir la foto. Null si no es foto, falta el archivo o no se puede leer.
+     *
+     * @return array{archivo: string, ancho: int, alto: int}|null
+     */
+    public function miniatura(DocumentoVersion $version): ?array
+    {
+        $disco = Storage::disk($this->disco());
+        $ruta = "miniaturas/{$version->id}.jpg";
+
+        if (! $disco->exists($ruta)) {
+            if (! $this->existe($version) || ! ($miniatura = Xlsx::miniatura($this->contenido($version)))) {
+                return null;
+            }
+
+            $disco->put($ruta, $miniatura['imagen']);
+        }
+
+        [$ancho, $alto] = getimagesize($disco->path($ruta));
+
+        return ['archivo' => $disco->path($ruta), 'ancho' => $ancho, 'alto' => $alto];
     }
 }

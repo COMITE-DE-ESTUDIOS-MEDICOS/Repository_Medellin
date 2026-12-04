@@ -162,10 +162,9 @@ class DerivacionesTest extends TestCase
         $this->assertStringContainsString('José Amaya Pérez', $hoja);
         $this->assertStringContainsString('FF000000', $zip->getFromName('xl/styles.xml'));
 
-        // Las tres evidencias van dentro del Excel; el soporte (PDF) como enlace firmado.
-        $this->assertStringContainsString('<drawing r:id="rId1"/>', $hoja);
-        $this->assertNotFalse($zip->getFromName('xl/media/hoja1-image3.jpeg'));
-        $this->assertFalse($zip->getFromName('xl/media/hoja1-image4.jpeg'));
+        // Las tres evidencias van como enlace «Ver foto» con sesión (D-33); el soporte (PDF) como enlace firmado.
+        $this->assertStringNotContainsString('<drawing', $hoja);
+        $this->assertSame(3, substr_count($hoja, 'Ver foto</v>'));
         preg_match('/HYPERLINK\(&quot;([^&]+(?:&amp;[^&]+)*)&quot;/', $hoja, $enlace);
         $zip->close();
 
