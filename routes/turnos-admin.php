@@ -104,6 +104,9 @@ Route::middleware("can:modulo,'derivaciones'")->group(function () {
     Route::get('derivaciones/carga-masiva/formato', [CargaMasivaCasosController::class, 'formato'])->name('derivaciones.carga.formato');
     Route::post('derivaciones/carga-masiva', [CargaMasivaCasosController::class, 'importar'])->name('derivaciones.carga.importar');
     Route::get('derivaciones/exportar', [DerivacionController::class, 'exportar'])->name('derivaciones.exportar');
+    // La foto que abre el enlace del Excel: con sesión y permiso.
+    Route::get('derivaciones/{derivacion}/foto/{n}', [DerivacionController::class, 'foto'])
+        ->whereIn('n', ['0', '1', '2', '3'])->name('derivaciones.foto');
     // Plan de contingencia: el superadministrador cierra a mano un caso atendido que no se pudo enviar.
     Route::patch('derivaciones/{derivacion}/contingencia', [DerivacionController::class, 'contingencia'])->name('derivaciones.contingencia');
     // DOC-23: comentarios en la ficha del caso.

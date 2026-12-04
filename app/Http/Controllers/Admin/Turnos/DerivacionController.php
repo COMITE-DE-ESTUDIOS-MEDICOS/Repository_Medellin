@@ -434,12 +434,12 @@ class DerivacionController extends Controller
                     $d->fecha_requerimiento->format('d/m/Y'),
                     substr($d->hora_requerimiento, 0, 5),
                     $d->entidad,
-                    $this->archivoEnCelda($d->soporte),
+                    $this->archivoEnCelda($d, 0),
                     $d->descripcion,
                     $d->ubicacion,
-                    $this->archivoEnCelda($d->evidencia1),
-                    $this->archivoEnCelda($d->evidencia2),
-                    $this->archivoEnCelda($d->evidencia3),
+                    $this->archivoEnCelda($d, 1),
+                    $this->archivoEnCelda($d, 2),
+                    $this->archivoEnCelda($d, 3),
                     $d->estaPendiente() ? null : substr((string) $d->hora_respuesta, 0, 5),
                     sprintf('%d:%02d', intdiv($d->minutos(), 60), $d->minutos() % 60).($d->estaPendiente() ? ' (corriendo)' : ''),
                     $d->justificacion,
@@ -463,27 +463,47 @@ class DerivacionController extends Controller
     }
 
     /**
-     * Una foto va dentro de la celda: se ve sin entrar a Documenta. Lo que no
-     * es foto (un PDF de soporte) va como enlace firmado que abre sin cuenta
-     * y vence a los DIAS_ENLACE días.
+     * Una foto va como enlace a Documenta: pide sesión y permiso, y cada apertura
+     * queda en la auditoría (Edwar, 2026-12-04). Lo que no es foto (un PDF de
+     * soporte) va como enlace firmado que abre sin cuenta y vence a los
+     * DIAS_ENLACE días.
      */
-    protected function archivoEnCelda(?Documento $documento): ?array
+    protected function archivoEnCelda(Derivacion $derivacion, int $n): ?array
     {
+        $documento = array_values($derivacion->archivos())[$n];
         $version = $documento?->versionActual;
 
         if ($version === null || ! $this->almacenamiento->existe($version)) {
             return null;
         }
 
-        if (str_starts_with((string) $version->mime, 'image/')
-            && ($miniatura = Xlsx::miniatura($this->almacenamiento->contenido($version)))) {
-            return $miniatura;
+        if (str_starts_with((string) $version->mime, 'image/')) {
+            return ['url' => route('admin.turnos.derivaciones.foto', [$derivacion, $n]), 'texto' => 'Ver foto'];
         }
 
         return [
             'url' => URL::temporarySignedRoute('derivaciones.archivo', now()->addDays(self::DIAS_ENLACE), ['documento' => $documento->uuid]),
             'texto' => 'Abrir '.strtoupper((string) $version->extension),
         ];
+    }
+
+    /** La foto del enlace del Excel ($n: 0 soporte, 1 a 3 evidencias), con sesión, permiso y auditoría. */
+    public function foto(Derivacion $derivacion, int $n)
+    {
+        $this->authorize('view', $derivacion);
+        $version = array_values($derivacion->archivos())[$n]?->versionActual;
+        abort_unless($version && str_starts_with((string) $version->mime, 'image/') && $this->almacenamiento->existe($version), 404);
+
+        $etiqueta = array_keys($derivacion->archivos())[$n];
+        $this->auditor->registrar(AccionAuditoria::DerivacionFotoAbierta, $derivacion,
+            "Abrió {$etiqueta} de {$derivacion->codigo()}", ['campo' => $etiqueta]);
+
+        return response($this->almacenamiento->contenido($version), 200, [
+            'Content-Type' => $version->mime,
+            'Content-Disposition' => 'inline; filename="'.addslashes($version->nombre_original).'"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /** Sirve un archivo de una derivación a quien tenga el enlace firmado del reporte. */

@@ -18,6 +18,9 @@ Cada viñeta, corta y para quien no programa.
 
 ## Sin publicar
 
+- **Excel de derivaciones:** las fotos ahora van como enlace «Ver foto». El enlace abre la foto en Documenta, solo si iniciaste sesión y tienes permiso, y cada apertura queda en la auditoría. El soporte en PDF sigue igual. El Excel sale más rápido y liviano.
+- **Excel con fotos (derivaciones, supervisión y CCTV):** ya no falla cuando el rango tiene muchas fotos.
+
 Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 
 - **Causa de fallecimiento en Usuarios HC:** al marcar a una persona como «Fallecida» en «Corregir» ahora se escribe la causa (si no se conoce, «No se conoce»). Se ve en la ficha solo para quienes pueden ver la caracterización (no para Lectura), no sale en la lista ni en Ingresos y egresos, y si se cambia queda en el historial.

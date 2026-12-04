@@ -99,6 +99,6 @@ class ReporteController
     {
         $version = $documento?->versionActual;
 
-        return $version && $this->almacenamiento->existe($version) ? Xlsx::miniatura($this->almacenamiento->contenido($version)) : null;
+        return $version ? $this->almacenamiento->miniatura($version) : null;
     }
 }
