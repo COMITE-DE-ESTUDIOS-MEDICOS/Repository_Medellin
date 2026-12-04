@@ -476,11 +476,13 @@ del reporte y sus fotos siguen en el repositorio. Es una excepción explícita a
 *Origen:* código (`DerivacionPolicy::delete`).
 
 **RN-36. Reporte de derivaciones.** Excel con encabezado negro y las columnas de la hoja
-original, las fotos dentro de sus celdas y el soporte en PDF como enlace firmado que vence
-a los 30 días; un ZIP con las fotos originales. Desde DOC-20, al final se agregan el
+original; cada foto como enlace «Ver foto» que pide iniciar sesión en Documenta, con el
+permiso de ver la derivación, y queda en la auditoría (desde D-33; antes iban dentro de sus
+celdas); el soporte en PDF como enlace firmado que vence a los 30 días; un ZIP con las fotos
+originales. Desde DOC-20, al final se agregan el
 código, quién lo creó, la creación, la atención, el «¿Se cumplió?» y la observación; desde
 DOC-23, la comuna y la gestión realizada; desde DOC-24, el origen («Carga masiva»).
-*Origen:* D-16, DOC-20, DOC-23, DOC-24.
+*Origen:* D-16, DOC-20, DOC-23, DOC-24, D-33.
 
 **RN-39. Quién supervisa.** Solo registran supervisiones las personas de campo activas
 cuyo cargo está en «Cargos que supervisan» del componente (en Calle: «Apoyo al control

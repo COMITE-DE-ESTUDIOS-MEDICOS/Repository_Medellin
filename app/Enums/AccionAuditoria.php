@@ -47,6 +47,7 @@ enum AccionAuditoria: string
     case DerivacionRespondida = 'derivacion.respondida';
     case SupervisionRegistrada = 'supervision.registrada';
     case DerivacionEliminada = 'derivacion.eliminada';
+    case DerivacionFotoAbierta = 'derivacion.foto_abierta';
     case CasoCreado = 'caso.creado';
     case CasoConsultado = 'caso.consultado';
     case CasoAtendido = 'caso.atendido';
@@ -130,6 +131,7 @@ enum AccionAuditoria: string
             self::DerivacionRespondida => 'Respondió una derivación',
             self::SupervisionRegistrada => 'Registró una supervisión territorial',
             self::DerivacionEliminada => 'Eliminó una derivación',
+            self::DerivacionFotoAbierta => 'Abrió una foto de una derivación desde el Excel',
             self::CasoCreado => 'Creó un caso de derivación',
             self::CasoConsultado => 'Consultó un caso desde el enlace',
             self::CasoAtendido => 'Atendió un caso de derivación',

@@ -94,6 +94,7 @@ class ModulosPorComponenteTest extends TestCase
             ])->id,
             'caso' => CasoCctv::factory()->de($c)->create()->id,
             'campo' => 'soporte',
+            'n' => 1,
             'supervision' => Supervision::create([
                 'dependencia_id' => $this->dependencia->id, 'componente_id' => $c->id,
                 'supervisor_id' => $persona->id, 'supervisor_nombre' => 'Persona', 'supervisor_cedula' => $persona->documento,

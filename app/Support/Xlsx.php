@@ -8,7 +8,8 @@ use ZipArchive;
  * Un .xlsx de una o varias hojas: encabezado negro con letra blanca, fila
  * fija y filtros. Una celda es texto/número, ['url' => ..., 'texto' => ...]
  * para un enlace, ['imagen' => bytes JPEG, 'ancho' => px, 'alto' => px] para
- * una foto incrustada (ver miniatura()), o ['alerta' => valor] para
+ * una foto incrustada (ver miniatura()), ['archivo' => ruta, 'ancho', 'alto'] para
+ * una foto que ya está en disco (AlmacenamientoDocumentos::miniatura()), o ['alerta' => valor] para
  * resaltarla en rojo.
  *
  * Una hoja puede llevar listas desplegables: un tercer elemento con
@@ -23,6 +24,9 @@ class Xlsx
 {
     /** Pixeles a EMU, la unidad de los dibujos de Office. */
     protected const EMU = 9525;
+
+    /** Más píxeles que esto no se abren: GD gasta unos 4 bytes por píxel (16 MP ≈ 64 MB). */
+    protected const MAX_PIXELES = 16_000_000;
 
     /** Hasta qué fila llegan las listas desplegables. */
     protected const FILAS_CON_LISTA = 1000;
@@ -135,7 +139,7 @@ class Xlsx
                 $estilo = $estilo === 1 ? 1 : 3;
             }
 
-            if (is_array($valor) && isset($valor['imagen'])) {
+            if (is_array($valor) && (isset($valor['imagen']) || isset($valor['archivo']))) {
                 $imagenes[] = $valor + ['columna' => $columna, 'fila' => $fila];
                 $anchoColumna[$columna] = max($anchoColumna[$columna] ?? 0, $valor['ancho']);
 
@@ -211,13 +215,21 @@ class Xlsx
 
     /**
      * Una foto lista para una celda: JPEG de lado máximo $lado. Null si no se
-     * puede leer o el servidor no tiene GD (entonces la celda queda sin foto).
+     * puede leer, si es tan grande que abrirla agotaría la memoria, o si el
+     * servidor no tiene GD (entonces la celda queda sin foto).
      *
      * @return array{imagen: string, ancho: int, alto: int}|null
      */
     public static function miniatura(?string $bytes, int $lado = 160): ?array
     {
         if ($bytes === null || ! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        // Leer el encabezado no abre la foto: así se descarta antes de gastar la memoria.
+        $medidas = @getimagesizefromstring($bytes);
+
+        if ($medidas === false || $medidas[0] * $medidas[1] > self::MAX_PIXELES) {
             return null;
         }
 
@@ -229,6 +241,7 @@ class Xlsx
 
         $escala = min(1, $lado / max(imagesx($original), imagesy($original)));
         $reducida = imagescale($original, max(1, (int) round(imagesx($original) * $escala)));
+        unset($original);
 
         ob_start();
         imagejpeg($reducida, null, 72);
@@ -245,7 +258,10 @@ class Xlsx
 
         foreach ($imagenes as $i => $imagen) {
             $id = $i + 1;
-            $zip->addFromString("xl/media/hoja{$n}-image{$id}.jpeg", $imagen['imagen']);
+            // Con 'archivo' el ZIP lo lee del disco al cerrar: la memoria no crece con cada foto.
+            isset($imagen['archivo'])
+                ? $zip->addFile($imagen['archivo'], "xl/media/hoja{$n}-image{$id}.jpeg")
+                : $zip->addFromString("xl/media/hoja{$n}-image{$id}.jpeg", $imagen['imagen']);
             $relaciones .= "<Relationship Id=\"rId{$id}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"../media/hoja{$n}-image{$id}.jpeg\"/>";
 
             $anclas .= '<xdr:oneCellAnchor>'

@@ -109,13 +109,14 @@ class LoQueNoCambiaTest extends TestCase
         $enlace = URL::temporarySignedRoute('derivaciones.archivo', now()->addDay(), ['documento' => $documento->uuid]);
         $this->assertSame($this->png(120), $this->get($enlace)->assertOk()->streamedContent());
 
-        // Excel: la foto de la celda es la miniatura de la versión 2.
+        // Excel: la foto va como enlace a Documenta, y el enlace abre la versión 2.
         $excel = $this->actingAs($coordinacion)->get(route('admin.turnos.derivaciones.exportar'))->assertOk();
         $zip = new ZipArchive;
         $zip->open($excel->getFile()->getPathname());
-        $this->assertSame($this->miniatura(120), $zip->getFromName('xl/media/hoja1-image1.jpeg'));
-        $this->assertNotSame($this->miniatura(60), $zip->getFromName('xl/media/hoja1-image1.jpeg'));
+        $this->assertStringContainsString(e(route('admin.turnos.derivaciones.foto', [$caso, 1])), $zip->getFromName('xl/worksheets/sheet1.xml'));
+        $this->assertFalse($zip->getFromName('xl/media/hoja1-image1.jpeg'));
         $zip->close();
+        $this->assertSame($this->png(120), $this->actingAs($coordinacion)->get(route('admin.turnos.derivaciones.foto', [$caso, 1]))->assertOk()->getContent());
 
         // ZIP: la carpeta del caso trae la versión 2.
         $fotos = $this->actingAs($coordinacion)->get(route('admin.turnos.derivaciones.fotos'))->assertOk();
