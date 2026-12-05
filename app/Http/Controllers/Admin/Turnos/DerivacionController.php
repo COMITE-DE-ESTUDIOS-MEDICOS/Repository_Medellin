@@ -385,6 +385,8 @@ class DerivacionController extends Controller
     public function fotos(Request $request): BinaryFileResponse
     {
         $this->authorize('viewAny', Derivacion::class);
+        // ponytail: un rango con miles de fotos puede pasar de los 30 s del servidor; si aun así no alcanza, armar el ZIP en una cola.
+        set_time_limit(300);
 
         $temporal = tempnam(sys_get_temp_dir(), 'derivzip');
         $excel = $this->excel($request, tempnam(sys_get_temp_dir(), 'deriv'));
@@ -405,7 +407,10 @@ class DerivacionController extends Controller
                 $version = $documento?->versionActual;
 
                 if ($version && $this->almacenamiento->existe($version)) {
-                    $zip->addFile($this->almacenamiento->rutaLocal($version), "{$carpeta}/{$etiqueta}.{$version->extension}");
+                    $nombre = "{$carpeta}/{$etiqueta}.{$version->extension}";
+                    $zip->addFile($this->almacenamiento->rutaLocal($version), $nombre);
+                    // Sin comprimir: una foto ya viene comprimida y comprimirla otra vez solo gasta tiempo.
+                    $zip->setCompressionName($nombre, ZipArchive::CM_STORE);
                 }
             }
         }
