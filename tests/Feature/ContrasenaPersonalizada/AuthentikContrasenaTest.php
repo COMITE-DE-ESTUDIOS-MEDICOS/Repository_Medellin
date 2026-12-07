@@ -110,9 +110,11 @@ class AuthentikContrasenaTest extends TestCase
     {
         $respuesta = $caso === 'conexion' ? fn () => throw new ConnectionException('sin red') : Http::response('error', $caso);
 
-        // Falla en la segunda llamada...
+        // Falla en la segunda llamada: sin red ahí no se sabe si cambió (v1.1).
         $this->fake(['username' => '123456'], $respuesta);
-        $this->assertSame(ResultadoCambio::Fallo, $this->cambiar());
+        $esperado = $caso === 'conexion' ? ResultadoCambio::SinConfirmar : ResultadoCambio::Fallo;
+        $this->assertSame($esperado, $this->cambiar());
+        $this->assertFalse($esperado->cuentaComoFallo());
 
         // ...y en la primera.
         Http::swap(new \Illuminate\Http\Client\Factory);

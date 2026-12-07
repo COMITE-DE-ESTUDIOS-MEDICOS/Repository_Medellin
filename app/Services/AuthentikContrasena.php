@@ -72,9 +72,17 @@ class AuthentikContrasena
                 return ResultadoCambio::Identidad;
             }
 
-            $respuesta = $this->api()->post($url.'set_password/', ['password' => $nueva]);
         } catch (ConnectionException) {
             return $this->fallo($usuario, 'sin respuesta');
+        }
+
+        // Si el envío salió y la respuesta se perdió, Authentik pudo haberla cambiado: no se afirma nada.
+        try {
+            $respuesta = $this->api()->post($url.'set_password/', ['password' => $nueva]);
+        } catch (ConnectionException) {
+            $this->anotar($usuario, 'sin respuesta al cambiar');
+
+            return ResultadoCambio::SinConfirmar;
         }
 
         if ($respuesta->successful()) {

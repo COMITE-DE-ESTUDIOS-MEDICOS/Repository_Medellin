@@ -160,6 +160,7 @@ Route::middleware(['auth', 'usuario.activo', 'dependencia'])->group(function () 
     Route::put('perfil', [PerfilController::class, 'update'])->name('perfil.update');
     Route::put('perfil/password', [PerfilController::class, 'actualizarPassword'])->name('perfil.password');
     Route::get('perfil/contrasena', [ContrasenaController::class, 'edit'])->name('perfil.contrasena');
+    Route::put('perfil/contrasena', [ContrasenaController::class, 'update'])->name('perfil.contrasena.update');
     Route::get('perfil/contrasena/verificar', [ContrasenaController::class, 'verificar'])->name('perfil.contrasena.verificar');
     Route::put('perfil/tema', [PerfilController::class, 'actualizarTema'])->name('perfil.tema');
 

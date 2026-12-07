@@ -9,6 +9,7 @@ enum ResultadoCambio: string
     case Identidad = 'identidad';
     case Rechazada = 'rechazada';
     case Fallo = 'fallo';
+    case SinConfirmar = 'sin_confirmar';
 
     public function mensaje(): string
     {
@@ -17,6 +18,7 @@ enum ResultadoCambio: string
             self::Identidad => 'No pudimos confirmar tu cuenta del Comité. Comunícate con tu coordinación.',
             self::Rechazada => 'Tu cuenta del Comité no aceptó esa contraseña. Prueba con otra más larga.',
             self::Fallo => 'No se pudo cambiar tu contraseña en este momento. Tu contraseña sigue siendo la misma. Inténtalo más tarde o avisa a tu coordinación.',
+            self::SinConfirmar => 'No recibimos respuesta de Authentik y no sabemos si tu contraseña cambió. Prueba entrar con la nueva; si no funciona, sigue con la anterior.',
         };
     }
 

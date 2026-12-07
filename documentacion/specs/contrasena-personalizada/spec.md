@@ -5,7 +5,7 @@
 | Historia | DOC-35 |
 | Tipo | Mejora de seguridad · ingreso y perfil · **cambia RN-03 y DOC-22** (ver «Reglas que cambian») |
 | Estado | **Aprobada** (todas las PA resueltas con su propuesta; PA-09 sigue como condición antes de Producción) |
-| Versión | 1.0 |
+| Versión | 1.1 |
 | Fuentes | D-34 (reunión con la PO de Inclusión Social, 4 de diciembre; confirmada por Edwar el 7 de diciembre): «Authentik entrega una contraseña inicial genérica; cada persona debe poder ponerse una propia desde Documenta para entrar. El inicio de sesión sigue con Authentik, sin Google». En la reunión quedó por decidir si se obliga a cambiarla al primer ingreso y se pidió «asegurar la API de cambio de contraseña». Decisión de Edwar del 7 de diciembre sobre PA-01 y aprobación del mismo día con las propuestas (D-35; ver «Decisiones») |
 | Base | DOC-22 (cuentas de Authentik compartidas entre las apps), RN-03, `docs/AUTHENTIK.md` |
 | Redactó | Claude |
@@ -143,6 +143,11 @@ obligatorio. Valores de PA-04:
 - La persona ve un mensaje corto y fijo, sin detalles técnicos: «No se pudo cambiar tu contraseña
   en este momento. Tu contraseña sigue siendo la misma. Inténtalo más tarde o avisa a tu
   coordinación.»
+- **Excepción (v1.1):** si el envío del cambio salió pero Authentik no respondió, no se sabe si la
+  contraseña cambió. La persona ve: «No recibimos respuesta de Authentik y no sabemos si tu
+  contraseña cambió. Prueba entrar con la nueva; si no funciona, sigue con la anterior.» Queda en
+  la auditoría «Intentó cambiar su contraseña y Authentik no confirmó el cambio»; la marca sigue y
+  no hay aviso de «se cambió». No cuenta para el límite de intentos.
 - El registro del servidor guarda solo la causa corta (el estado de la respuesta o «sin
   respuesta»), como el botón «Sincronizar con Authentik» de DOC-22. **Nunca** la llave, la
   contraseña ni el cuerpo de la respuesta.
@@ -413,3 +418,4 @@ historial que remita a DOC-35:
 | 0.1 | 2026-12-07 | Borrador con el pedido de D-34: comparación de caminos (recomendado b), cambio obligatorio, reglas, restablecimiento, formulario de emergencia y seguridad del cambio |
 | 0.2 | 2026-12-07 | Edwar decide PA-01 → (a). Se reescribe para el cambio por la API: llave exclusiva `documenta-cambio-contrasena` con riesgo aceptado y mitigaciones, solo la propia cuenta, cambio obligatorio con marca en Documenta, reglas comprobadas por Documenta, fallos de Authentik, aviso por la campana y auditoría. PA-08 deja de aplicar; nuevas PA-10 (quién marca) y PA-11 (cómo comprobar que es la persona); PA-03 y PA-05 dejan de bloquear. CA renumerados (CA-01 a CA-30). Redactado el cambio de RN-03 y de DOC-22 |
 | 1.0 | 2026-12-07 | **Aprobada por Edwar** con las propuestas de todas las PA (D-35). PA-02: la genérica la pone Edwar en Authentik, distinta por tanda y con cambio obligatorio. PA-10: las personas con acceso hoy no quedan marcadas; la marca la pone Documenta al crear la cuenta (también con «Sincronizar») y Coordinación con «Pedir cambio de contraseña». PA-11: reautenticación en Authentik, 10 minutos. Llaves: una para Local y Pruebas y otra para Producción; se aclara que, con un solo Authentik, separarlas permite revocarlas por separado pero no limita su alcance. PA-09 sigue como condición antes de Producción. Ajustados puntos 2, 3, 4, 6 y 7, CA-12, CA-16, CA-25, CA-26 y CA-28; nuevo C-09. Aplicados RN-03 y DOC-22 (v1.5) |
+| 1.1 | 2026-12-07 | Edwar, tras QA: si Authentik no responde al envío del cambio, mensaje «no sabemos si cambió» y auditoría «cambio sin confirmar» (punto 5), en vez de afirmar que sigue igual |

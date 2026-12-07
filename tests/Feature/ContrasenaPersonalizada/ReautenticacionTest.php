@@ -17,6 +17,12 @@ class ReautenticacionTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.authentik.base_url' => 'https://authentik.test', 'services.authentik.password_token' => 'llave']);
+    }
+
     private function remoto(string $sub, string $documento, ?int $authTime): UsuarioRemoto
     {
         $remoto = (new UsuarioRemoto)->map(['id' => $sub, 'preferred_username' => $documento, 'name' => 'X', 'email' => null]);
@@ -47,7 +53,7 @@ class ReautenticacionTest extends TestCase
 
     public function test_doc35_ca12_sin_ingreso_reciente_se_pide_la_contrasena_en_authentik_y_vuelve_al_formulario(): void
     {
-        $usuario = User::factory()->create(['documento' => '1122334455', 'authentik_sub' => 'sub-1']);
+        $usuario = User::factory()->create(['documento' => '1122334455', 'authentik_sub' => 'sub-1', 'authentik_id' => '42']);
 
         // Sin ingreso reciente: el formulario manda a verificar.
         $this->actingAs($usuario)->get(route('perfil.contrasena'))->assertRedirect(route('perfil.contrasena.verificar'));
@@ -68,13 +74,13 @@ class ReautenticacionTest extends TestCase
         $this->assertSame($ahora, session('authentik_auth_at'));
         $this->assertNull(session('authentik_reautenticar'));
         $this->assertAuthenticatedAs($usuario);
-        $this->get(route('perfil.contrasena'))->assertRedirect(route('perfil.edit'));
+        $this->get(route('perfil.contrasena'))->assertOk();
     }
 
     /** R4: si Authentik no pidió la contraseña (auth_time viejo o ausente), no se confirma y no hay bucle con `verificar`. */
     public function test_doc35_ca12_el_regreso_sin_un_ingreso_reciente_no_confirma_ni_vuelve_a_verificar(): void
     {
-        $usuario = User::factory()->create(['documento' => '1122334455', 'authentik_sub' => 'sub-1']);
+        $usuario = User::factory()->create(['documento' => '1122334455', 'authentik_sub' => 'sub-1', 'authentik_id' => '42']);
         $this->authentikDevuelve($this->remoto('sub-1', '1122334455', now()->subHour()->timestamp));
         $this->authentikDevuelve($this->remoto('sub-1', '1122334455', null));
 
@@ -91,7 +97,7 @@ class ReautenticacionTest extends TestCase
 
     public function test_doc35_ca12_al_ingresar_se_guarda_el_auth_time_y_sin_el_no_es_reciente(): void
     {
-        $usuario = User::factory()->create(['documento' => '1122334455']);
+        $usuario = User::factory()->create(['documento' => '1122334455', 'authentik_id' => '42']);
 
         $this->authentikDevuelve($this->remoto('sub-1', '1122334455', now()->subSeconds(ContrasenaController::SEGUNDOS_INGRESO_RECIENTE + 5)->timestamp));
         $this->get(route('authentik.callback'))->assertRedirect(route('inicio'));
@@ -110,7 +116,7 @@ class ReautenticacionTest extends TestCase
 
         $this->authentikDevuelve($this->remoto('sub-1', '1122334455', now()->subMinutes(2)->timestamp));
         $this->get(route('authentik.callback'));
-        $this->get(route('perfil.contrasena'))->assertRedirect(route('perfil.edit'));
+        $this->get(route('perfil.contrasena'))->assertOk();
     }
 
     public function test_doc35_ca12_con_sesion_y_sin_la_marca_el_regreso_va_a_inicio(): void
@@ -122,8 +128,8 @@ class ReautenticacionTest extends TestCase
 
     public function test_doc35_ca12_si_vuelve_otra_persona_la_sesion_no_cambia(): void
     {
-        $usuario = User::factory()->create(['documento' => '1122334455', 'authentik_sub' => 'sub-1']);
-        $otra = User::factory()->create(['documento' => '9988776655', 'authentik_sub' => 'sub-2']);
+        $usuario = User::factory()->create(['documento' => '1122334455', 'authentik_sub' => 'sub-1', 'authentik_id' => '42']);
+        $otra = User::factory()->create(['documento' => '9988776655', 'authentik_sub' => 'sub-2', 'authentik_id' => '43']);
         RateLimiter::clear("contrasena:{$usuario->id}");
 
         $this->authentikDevuelve($this->remoto('sub-2', '9988776655', now()->timestamp));

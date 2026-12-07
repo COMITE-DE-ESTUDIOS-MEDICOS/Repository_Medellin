@@ -100,16 +100,21 @@ class AuthentikController extends Controller
         try {
             $remoto = Socialite::driver('authentik')->user();
         } catch (\Throwable $e) {
-            report($e);
+            // Solo la clase: en el camino de la contraseña no se reporta la excepción completa (plan D2).
+            Log::warning('Authentik: falló el regreso de la reautenticación', ['usuario_id' => $usuario->id, 'causa' => $e::class]);
 
             return redirect()->route('perfil.edit')->with('error', 'No se pudo confirmar tu identidad con Authentik. Inténtalo de nuevo.');
         }
 
-        if ($this->cuentaLocalDe($remoto)?->is($usuario) !== true) {
+        // Misma regla que el ingreso (DOC-22 CA-06): otro `sub` con la misma cédula no es la misma cuenta.
+        $sub = (string) $remoto->getId();
+        $otroSub = filled($usuario->authentik_sub) && $usuario->authentik_sub !== $sub;
+
+        if ($otroSub || $this->cuentaLocalDe($remoto)?->is($usuario) !== true) {
             RateLimiter::hit($clave, 900);
             Log::warning('Authentik: reautenticación de otra persona', ['usuario_id' => $usuario->id]);
 
-            return redirect()->route('perfil.edit')->with('error', 'No pudimos confirmar tu cuenta del Comité. Escribe la contraseña de tu propia cuenta.');
+            return redirect()->route('perfil.edit')->with('error', 'No pudimos confirmar tu cuenta del Comité. Comunícate con tu coordinación.');
         }
 
         // Solo vale si Authentik confirma que acaba de escribir la contraseña (auth_time reciente).

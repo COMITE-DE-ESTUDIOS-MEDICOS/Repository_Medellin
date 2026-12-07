@@ -89,6 +89,7 @@ enum AccionAuditoria: string
     case ContrasenaCambiada = 'contrasena.cambiada';
     case ContrasenaEmergenciaCambiada = 'contrasena.emergencia_cambiada';
     case ContrasenaCambioPedido = 'contrasena.cambio_pedido';
+    case ContrasenaCambioSinConfirmar = 'contrasena.cambio_sin_confirmar';
 
     public function etiqueta(): string
     {
@@ -165,6 +166,7 @@ enum AccionAuditoria: string
             self::ContrasenaCambiada => 'Cambió su contraseña',
             self::ContrasenaEmergenciaCambiada => 'Cambió su contraseña de emergencia',
             self::ContrasenaCambioPedido => 'Pidió el cambio de contraseña de una persona',
+            self::ContrasenaCambioSinConfirmar => 'Intentó cambiar su contraseña y Authentik no confirmó el cambio',
             self::EstadiaIngreso => 'Registró un ingreso',
             self::EstadiaEgreso => 'Registró un egreso',
             self::EstadiaCorregida => 'Corrigió una estadía',

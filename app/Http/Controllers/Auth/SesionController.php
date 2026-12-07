@@ -73,6 +73,8 @@ class SesionController extends Controller
             ]);
         }
 
+        // La confirmación reciente de Authentik (DOC-35) no pasa de una sesión anterior a esta.
+        $request->session()->forget(['authentik_auth_at', 'authentik_reautenticar']);
         $request->session()->regenerate();
         $request->user()->forceFill(['ultimo_acceso_at' => now()])->save();
 
