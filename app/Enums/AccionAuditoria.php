@@ -47,6 +47,7 @@ enum AccionAuditoria: string
     case DerivacionRespondida = 'derivacion.respondida';
     case SupervisionRegistrada = 'supervision.registrada';
     case DerivacionEliminada = 'derivacion.eliminada';
+    case DerivacionFotoAbierta = 'derivacion.foto_abierta';
     case CasoCreado = 'caso.creado';
     case CasoConsultado = 'caso.consultado';
     case CasoAtendido = 'caso.atendido';
@@ -81,6 +82,9 @@ enum AccionAuditoria: string
     case EstadiaConsultada = 'estadia.consultada';
     case EstadiaFotoVista = 'estadia.foto_vista';
     case SedeGuardada = 'sede.guardada';
+    case CierreCreado = 'cierre.creado';
+    case CierreReabierto = 'cierre.reabierto';
+    case CierreDescargado = 'cierre.descargado';
     case EvidenciaCargadaDesdeFicha = 'caso.evidencia_ficha';
 
     public function etiqueta(): string
@@ -127,6 +131,7 @@ enum AccionAuditoria: string
             self::DerivacionRespondida => 'Respondió una derivación',
             self::SupervisionRegistrada => 'Registró una supervisión territorial',
             self::DerivacionEliminada => 'Eliminó una derivación',
+            self::DerivacionFotoAbierta => 'Abrió una foto de una derivación desde el Excel',
             self::CasoCreado => 'Creó un caso de derivación',
             self::CasoConsultado => 'Consultó un caso desde el enlace',
             self::CasoAtendido => 'Atendió un caso de derivación',
@@ -162,6 +167,9 @@ enum AccionAuditoria: string
             self::EstadiaConsultada => 'Abrió una estadía',
             self::EstadiaFotoVista => 'Vio una foto de una estadía',
             self::SedeGuardada => 'Guardó una sede',
+            self::CierreCreado => 'Cerró un periodo',
+            self::CierreReabierto => 'Reabrió un periodo',
+            self::CierreDescargado => 'Descargó un cierre',
         };
     }
 }

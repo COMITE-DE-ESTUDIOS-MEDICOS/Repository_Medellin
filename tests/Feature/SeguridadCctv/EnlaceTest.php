@@ -11,6 +11,7 @@ use App\Models\Dependencia;
 use App\Models\Documento;
 use App\Models\EnlaceTurno;
 use App\Models\Marcacion;
+use App\Models\Nodo;
 use App\Services\AlmacenamientoDocumentos;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -41,7 +42,7 @@ class EnlaceTest extends TestCase
 
         $this->dependencia = Dependencia::factory()->create();
         $this->calle = Componente::factory()->create(['dependencia_id' => $this->dependencia->id, 'nombre' => 'Calle']);
-        $jose = Colaborador::factory()->en($this->calle)->create(['documento' => '1017000111', 'nombre' => 'José Amaya Pérez']);
+        $jose = Colaborador::factory()->en($this->calle, Nodo::factory()->create(['componente_id' => $this->calle->id]))->create(['documento' => '1017000111', 'nombre' => 'José Amaya Pérez']);
         Marcacion::factory()->de($jose)->create(['marcada_at' => now()->subHours(3)]);
 
         $this->token = EnlaceTurno::generarToken();

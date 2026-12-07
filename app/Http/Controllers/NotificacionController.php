@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Notifications\AvisoDelSistema;
 use App\Notifications\CasoAtendido;
+use App\Notifications\CasoCctvAtendido;
+use App\Notifications\CierreDePeriodo;
 use App\Notifications\ComentarioEnDocumento;
 use App\Notifications\DerivacionPendiente;
 use App\Notifications\FallecidaConEstadiaActiva;
@@ -24,7 +26,8 @@ class NotificacionController extends Controller
         'supervision' => ['Supervisión', [SupervisionImportante::class]],
         'turnos' => ['Turnos', [NovedadTurnoDetectada::class]],
         'documentos' => ['Documentos', [ComentarioEnDocumento::class, RecepcionRecibida::class]],
-        'usuarios_hc' => ['Usuarios HC', [FallecidaConEstadiaActiva::class]],
+        'usuarios_hc' => ['Usuarios HC', [FallecidaConEstadiaActiva::class, CierreDePeriodo::class]],
+        'seguridad_cctv' => ['Seguridad CCTV', [CasoCctvAtendido::class]],
         'avisos' => ['Avisos', [AvisoDelSistema::class]],
     ];
 

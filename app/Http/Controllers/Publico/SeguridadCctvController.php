@@ -15,6 +15,10 @@ use App\Services\Auditor;
 use App\Services\ContextoDependencia;
 use App\Services\Turnos\IdentificadorColaborador;
 use App\Services\Turnos\Marcador;
+use App\Notifications\CasoCctvAtendido;
+use App\Models\Nodo;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -135,12 +139,16 @@ class SeguridadCctvController extends Controller
 
         $soporte = $caso->soporte()->withoutGlobalScopes()->with('versionActual')->first()?->versionActual;
 
+        // CA-31: sin nodo en el caso ni en la persona, se elige uno. Los nombres de nodo no son datos personales.
+        $nodos = $caso->nodo_id === null && $this->nodoDe($colaborador) === null ? $this->nodosActivos($caso) : null;
+
         // Solo lo necesario para atender: ni entidad, ni quién lo registró, ni a quién se le pasó, ni ids.
         return response()->json([
             'codigo' => $caso->codigo(),
             'descripcion' => $caso->descripcion,
             'ubicacion' => $caso->ubicacion,
             'comuna' => $caso->nombreComuna(),
+            ...($nodos === null ? [] : ['nodos' => $nodos]),
             'soporte' => $soporte === null ? null : [
                 'url' => URL::temporarySignedRoute('cctv.soporte', now()->addMinutes(self::SOPORTE_MINUTOS), [
                     'token' => $token, 'caso' => $caso->id,
@@ -223,6 +231,7 @@ class SeguridadCctvController extends Controller
                     throw ValidationException::withMessages(['numero' => self::ASIGNADO_A_OTRA]);
                 }
 
+                $nodoId = $caso->nodo_id ?? $this->nodoDe($colaborador) ?? $this->nodoElegido($caso, $datos);
                 $ahora = now();
 
                 $caso->fill([
@@ -230,7 +239,7 @@ class SeguridadCctvController extends Controller
                     'cedula' => $colaborador->documento,
                     'nombre' => $colaborador->nombre,
                     'cargo' => $colaborador->cargo,
-                    'nodo_id' => $caso->nodo_id ?? $colaborador->nodo_id,
+                    'nodo_id' => $nodoId,
                     'enlace_turno_id' => $enlace->id,
                     'justificacion' => $datos['justificacion'] ?? null,
                     'atendido_at' => $ahora,
@@ -270,6 +279,9 @@ class SeguridadCctvController extends Controller
             ['origen' => 'Enlace por cédula', 'enlace' => $enlace->id],
         );
 
+        // La atención ya quedó guardada: si el aviso falla, se registra y la persona de campo no ve un error.
+        rescue(fn () => CasoCctvAtendido::enviar($caso));
+
         return redirect()
             ->route('cctv.enlace', ['token' => $token])
             ->with('cctv.atendido', [
@@ -277,6 +289,28 @@ class SeguridadCctvController extends Controller
                 'tiempo' => $caso->tiempoLegible(),
                 'saludo' => $colaborador->saludo(),
             ]);
+    }
+
+    /** @return array<int, array{id: int, nombre: string}> */
+    protected function nodosActivos(CasoCctv $caso): array
+    {
+        return Nodo::where('componente_id', $caso->componente_id)->where('activo', 1)
+            ->orderBy('orden')->orderBy('nombre')->get(['id', 'nombre'])->toArray();
+    }
+
+    /** El nodo de la persona solo si está activo; uno inactivo cuenta como «sin nodo» (como en CA-30). */
+    protected function nodoDe(Colaborador $colaborador): ?int
+    {
+        return $colaborador->nodo()->where('activo', 1)->value('id');
+    }
+
+    /** CA-31: nodo obligatorio, activo y del componente del caso. */
+    protected function nodoElegido(CasoCctv $caso, array $datos): int
+    {
+        return (int) Validator::make($datos, [
+            'nodo_id' => ['required', 'integer', Rule::exists('nodos', 'id')->where('componente_id', $caso->componente_id)->where('activo', 1)],
+        ], ['nodo_id.required' => 'Elige el nodo desde el que atiendes.', 'nodo_id.exists' => 'Elige un nodo de la lista.'], ['nodo_id' => 'nodo'])
+            ->validate()['nodo_id'];
     }
 
     /** Registrada, activa en la dependencia del enlace y en turno; si no, null. */

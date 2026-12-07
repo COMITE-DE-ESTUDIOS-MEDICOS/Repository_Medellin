@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\RolDependencia;
 use App\Models\Carpeta;
 use App\Models\CasoCctv;
+use App\Models\Cierre;
 use App\Models\Colaborador;
 use App\Models\Componente;
 use App\Models\Dependencia;
@@ -93,6 +94,7 @@ class ModulosPorComponenteTest extends TestCase
             ])->id,
             'caso' => CasoCctv::factory()->de($c)->create()->id,
             'campo' => 'soporte',
+            'n' => 1,
             'supervision' => Supervision::create([
                 'dependencia_id' => $this->dependencia->id, 'componente_id' => $c->id,
                 'supervisor_id' => $persona->id, 'supervisor_nombre' => 'Persona', 'supervisor_cedula' => $persona->documento,
@@ -144,7 +146,7 @@ class ModulosPorComponenteTest extends TestCase
 
         // Las Policies también (acciones de Filament y el menú), aunque el rol alcance.
         foreach ([Documento::class, Carpeta::class, EnlaceCarga::class, Colaborador::class, EnlaceTurno::class,
-            Marcacion::class, TipoTurno::class, PuntoCritico::class, Derivacion::class, Supervision::class, UsuarioHc::class, Estadia::class, Sede::class] as $modelo) {
+            Marcacion::class, TipoTurno::class, PuntoCritico::class, Derivacion::class, Supervision::class, UsuarioHc::class, Estadia::class, Sede::class, Cierre::class] as $modelo) {
             $this->assertFalse(Gate::forUser($super)->allows('viewAny', $modelo), $modelo);
         }
 

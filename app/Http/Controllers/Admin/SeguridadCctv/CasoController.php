@@ -9,6 +9,7 @@ use App\Models\CasoCctv;
 use App\Models\Colaborador;
 use App\Models\Documento;
 use App\Models\Nodo;
+use App\Models\PuntoCritico;
 use App\Models\User;
 use App\Services\AlmacenamientoDocumentos;
 use App\Services\Auditor;
@@ -45,18 +46,25 @@ class CasoController extends Controller
         return view('admin.seguridad-cctv.create', ['clave' => (string) Str::uuid()] + $this->listas());
     }
 
-    /** El nombre de la persona de campo activa del componente con esa cédula; nada más. */
+    /** El nombre y el nodo de la persona de campo activa del componente con esa cédula; nada más. */
     public function persona(Request $peticion): JsonResponse
     {
         $this->authorize('create', CasoCctv::class);
 
-        $nombre = Colaborador::query()
+        $persona = Colaborador::query()
             ->where('componente_id', $this->contexto->componenteId())
             ->where('documento', User::normalizarDocumento((string) $peticion->input('cedula')))
             ->where('activo', true)
-            ->value('nombre');
+            ->with('nodo:id,nombre,activo')
+            ->first();
 
-        return response()->json(['nombre' => $nombre]);
+        // CCTV-15 (CA-30): también su nodo, solo si está activo.
+        $nodo = $persona?->nodo;
+
+        return response()->json([
+            'nombre' => $persona?->nombre,
+            'nodo' => $nodo?->activo ? ['id' => $nodo->id, 'nombre' => $nodo->nombre] : null,
+        ]);
     }
 
     public function store(GuardarCasoCctvRequest $peticion): RedirectResponse
@@ -183,6 +191,10 @@ class CasoController extends Controller
         unset($datos['cedula_asignado']);
 
         $datos['colaborador_asignado_id'] = $peticion->colaboradorAsignadoId();
+        $punto = $datos['punto_critico'] ?? null;
+        unset($datos['punto_critico']);
+        $datos['punto_critico_id'] = is_numeric($punto) ? (int) $punto : null;
+        $datos['punto_critico_otro'] = $punto === 'otro' ? trim((string) $datos['punto_critico_otro']) : null;
         $datos['entidad_otra'] = $datos['entidad'] === 'otras' ? trim((string) $datos['entidad_otra']) : null;
 
         return $datos;
@@ -198,7 +210,12 @@ class CasoController extends Controller
     {
         $actual = $caso?->nodo_id;
 
+        $puntoActual = $caso?->punto_critico_id;
+
         return [
+            'puntos' => PuntoCritico::query()
+                ->where(fn (Builder $q) => $q->where('activo', true)->when($puntoActual, fn (Builder $q) => $q->orWhere('id', $puntoActual)))
+                ->orderBy('nombre')->get(['id', 'nombre']),
             'nodos' => Nodo::query()
                 ->where(fn (Builder $q) => $q->where('activo', true)->when($actual, fn (Builder $q) => $q->orWhere('id', $actual)))
                 ->orderBy('nombre')->get(['id', 'nombre']),

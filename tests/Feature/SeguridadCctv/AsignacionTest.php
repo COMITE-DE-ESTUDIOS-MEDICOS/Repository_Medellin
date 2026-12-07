@@ -140,9 +140,9 @@ class AsignacionTest extends TestCase
         $ruta = route('admin.turnos.cctv.persona');
 
         $this->actingAs($this->responsable)->postJson($ruta, ['cedula' => '1.017.000.111'])
-            ->assertOk()->assertExactJson(['nombre' => 'José Amaya Pérez']);
+            ->assertOk()->assertExactJson(['nombre' => 'José Amaya Pérez', 'nodo' => ['id' => $this->nodoJose->id, 'nombre' => $this->nodoJose->nombre]]);
         foreach (['1017000333', '1017000444', '99999', ''] as $cedula) {
-            $this->actingAs($this->responsable)->postJson($ruta, ['cedula' => $cedula])->assertOk()->assertExactJson(['nombre' => null]);
+            $this->actingAs($this->responsable)->postJson($ruta, ['cedula' => $cedula])->assertOk()->assertExactJson(['nombre' => null, 'nodo' => null]);
         }
 
         // Solo por POST, con permiso.
@@ -207,13 +207,13 @@ class AsignacionTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertSame($this->nodoJose->id, $conNodo->fresh()->nodo_id);
 
-        // PA-12: sin nodo en ninguno de los dos, se atiende igual y queda sin nodo.
+        // v1.3 (CA-31): sin nodo en ninguno de los dos, el enlace exige elegirlo (ver NodoEnEnlaceYAvisoTest).
         $this->ana->update(['nodo_id' => null]);
         $tercero = $this->caso(['numero' => 3]);
         $this->post(route('cctv.atender', ['token' => $this->token]), [
             'cedula' => '1017000222', 'numero' => '3', 'evidencia1' => $this->archivoJpg('tres.jpg'),
-        ])->assertSessionHasNoErrors();
-        $this->assertSame([CasoCctv::ATENDIDO, null], [$tercero->fresh()->estado, $tercero->fresh()->nodo_id]);
+        ])->assertSessionHasErrors('nodo_id');
+        $this->assertSame(CasoCctv::ABIERTO, $tercero->fresh()->estado);
     }
 
     public function test_doc33_ca25_corregir_quita_o_cambia_la_asignacion_y_el_nodo_con_auditoria(): void

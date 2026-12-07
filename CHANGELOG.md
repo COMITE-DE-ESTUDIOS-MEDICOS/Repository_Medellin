@@ -18,6 +18,11 @@ Cada viñeta, corta y para quien no programa.
 
 ## Sin publicar
 
+- **Excel de derivaciones:** las fotos ahora van como enlace «Ver foto». El enlace abre la foto en Documenta, solo si iniciaste sesión y tienes permiso, y cada apertura queda en la auditoría. El soporte en PDF sigue igual. El Excel sale más rápido y liviano.
+- **Excel con fotos (derivaciones, supervisión y CCTV):** ya no falla cuando el rango tiene muchas fotos.
+
+Usuarios HC (se publica cuando el superadministrador encienda el módulo):
+
 - **Causa de fallecimiento en Usuarios HC:** al marcar a una persona como «Fallecida» en «Corregir» ahora se escribe la causa (si no se conoce, «No se conoce»). Se ve en la ficha solo para quienes pueden ver la caracterización (no para Lectura), no sale en la lista ni en Ingresos y egresos, y si se cambia queda en el historial.
 - **Usuarios HC** (grupo «Personas atendidas» del menú): la ficha de cada habitante de calle atendido (pensado para Básica y Estabilización). El superadministrador enciende el módulo en cada componente desde «Componentes y nodos»; lo abren todos los roles, desde Lectura.
 - **Lista y búsqueda:** se busca por nombre, alias, documento o número de ficha, con varias palabras, sin importar tildes ni mayúsculas. Si se corrigió un dato, buscar el anterior lleva a la ficha vigente. Se ven las fichas de todos los componentes que tienen el módulo, nunca las de otra dependencia, y solo con los datos de identificación (sin fotos).
@@ -25,12 +30,19 @@ Cada viñeta, corta y para quien no programa.
 - **Foto de la persona:** se toma con la cámara o se elige de la galería, sin sello ni ubicación. No sale en la lista: se ve dentro de la ficha, al corregirla, y cada vez queda registrado quién la vio. Cambiarla conserva la anterior.
 - **Corregir una ficha** (Edición en adelante del componente donde se creó, y Administración en cualquiera): cada corrección pide su motivo y queda en el historial con el dato anterior, quién y cuándo. Si otra persona cambió la ficha mientras se editaba, el sistema avisa y no pisa su cambio.
 - **Caracterización** (salud y situación social: EPS, sustancias, discapacidad, tiempo en calle y más): todo es opcional. Cambiar o quitar un dato que ya estaba pide motivo; llenar uno vacío, no. La ven solo Edición en adelante del componente que creó la ficha, y Administración. Lectura y el otro componente ven la identificación, no la caracterización.
+
+## v2.3
+
 - Al arrastrar una carpeta a la carga de documentos, ahora avisa que se elijan los archivos de adentro (antes fallaba con «Se perdió la conexión»).
 - **Completar evidencias desde la ficha:** en Derivaciones (casos Solucionados, Edición en adelante) y en Seguridad CCTV (casos Atendidos o Cerrados, responsables, Coordinación y Administración), las tarjetas «Sin archivo» se llenan con **Cargar evidencia**, desde el celular o el computador. No se reemplaza una evidencia que ya existe (para eso se sube una nueva versión en el repositorio) y el caso no cambia. El cierre a mano por contingencia sigue siendo solo del superadministrador.
 - **Seguridad CCTV** (Atención territorial, solo en Calle): la oficina registra los requerimientos de seguridad que llegan de las cámaras, el 123 Telegram, la Policía o Espacio público, con su número (CCTV-001, CCTV-002…), entidad, fecha y hora, a quién se le pasa, nodo, descripción, ubicación, comuna y un soporte opcional.
 - La persona de campo **atiende el caso** desde un enlace de Seguridad CCTV: escribe su cédula (en turno) y el número del caso, ve la descripción, la ubicación, la comuna y el soporte, y sube hasta 3 evidencias (la primera obligatoria). No hay meta de tiempo: el tiempo de respuesta queda solo como registro.
 - Nueva casilla **Responsable de Seguridad CCTV** en la ficha del usuario (la marcan Coordinación o Administración): quien la tiene puede registrar, compartir el enlace y cerrar casos, solo en este módulo. Coordinación y Administración anulan casos con motivo.
 - **Reporte de Seguridad CCTV** con casos por estado, tiempos de respuesta, y cantidad por entidad y por comuna, y descarga en Excel.
+- Seguridad CCTV: al registrar o corregir un caso se elige el **punto crítico** (opcional) o **«Otro»** para escribirlo cuando la atención es fuera de los puntos críticos. Sale en la ficha y en el Excel.
+- Al escribir la cédula de la persona a quien se le pasa el caso, el **nodo** de esa persona se pone solo (se puede cambiar).
+- En el enlace de Seguridad CCTV, si ni el caso ni la persona tienen nodo, se pide elegir el nodo desde el que se atiende.
+- Cuando terreno atiende un caso de Seguridad CCTV, llega un **aviso por la campana** a los responsables de Seguridad CCTV y a la Coordinación del componente, en la pestaña nueva **«Seguridad CCTV»** de Notificaciones.
 - Cada persona trabaja en su **componente** (Calle, Básica o Estabilización) y ve solo lo de ese componente: sus pantallas y sus datos. Quienes ya usan Documenta quedan en Calle y ven lo mismo que antes.
 - Se crearon los componentes **Básica** y **Estabilización**, todavía sin pantallas activas: quien entra en uno de ellos ve una bienvenida que lo explica.
 - El menú muestra arriba el **componente** en el que estás. Administración trabaja en todos: toca «Componente» y elige otro.

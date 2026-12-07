@@ -4,6 +4,7 @@
     $etiqueta = 'block text-sm font-medium text-[var(--text)]';
     $ayuda = 'mt-1 text-xs text-[var(--muted)]';
     $entidad = old('entidad', $caso?->entidad);
+    $puntoElegido = (string) old('punto_critico', $caso?->punto_critico_otro ? 'otro' : $caso?->punto_critico_id);
     $requerido = old('requerido_at', ($caso?->requerido_at ?? now())->format('Y-m-d\TH:i'));
 @endphp
 
@@ -58,6 +59,24 @@
     <label for="ubicacion" class="{{ $etiqueta }}">Ubicación del requerimiento *</label>
     <input id="ubicacion" name="ubicacion" type="text" required maxlength="500" value="{{ old('ubicacion', $caso?->ubicacion) }}" class="{{ $campo }}">
     <p class="{{ $ayuda }}">Dirección, barrio o un punto de referencia.</p>
+</div>
+
+<div>
+    <label for="punto_critico" class="{{ $etiqueta }}">Punto crítico (opcional)</label>
+    <select id="punto_critico" name="punto_critico" class="{{ $campo }}"
+            onchange="var o = this.value === 'otro', c = document.getElementById('bloque-punto-otro'); c.hidden = !o; c.querySelector('input').required = o;">
+        <option value="">Sin punto crítico</option>
+        @foreach($puntos as $punto)
+            <option value="{{ $punto->id }}" @selected($puntoElegido === (string) $punto->id)>{{ $punto->nombre }}</option>
+        @endforeach
+        <option value="otro" @selected($puntoElegido === 'otro')>Otro</option>
+    </select>
+</div>
+
+<div id="bloque-punto-otro" @unless($puntoElegido === 'otro') hidden @endunless>
+    <label for="punto_critico_otro" class="{{ $etiqueta }}">¿Cuál? *</label>
+    <input id="punto_critico_otro" name="punto_critico_otro" type="text" maxlength="255" @required($puntoElegido === 'otro')
+           value="{{ old('punto_critico_otro', $caso?->punto_critico_otro) }}" class="{{ $campo }}">
 </div>
 
 <div>

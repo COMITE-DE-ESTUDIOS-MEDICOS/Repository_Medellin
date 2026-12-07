@@ -32,7 +32,7 @@ class FichaController
         Gate::authorize('view', $caso);
 
         return view('admin.seguridad-cctv.show', [
-            'caso' => $caso->load(['asignado', 'colaborador', 'nodo', 'creador', 'cerrador', 'anulador',
+            'caso' => $caso->load(['asignado', 'colaborador', 'nodo', 'puntoCritico', 'creador', 'cerrador', 'anulador',
                 ...Documento::conAutoria('soporte', 'evidencia1', 'evidencia2', 'evidencia3')]),
             'archivos' => $caso->archivos(),
         ]);

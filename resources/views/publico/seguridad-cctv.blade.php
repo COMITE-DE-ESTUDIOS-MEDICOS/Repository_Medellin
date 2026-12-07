@@ -10,7 +10,7 @@
     $tituloSeccion = 'text-base font-semibold text-[var(--text)]';
 
     // Con errores del servidor, se abre el primer paso que tiene uno.
-    $pasoDe = ['cedula' => 0, 'numero' => 1, 'justificacion' => 2, 'evidencia1' => 2, 'evidencia2' => 2, 'evidencia3' => 2];
+    $pasoDe = ['cedula' => 0, 'numero' => 1, 'nodo_id' => 1, 'justificacion' => 2, 'evidencia1' => 2, 'evidencia2' => 2, 'evidencia3' => 2];
     $pasoInicial = collect($errors->keys())->map(fn ($clave) => $pasoDe[$clave] ?? 0)->min() ?? 0;
 @endphp
 
@@ -89,6 +89,11 @@
                 <p class="text-xs font-medium text-[var(--muted)]">Comuna</p>
                 <p data-caso-comuna class="text-sm text-[var(--text)]"></p>
             </div>
+            {{-- CA-31: solo si ni el caso ni la persona tienen nodo; el servidor lo vuelve a decidir. --}}
+            <div data-caso-nodo class="hidden">
+                <label for="nodo_id" class="{{ $etiqueta }}">Nodo desde el que atiendes *</label>
+                <select id="nodo_id" name="nodo_id" disabled class="liquid-input mt-1.5 w-full py-2.5 text-base sm:text-sm"></select>
+            </div>
             <div data-caso-soporte class="hidden">
                 <p class="text-xs font-medium text-[var(--muted)]">Soporte</p>
                 <img data-caso-soporte-imagen alt="Soporte del caso" class="mt-1 hidden max-h-96 w-full rounded-lg object-contain ring-1 ring-[var(--border)]">
@@ -163,6 +168,7 @@
         const limpiar = () => {
             turno++;
             detalle.classList.add('hidden');
+            q('#nodo_id').disabled = true;
             q('[data-caso-soporte-imagen]').removeAttribute('src');
             q('[data-caso-soporte-pdf]').removeAttribute('href');
             avisar('');
@@ -174,6 +180,12 @@
             q('[data-caso-descripcion]').textContent = caso.descripcion || '';
             q('[data-caso-ubicacion]').textContent = caso.ubicacion || '';
             q('[data-caso-comuna]').textContent = caso.comuna || '—';
+            const nodo = q('[data-caso-nodo]');
+            const lista = q('#nodo_id');
+            lista.replaceChildren(new Option('Elige un nodo…', ''), ...(caso.nodos || []).map((n) => new Option(n.nombre, n.id)));
+            lista.disabled = !caso.nodos;
+            lista.required = !!caso.nodos;
+            nodo.classList.toggle('hidden', !caso.nodos);
             q('[data-caso-soporte]').classList.toggle('hidden', !caso.soporte);
             q('[data-caso-soporte-imagen]').classList.toggle('hidden', caso.soporte?.tipo !== 'imagen');
             q('[data-caso-soporte-pdf]').classList.toggle('hidden', !caso.soporte || caso.soporte.tipo === 'imagen');
