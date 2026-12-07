@@ -112,14 +112,14 @@
 
             {{-- DOC-22: la contraseña la gestiona Authentik; aquí solo la de emergencia del superadministrador. --}}
             @if($yo->es_superadmin)
-            <x-seccion-ficha icono="candado" titulo="Cambiar contraseña" descripcion="La del acceso de emergencia. Sin largo mínimo ni más reglas.">
+            <x-seccion-ficha icono="candado" titulo="Cambiar contraseña" descripcion="La del acceso de emergencia. Mínimo 12 caracteres y distinta de la actual.">
                 <form method="POST" action="{{ route('perfil.password') }}">
                     @csrf @method('PUT')
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
-                            <label for="password_actual" class="{{ $etiqueta }}">Contraseña actual</label>
-                            <input id="password_actual" name="password_actual" type="password" required class="{{ $campo }} sm:w-1/2" autocomplete="current-password">
-                            @error('password_actual')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                            <label for="current_password" class="{{ $etiqueta }}">Contraseña actual</label>
+                            <input id="current_password" name="current_password" type="password" required class="{{ $campo }} sm:w-1/2" autocomplete="current-password">
+                            @error('current_password')<p class="{{ $error }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="password" class="{{ $etiqueta }}">Contraseña nueva</label>

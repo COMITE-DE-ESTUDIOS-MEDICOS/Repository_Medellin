@@ -57,5 +57,5 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Si la validación falla, Laravel guarda lo escrito para devolverlo al formulario: nunca una contraseña.
-        $exceptions->dontFlash(['password_actual']);
+        $exceptions->dontFlash(['current_password']);
     })->create();

@@ -196,7 +196,7 @@ class IngresoAuthentikTest extends TestCase
     public function test_doc22_mi_perfil_solo_el_superadministrador_cambia_su_contrasena(): void
     {
         config(['services.authentik.base_url' => 'https://auth.cem.test']);
-        $datos = ['password_actual' => 'password', 'password' => 'ClaveNueva123', 'password_confirmation' => 'ClaveNueva123'];
+        $datos = ['current_password' => 'password', 'password' => 'ClaveNueva123', 'password_confirmation' => 'ClaveNueva123'];
 
         $editor = $this->usuarioCon(RolDependencia::Edicion, $this->dependencia);
 
@@ -222,10 +222,10 @@ class IngresoAuthentikTest extends TestCase
         $super->forceFill(['es_superadmin' => true])->save();
 
         $this->actingAs($super)->from(route('perfil.edit'))
-            ->put(route('perfil.password'), ['password_actual' => 'equivocada-secreta', 'password' => 'a', 'password_confirmation' => 'b'])
-            ->assertSessionHasErrors('password_actual');
+            ->put(route('perfil.password'), ['current_password' => 'equivocada-secreta', 'password' => 'a', 'password_confirmation' => 'b'])
+            ->assertSessionHasErrors('current_password');
 
-        $this->assertNull(session()->getOldInput('password_actual'));
+        $this->assertNull(session()->getOldInput('current_password'));
     }
 
     /**
