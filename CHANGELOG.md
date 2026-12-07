@@ -20,6 +20,7 @@ Cada viñeta, corta y para quien no programa.
 
 - **Excel de derivaciones:** las fotos ahora van como enlace «Ver foto». El enlace abre la foto en Documenta, solo si iniciaste sesión y tienes permiso, y cada apertura queda en la auditoría. El soporte en PDF sigue igual. El Excel sale más rápido y liviano.
 - **Excel con fotos (derivaciones, supervisión y CCTV):** ya no falla cuando el rango tiene muchas fotos.
+- **Auditoría:** ya no da error al mostrar la corrección de un caso de Seguridad CCTV; los cambios se leen «antes → después».
 
 Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 
@@ -30,6 +31,18 @@ Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 - **Foto de la persona:** se toma con la cámara o se elige de la galería, sin sello ni ubicación. No sale en la lista: se ve dentro de la ficha, al corregirla, y cada vez queda registrado quién la vio. Cambiarla conserva la anterior.
 - **Corregir una ficha** (Edición en adelante del componente donde se creó, y Administración en cualquiera): cada corrección pide su motivo y queda en el historial con el dato anterior, quién y cuándo. Si otra persona cambió la ficha mientras se editaba, el sistema avisa y no pisa su cambio.
 - **Caracterización** (salud y situación social: EPS, sustancias, discapacidad, tiempo en calle y más): todo es opcional. Cambiar o quitar un dato que ya estaba pide motivo; llenar uno vacío, no. La ven solo Edición en adelante del componente que creó la ficha, y Administración. Lectura y el otro componente ven la identificación, no la caracterización.
+- **Componente o estado:** la lista de Usuarios HC dice en qué componente está activa cada persona (o «Inactivo» si no está dentro de ninguna sede). Se puede filtrar por **Estado** (Todos, Activos, Inactivos) y por **Componente** (donde está activa ahora).
+- **Registrar ingreso desde la lista:** cada persona viva que no está dentro de una sede tiene el enlace «Registrar ingreso», que abre la ventana de Ingresos y egresos con la persona ya elegida (para quien puede registrar ingresos).
+
+Ingresos y egresos (se publica cuando el superadministrador encienda el módulo, junto con Usuarios HC):
+
+- **Ingresos y egresos** (grupo «Personas atendidas» del menú): cada persona que entra a una sede y sale queda como una estadía, con su fecha y hora, su sede y sus datos. El superadministrador enciende el módulo en cada componente desde «Componentes y nodos». Lectura ve la lista; Edición en adelante registra, corrige y abre la estadía completa.
+- **Registrar ingreso y egreso** (Edición en adelante): la fecha y la hora se escriben a mano, vacías al abrir, sin segundos. No se aceptan fechas futuras ni de hace más de un mes (Coordinación en adelante sí puede pasar del mes), ni estadías que se crucen con otra de la misma persona. Una persona solo puede estar dentro de una sede a la vez; si ya está en otro componente, el aviso dice cuál. Si algo no se puede guardar, el aviso dice qué corregir y lo escrito se conserva.
+- **Aviso de capacidad:** al llegar o pasar la capacidad de la sede, el sistema avisa, pero deja guardar.
+- **Sedes y capacidad** (solo el superadministrador): crear sedes, cambiarles el nombre, activarlas o desactivarlas y cambiar su capacidad (de 1 a 99.999, con fecha desde la que vale y motivo). Una sede con personas dentro no se desactiva. Las capacidades anteriores quedan guardadas.
+- **Egreso por fallecimiento:** deja a la persona como «Fallecida» en su ficha. Si se quiere reabrir o anular, el sistema pregunta «¿La persona está viva?».
+- **Corregir, reabrir y anular** (corregir: Edición en adelante; reabrir y anular: Coordinación en adelante): todo con motivo y sin borrar nada. Cada cambio queda en el historial de la estadía con el dato anterior, el nuevo, quién y cuándo. Una estadía anulada no cuenta y solo se ve con el filtro «Anuladas».
+- **Ver estadía** (Edición en adelante): muestra el ingreso, el egreso, quién los registró y el historial completo. Cada vez que se abre, queda registrado en la auditoría.
 
 ## v2.3
 

@@ -4,7 +4,7 @@
 |---|---|
 | Historia | DOC-27 |
 | Tipo | Historia de usuario · módulo nuevo · propone RN-57 a RN-61 |
-| Estado | **Aprobada** |
+| Estado | **Aprobada · Construida** (IYE-01 a IYE-10 y UHC-19 a UHC-22). Falta: la verificación en MySQL y el recorrido en el servidor de pruebas (IYE-11, Edwar); las fotos de ingreso y egreso (IYE-13) y los diagnósticos de ingreso (IYE-14), recortados para después del 15/12/2026; el manual y los datos de demostración (IYE-15). A producción junto con DOC-26 y tras PA-01 y PA-09 |
 | Versión | 1.0 |
 | Fuentes | «Sistema_HC_Especificacion_v1_6» (propuesta: F-12), secciones 3.5, 4 a 4.8 y 8 (sedes y capacidad); lo que aquí se cita de él viene de la 0.1, como en DOC-26. Decisiones de Edwar, 2026-11-20. Decisiones de Edwar al aprobar, 2026-11-24 |
 | Depende de | **DOC-25** (acceso por componente), construida: módulos por componente, pantalla «Componentes y nodos», componente de la sesión, coordinador líder, avisos y auditoría por componente. **DOC-26** (Usuarios HC), aprobada: la ficha, sus permisos, la búsqueda y el catálogo CIE-10; la necesita en `develop` el **30/11/2026** (§9) |

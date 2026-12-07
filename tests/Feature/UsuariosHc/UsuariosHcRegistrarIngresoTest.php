@@ -142,7 +142,9 @@ class UsuariosHcRegistrarIngresoTest extends TestCase
 
         $consultas(); // la primera vez carga además las dependencias del usuario
 
-        UsuarioHc::factory()->en($this->basica)->create(); // con $this->persona, dos
+        // Dos filas, una con estadía: UHC-20 carga el nombre del componente de las estadías (una consulta
+        // más desde que hay alguna), y de ahí en adelante no crece con las filas.
+        $this->activaEn($this->estabilizacion, UsuarioHc::factory()->en($this->basica)->create());
         $conDos = $consultas();
 
         foreach (range(1, 8) as $i) {

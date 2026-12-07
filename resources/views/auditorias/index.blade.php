@@ -69,13 +69,11 @@
                     </td>
                     <td class="px-4 py-3 text-[var(--text)]">{{ $registro->usuario?->name ?? 'Sistema' }}</td>
                     <td class="px-4 py-3 text-[var(--text)]">{{ $registro->etiqueta_accion }}</td>
-                    @php($datos = collect($registro->datos)->except(['origen', 'carpeta']))
+                    @php($datos = $registro->datosLegibles())
                     <td class="px-4 py-3 text-[var(--muted)]">
                         {{ $registro->descripcion }}
-                        @if($datos->isNotEmpty())
-                            <span class="block text-xs text-[var(--muted)]">
-                                {{ $datos->map(fn ($v, $k) => $k.': '.(is_array($v) ? implode(', ', $v) : $v))->join(' · ') }}
-                            </span>
+                        @if($datos !== '')
+                            <span class="block text-xs text-[var(--muted)] break-words">{{ $datos }}</span>
                         @endif
                     </td>
                     <td class="px-4 py-3 text-[var(--text)]">
