@@ -498,7 +498,7 @@ demás se prueban con DOC-26 sola.
 | CA-20 | La ficha guarda su componente de registro (el de quien la crea; para el coordinador líder, el que tenía elegido) y editarla no lo cambia | Hecha (UHC-07, UHC-12) |
 | CA-21 | Ni la lista, ni el aviso de coincidencias, ni el mensaje de documento o ficha repetidos muestran datos de caracterización o del historial de una ficha que el usuario no puede ver | Hecha (UHC-06, UHC-07); el enlace a la ficha en los avisos espera a UHC-11 |
 | CA-22 | La foto acepta JPG, JPEG, JFIF, PNG y WEBP hasta el tamaño máximo; rechaza otros formatos y fotos de más de 4096 px de lado; no aparece en Documentos; no lleva sello; cambiarla conserva la anterior y deja el cambio en el historial | Hecha (UHC-09, UHC-10); la cámara sin sello se comprueba a mano en UHC-17 |
-| CA-23 | La lista muestra el componente donde la persona tiene una estadía activa, o «Inactivo»; el filtro de estado separa Activos e Inactivos | Por construir (con DOC-27: UHC-20) |
+| CA-23 | La lista muestra el componente donde la persona tiene una estadía activa, o «Inactivo»; el filtro de estado separa Activos e Inactivos | Hecha (UHC-20) |
 | CA-24 | Edición y Coordinación editan solo a personas activas en su componente (o, sin ninguna estadía válida, del componente de registro); a una persona que hoy no está activa en ninguno solo la editan el coordinador líder y el superadministrador | Hecha (UHC-19) |
 | CA-25 | Un componente donde la persona tuvo una estadía activa o egresada ve su caracterización y su historial; una estadía anulada no da ese acceso | Hecha (UHC-19) |
 | CA-26 | Marcar «Fallecida» a una persona con estadía activa no la egresa y avisa a la Coordinación de ese componente y al coordinador líder | Hecha (UHC-21) |
