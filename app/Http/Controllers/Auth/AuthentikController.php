@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 
@@ -27,6 +28,14 @@ class AuthentikController extends Controller
 
     public function callback(Request $request, Auditor $auditor): RedirectResponse
     {
+        // La ruta ya no está en `guest` (PWD-04): con sesión abierta solo sirve
+        // para volver de la reautenticación; sin esa marca, lo que hacía `guest`.
+        if (Auth::check()) {
+            return $request->session()->pull('authentik_reautenticar')
+                ? $this->volverDeReautenticar($request)
+                : redirect()->route('inicio');
+        }
+
         try {
             $remoto = Socialite::driver('authentik')->user();
         } catch (\Throwable $e) {
@@ -69,12 +78,67 @@ class AuthentikController extends Controller
 
         Auth::login($local);
         $request->session()->regenerate();
+        $this->guardarAuthTime($request, $remoto);
         // El primer ingreso deja ligado el `sub`; los siguientes entran por él.
         $local->forceFill(['ultimo_acceso_at' => now(), 'authentik_sub' => $local->authentik_sub ?: ($sub ?: null)])->save();
 
         $auditor->registrar(AccionAuditoria::Ingreso, $local, 'Ingreso por Authentik');
 
         return redirect()->intended(route('inicio'));
+    }
+
+    /**
+     * Regreso de `ContrasenaController::verificar`: tiene que ser la misma
+     * persona de la sesión. Nunca cambia de sesión ni redirige a donde diga el
+     * navegador: solo a rutas fijas.
+     */
+    protected function volverDeReautenticar(Request $request): RedirectResponse
+    {
+        $usuario = $request->user();
+        $clave = "contrasena:{$usuario->id}";
+
+        try {
+            $remoto = Socialite::driver('authentik')->user();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('perfil.edit')->with('error', 'No se pudo confirmar tu identidad con Authentik. Inténtalo de nuevo.');
+        }
+
+        if ($this->cuentaLocalDe($remoto)?->is($usuario) !== true) {
+            RateLimiter::hit($clave, 900);
+            Log::warning('Authentik: reautenticación de otra persona', ['usuario_id' => $usuario->id]);
+
+            return redirect()->route('perfil.edit')->with('error', 'No pudimos confirmar tu cuenta del Comité. Escribe la contraseña de tu propia cuenta.');
+        }
+
+        // Solo vale si Authentik confirma que acaba de escribir la contraseña (auth_time reciente).
+        // Sin esa prueba no se asume nada, y se corta aquí para no entrar en un bucle con `verificar` (R4).
+        if (! $this->guardarAuthTime($request, $remoto) || ! ContrasenaController::ingresoReciente($request)) {
+            Log::warning('Authentik: la reautenticación no trajo un ingreso reciente', ['usuario_id' => $usuario->id]);
+
+            return redirect()->route('perfil.edit')->with('error', 'Authentik no confirmó que escribieras tu contraseña. Cierra sesión, vuelve a entrar e inténtalo otra vez.');
+        }
+
+        return redirect()->route('perfil.contrasena');
+    }
+
+    /** Guarda el `auth_time` del `id_token` (sin verificar firma: llegó directo del endpoint de token por TLS). */
+    protected function guardarAuthTime(Request $request, object $remoto): bool
+    {
+        $partes = explode('.', (string) ($remoto->accessTokenResponseBody['id_token'] ?? ''));
+        $reclamos = json_decode(base64_decode(strtr($partes[1] ?? '', '-_', '+/')), true);
+        $authTime = is_array($reclamos) ? ($reclamos['auth_time'] ?? null) : null;
+
+        if (! is_numeric($authTime)) {
+            $request->session()->forget('authentik_auth_at');
+
+            return false;
+        }
+
+        $request->session()->put('authentik_auth_at', (int) $authTime);
+
+        return true;
     }
 
     /**
