@@ -4,8 +4,8 @@
 |---|---|
 | Historia | DOC-26 |
 | Tipo | Historia de usuario · módulo nuevo · propone RN-52 a RN-56 · abre una excepción a «cada componente ve solo lo suyo» (RN-01 tal como quedó con DOC-25) · la v1.3 cambia RN-55 y RN-56 |
-| Estado | **Aprobada** (v1.1) · **v1.2 por aprobar**: mínimo de caracteres para buscar (PA-30, CA-38) · **v1.3: decisiones de José; pendiente de ratificación de Edwar en el PR a develop**: causa de fallecimiento (§5.1, PA-31 a PA-36 resueltas por José, CA-39 a CA-47) |
-| Versión | 1.3 (decisiones de José, por ratificar; la 1.2 sigue por aprobar) |
+| Estado | **Aprobada** (v1.1) · **v1.2 por aprobar**: mínimo de caracteres para buscar (PA-30, CA-38) · **v1.3: decisiones de José; pendiente de ratificación de Edwar en el PR a develop**: causa de fallecimiento (§5.1, PA-31 a PA-36 resueltas por José, CA-39 a CA-47) · **v1.4 aprobada** (Edwar, 2026-12-07, con DOC-27 v1.2): Básica sin Usuarios HC |
+| Versión | 1.4 (la 1.3 sigue por ratificar y la 1.2 por aprobar) |
 | Fuentes | «Sistema_HC_Especificacion_v1_6» (11-11-2026, de otra persona del Comité; aún sin código de fuente, se propone F-12), secciones 3 a 3.4, 7.2 y 8. Decisiones de Edwar, 2026-11-20. Respuestas por defecto aceptadas por Edwar para avanzar, 2026-11-24. Decisiones de Edwar al aprobar, 2026-11-24. [Investigación del CIE-10 y los países](investigacion-cie10-y-paises.md), 2026-11-24. Pedido y decisiones de José Amaya sobre la causa de fallecimiento, 2026-12-02 (v1.3). **Desde la 0.2 no se volvió a leer el documento v1.6 (no está disponible):** lo que aquí se cita de él viene de la 0.1 |
 | Depende de | **DOC-25** (acceso por componente), construida en todo lo que esta spec usa: módulos por componente y la pantalla «Componentes y nodos» donde el superadministrador los enciende (ACC-09), aislamiento por componente, coordinador líder, usuarios con componente (ACC-07 y ACC-08), avisos por componente (ACC-10) y auditoría por componente. **DOC-27** (estadías): lo marcado «con DOC-27» (ver §8) |
 | La necesita | **DOC-27**, que necesita en `develop` **el 30/11/2026** la tabla y el modelo de Usuarios HC, sus permisos y la búsqueda (§8) |
@@ -42,17 +42,20 @@ sus datos poco a poco, porque muchas veces no se conoce ni su nombre real.
 
 ### 1. El módulo, el listado y la búsqueda
 
-- El módulo se llama **«Usuarios HC»** y se enciende en **Básica y Estabilización**; Calle no lo
-  tiene. Como todo módulo, se decide por componente y lo cambia solo el superadministrador
+- El módulo se llama **«Usuarios HC»** y se enciende en **Estabilización, Resignificación y
+  Atención y Cuidado** (v1.4; antes decía Básica y Estabilización). **Calle y Básica no lo
+  tienen:** Básica funciona en el CISP de la secretaría y en Documenta solo es trazabilidad
+  (DOC-27 v1.2, PA-12; RN-49, RN-69). Como todo módulo, se decide por componente y lo cambia solo el superadministrador
   (RN-49). **Lo enciende Edwar**, como superadministrador, desde la pantalla «Componentes y
   nodos» de cada servidor (pruebas y producción), sin migración ni carga de datos (PA-29).
   Mientras no lo encienda, nadie lo ve. Quien es de un componente sin el módulo no lo ve en el
   menú y, si escribe la dirección, recibe «No tienes permiso».
 - Lo abren **todos los roles** de esos componentes, también Lectura. Al entrar a Documenta, una
-  persona de Básica o Estabilización llega a Usuarios HC (hoy llega a la pantalla de
-  bienvenida «tu componente todavía no tiene módulos activos»).
-- El coordinador líder lo ve cuando está parado en Básica o en Estabilización; parado en Calle,
-  no. Desde cualquiera de los dos ve **todas** las fichas de la dependencia (son las mismas).
+  persona de esos componentes llega a Usuarios HC (sin el módulo, llega a la pantalla de
+  bienvenida «tu componente todavía no tiene módulos activos», como quien es de Básica).
+- El coordinador líder lo ve cuando está parado en un componente con el módulo; parado en Calle
+  o en Básica, no. Desde cualquiera de ellos ve **todas** las fichas de la dependencia (son las
+  mismas).
 - El listado muestra a **todos los Usuarios HC de la dependencia**, no solo a los del componente
   de quien consulta. Es la única forma de encontrar una ficha que abrió otro componente antes de
   crear otra. **Ver un nombre en la lista no da permiso para ver su caracterización** (§6). Esta
@@ -311,7 +314,8 @@ excepción (PA-01). **Lo que cruza componentes:**
 - **las estadías** (DOC-27): siguen siendo de su componente;
 - **la auditoría:** Coordinación sigue viendo solo lo que hicieron los usuarios de su componente
   (DOC-25, PA-06). Si un usuario de Estabilización abre la caracterización de una persona creada
-  en Básica, eso lo ve la Coordinación de Estabilización y el coordinador líder, no la de Básica.
+  en Resignificación, eso lo ve la Coordinación de Estabilización y el coordinador líder, no la de
+  Resignificación.
 
 #### 6.2 Auditoría
 
@@ -401,7 +405,7 @@ persona no tenga estadías, la conoce el componente donde se creó su ficha (PA-
 | Causa de fallecimiento (v1.3, §5.1) | Se pide al marcar «Fallecida» desde la ficha; volver a «Viva» la quita | Igual. El egreso por «Fallecimiento» no la pide ni la cambia; volver a «Viva» desde Ingresos y egresos la quita. A quien falleció por egreso solo le completan la causa el coordinador líder y el superadministrador (PA-36) |
 
 Qué entrega DOC-26 sola, para usarla o probarla en el servidor de pruebas: el módulo encendido en
-Básica y Estabilización; crear, buscar y ver fichas en toda la dependencia; la caracterización
+los componentes que lo tienen (v1.4: Estabilización, Resignificación y Atención y Cuidado); crear, buscar y ver fichas en toda la dependencia; la caracterización
 (sin los diagnósticos ni la nacionalidad, que salen después del 15/12/2026 con sus catálogos,
 §7); editar con motivo e historial; identidades anteriores; fotos; auditoría de consultas. Lo
 que **no** puede hacer sin DOC-27: que un segundo componente vea la caracterización de una
@@ -459,7 +463,7 @@ pendientes de ratificación de Edwar en el PR a develop.
 | PA-26 | **Nueva (del plan, P-16).** La CIE-11 reemplaza a la CIE-10 hacia el **14-ago-2027** (Res. 1442 de 2024 y 1657 de 2025; el RIPS ya pide las dos desde junio de 2026). Los tres campos de diagnóstico dicen «Catálogo CIE-10» | DOC-26 registra **solo CIE-10**, con el catálogo cargado una vez. Antes de agosto de 2027, una spec aparte decide si se registra en CIE-11, en las dos (doble codificación) o se convierte, y la recarga del catálogo. Las dos van a candidatos | **Resuelta** con la respuesta por defecto |
 | PA-27 | **Nueva.** ¿Dónde queda el Excel del CIE-10 y de países que se carga? La investigación (§2.7) dice guardarlo **fuera del repositorio**; el plan (D9) lo pone **dentro**, para que el despliegue lo cargue solo. No trae datos personales; ni SISPRO ni la OMS publican una licencia escrita para la CIE-10 (investigación §2.1) | **Fuera del repositorio.** Edwar lo carga con un comando en cada servidor, como enciende el módulo (PA-29); el repositorio no guarda el archivo. El comando escribe en el registro del servidor qué archivo cargó, cuántos códigos y cuándo, y la carga se anota en el `CHANGELOG.md` (§7) | **Resuelta** (Edwar, 2026-11-24) |
 | PA-28 | **Nueva (del plan, P-05).** Cambiar o quitar una respuesta de la caracterización, ¿qué deja? | **La respuesta vigente se reemplaza y la anterior queda completa en el historial**, con su opción o código y su texto. El historial es el registro de verdad; así se cumple «nada se pierde» (constitución IV), y se escribe en `domain.md` como forma de cumplirla (§5; P-17 del plan) | **Resuelta** (Edwar, 2026-11-24) |
-| PA-29 | **Nueva.** ¿Cómo se enciende el módulo Usuarios HC en Básica y Estabilización? | **Lo enciende Edwar**, como superadministrador, desde la pantalla «Componentes y nodos» de cada servidor (construida con DOC-25, ACC-09), **sin migración ni carga de datos** | **Resuelta** (Edwar, 2026-11-24) |
+| PA-29 | **Nueva.** ¿Cómo se enciende el módulo Usuarios HC en Básica y Estabilización? | **Lo enciende Edwar**, como superadministrador, desde la pantalla «Componentes y nodos» de cada servidor (construida con DOC-25, ACC-09), **sin migración ni carga de datos** | **Resuelta** (Edwar, 2026-11-24). **v1.4:** en Estabilización, Resignificación y Atención y Cuidado; en Básica no (DOC-27 PA-12) |
 | PA-30 | **Nueva (v1.2, José, 2026-11-27).** Buscar con una o dos letras («a», «j») trae a casi toda la dependencia y hace consultas que no sirven. ¿Se pide un mínimo? | **Propuesta:** mínimo **3 letras o números**, contados después de normalizar. Con menos, **solo se busca el número de ficha exacto** (también entre las fichas anteriores), porque una ficha puede tener 1 o 2 caracteres («F7», PA-20) y es una búsqueda instantánea; si no hay, la lista lo dice. El mínimo es de la pantalla de Usuarios HC: `buscar()` no cambia, y DOC-27 decide el suyo. Además la lista espera a que la persona deje de escribir (1 segundo), lo que no cambia ninguna regla. Alternativas: mínimo 2; mínimo sin la excepción de la ficha (no se podría buscar «F7»); buscar solo al presionar Enter | **Por aprobar** (Edwar) |
 | PA-31 | **Nueva (v1.3).** ¿Cuándo se exige la causa de fallecimiento? Desde la ficha, el formulario «Corregir» manda siempre el estado vital; si la causa se exigiera siempre que diga «Fallecida», a quien falleció por un egreso (sin causa, decisión de José) no se le podría corregir ni el nombre sin escribirla | **La alternativa simple:** se exige **solo al pasar de «Viva» a «Fallecida» en «Corregir»**. Corregir cualquier otra cosa de una «Fallecida» sin causa, **incluida la fecha de fallecimiento**, no la pide. Se puede completar en cualquier momento, con motivo. Ya escrita, no se deja vacía mientras siga «Fallecida»: se reemplaza por otro texto («No se conoce») (§5.1). Descartadas: exigirla también al corregir la fecha (la propuesta), y siempre que el formulario diga «Fallecida» | **Resuelta** (José, 2026-12-02) |
 | PA-32 | **Nueva (v1.3).** ¿Qué pasa con la causa al volver a «Viva»? | **La propuesta:** se quita, como la fecha de fallecimiento, y la anterior queda en el historial con quién, cuándo y por qué (RN-55: el valor anterior nunca se pierde). Vale desde la ficha y desde Ingresos y egresos («¿La persona está viva?» → «Sí», DOC-27 §6). Marcarla «Fallecida» otra vez pide la causa de nuevo; la anterior no vuelve sola. Descartada: conservarla oculta mientras la persona está viva | **Resuelta** (José, 2026-12-02) |
@@ -476,7 +480,7 @@ demás se prueban con DOC-26 sola.
 
 | CA | Criterio | Estado (la tarea que lo cumplió; las pruebas, en tasks.md) |
 |---|---|---|
-| CA-01 | Un usuario de Básica o de Estabilización, con cualquier rol, ve «Usuarios HC» en el menú y, al entrar, llega a él; uno de Calle no lo ve y recibe rechazo por dirección directa (lista, ficha y foto). El coordinador líder lo ve parado en Básica o Estabilización y no parado en Calle | Hecha (UHC-01, UHC-06, UHC-09, UHC-11) |
+| CA-01 | Un usuario de Básica o de Estabilización, con cualquier rol, ve «Usuarios HC» en el menú y, al entrar, llega a él; uno de Calle no lo ve y recibe rechazo por dirección directa (lista, ficha y foto). El coordinador líder lo ve parado en Básica o Estabilización y no parado en Calle. **(v1.4)** Se lee «un componente con el módulo» donde dice Básica o Estabilización, y «un componente sin el módulo» (Calle o Básica) donde dice Calle: encenderlo es dato, y la prueba sigue valiendo | Hecha (UHC-01, UHC-06, UHC-09, UHC-11) |
 | CA-02 | El listado incluye las fichas creadas en el otro componente, con su componente de registro, y nunca fichas de otra dependencia | Hecha (UHC-06) |
 | CA-03 | La búsqueda normaliza el texto antes de buscar (sin tildes ni mayúsculas, «ñ» como «n», signos como espacio) y encuentra: por cada palabra en el nombre o el alias, en cualquier orden y en parte («perez juan» y «pena» encuentran a «Juan Carlos Peña Pérez»); por parte del documento aunque se escriba con puntos o espacios; y por número de ficha exacto, sin importar mayúsculas ni guiones («f-120» y «F120» encuentran a «F-120»). Da los mismos resultados en el motor de pruebas y en el de los servidores | Hecha (UHC-05, en SQLite y en MySQL el 26/11) |
 | CA-04 | Después de corregir un nombre o un documento, buscar el dato anterior lleva a la ficha vigente y lo señala como coincidencia anterior | Hecha (UHC-05, UHC-12) |
@@ -552,7 +556,8 @@ Propuestas para `docs/context/domain.md` al aprobarse (el número lo fija quien 
   abrir la ficha, sin datos de ubicación y sin quedar en la caché del navegador.
 - **RN-49:** se agrega el módulo **Usuarios HC**, encendido en Básica y Estabilización por el
   superadministrador desde «Componentes y nodos»; se abre desde Lectura. El texto «Básica y
-  Estabilización, ninguno por ahora» cambia.
+  Estabilización, ninguno por ahora» cambia. **(v1.4, aplicado el 2026-12-07 con DOC-27 v1.2:**
+  se enciende en Estabilización, Resignificación y Atención y Cuidado; Básica no tiene módulos.)
 - **RN-04 y RN-06:** se extienden a las fichas y fotos de Usuarios HC, incluidas las lecturas
   (abrir la caracterización o el historial, ver la foto). RN-04 aclara que, en Usuarios HC, la
   auditoría de una corrección no lleva los valores (están en el historial de la ficha).
@@ -771,6 +776,7 @@ Producto es Edwar, **quedan pendientes de ratificación de Edwar en el PR a deve
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.4 | 2026-12-07 | **Aprobada por Edwar** con DOC-27 v1.2 (PA-12, D-35): Básica no tiene Usuarios HC (funciona en el CISP); el módulo se enciende en Estabilización, Resignificación y Atención y Cuidado. Cambian §1, el ejemplo de §6.1, §8, PA-29, la lectura de CA-01 y la nota de RN-49. Es un dato en «Componentes y nodos»: no cambia el código. Además, por DOC-27 PA-16, la primera foto de la ficha puede llegar desde un ingreso con motivo del sistema (RN-55). La 1.3 y la 1.2 siguen como estaban |
 | 1.3 | 2026-12-02 | **Decisiones de José; pendiente de ratificación de Edwar en el PR a develop.** Pedido de José Amaya: «Causa de fallecimiento» obligatoria al marcar «Fallecida» desde la ficha. Decisiones de José: texto libre; solo en la ficha (el egreso por «Fallecimiento» de DOC-27 no la pide); la ve quien ve la caracterización, Lectura no. PA-31 a PA-36 resueltas por José el mismo día («Solo exige la causa y ya»): se exige solo al pasar de «Viva» a «Fallecida» (PA-31), ver la causa no se audita (PA-34), y se aceptan las propuestas de PA-32, PA-33, PA-35 y PA-36. Nueva §5.1; cambian §2 (fila nueva), §4, §6 (tabla), §6.1, §6.2 y §8 (fila nueva). CA-39 a CA-47 nuevos (CA-46 reescrito: la lectura no se audita). Cambian RN-55 y RN-56 (RN-61 de DOC-27 al escribirla); RN-04 y RN-54 no cambian. Notas para el arquitecto y candidatos nuevos. Lo aprobado (v1.1) y la propuesta 1.2 no cambian |
 | 1.2 | 2026-11-27 | **Propuesta, por aprobar.** Mínimo de 3 letras o números para buscar en la lista; con menos, solo el número de ficha exacto (PA-30, CA-38, §1). La lista busca cuando se deja de escribir. El resto sigue aprobado (v1.1) |
 | 1.1 | 2026-11-24 | Decisión de Edwar 2026-11-24: la ficha se compara sin guion. «F-120» = «F120» = «F--120» en la unicidad y en la búsqueda; se guarda y se muestra en mayúsculas con sus guiones; se exige al menos una letra o un número. Cambian §1, §2, PA-20, PA-22, CA-03, CA-29, RN-53 y la nota de búsqueda. Sigue aprobada |

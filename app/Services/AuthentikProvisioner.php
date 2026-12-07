@@ -55,6 +55,7 @@ class AuthentikProvisioner
         }
 
         $mensaje = null;
+        $creada = false;
 
         if (blank($usuario->authentik_id)) {
             if (blank($usuario->documento)) {
@@ -68,6 +69,7 @@ class AuthentikProvisioner
 
                 if ($pk === null) {
                     $pk = $this->crearCuenta($usuario);
+                    $creada = true;
                     $mensaje = "Creó la cuenta de {$usuario->name} en Authentik y la agregó al grupo de Documenta";
                 } else {
                     $mensaje = "Agregó a Documenta la cuenta que ya existía en Authentik de {$usuario->name}";
@@ -78,7 +80,8 @@ class AuthentikProvisioner
                 return false;
             }
 
-            $usuario->forceFill(['authentik_id' => $pk])->save();
+            // Cuenta nueva: Documenta no le pone contraseña, así que la primera vez debe elegir la suya (DOC-35).
+            $usuario->forceFill(['authentik_id' => $pk] + ($creada ? ['debe_cambiar_password' => true] : []))->save();
         }
 
         try {

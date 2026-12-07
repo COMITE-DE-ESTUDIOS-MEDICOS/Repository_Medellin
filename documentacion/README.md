@@ -72,12 +72,12 @@ geolocalización, interfaz, puesta en marcha) y se enlazan desde aquí; no se du
 | Reporte con el turno reconocido y sin ceros por nodo | DOC-19 | [Aprobada](specs/reporte-turno-reconocido-y-nodo/spec.md) | Construida |
 | Casos de derivación creados por la oficina (DC-001) | DOC-20 | [Aprobada](specs/casos-de-derivacion/spec.md) | Construida |
 | Turno por entrada y salida · cierre sin salida por cargo | DOC-21 | [Aprobada](specs/turno-por-entrada-y-salida/spec.md) | Construida |
-| Cuentas de Authentik compartidas entre las apps | DOC-22 | [Aprobada](specs/authentik-cuentas-compartidas/spec.md) | Construida |
+| Cuentas de Authentik compartidas entre las apps | DOC-22 | [Aprobada](specs/authentik-cuentas-compartidas/spec.md); v1.5 ajustada por DOC-35 | Construida; lo de la v1.5 se construye con DOC-35 |
 | Casos: comuna, gestión realizada, comentarios y paginación | DOC-23 | [Aprobada](specs/casos-comuna-gestion-y-comentarios/spec.md) | Construida |
 | Casos: soporte opcional y carga única de casos ya atendidos | DOC-24 | [Aprobada](specs/casos-soporte-opcional-y-carga-masiva/spec.md) | Construida · falta probar con un Excel real (PA-03) |
-| Acceso por componente · componentes Básica y Estabilización | DOC-25 | [Aprobada](specs/acceso-por-componente/spec.md) | Construida |
-| Usuarios HC: ficha, caracterización, búsqueda y edición con historial | DOC-26 | [Aprobada v1.1](specs/usuarios-hc/spec.md); v1.3 (causa de fallecimiento) construida, por ratificar por Edwar | Construida con DOC-26 sola, salvo la ficha y el historial (UHC-11) los catálogos CIE-10 y países (UHC-15) y los datos de demostración (UHC-16); lo de las estadías (UHC-19 a UHC-22) espera a DOC-27; verificación en MySQL y navegador (UHC-17) pendiente; manual después del 15/12. A producción junto con DOC-27 y tras PA-09 y PA-18 |
-| Ingresos y egresos de Usuarios HC · sedes y capacidad | DOC-27 | [Aprobada v1.0](specs/ingresos-y-egresos-hc/spec.md) | Plan y tareas aprobados (arranca 1/12) |
+| Acceso por componente · componentes Básica y Estabilización | DOC-25 | [Aprobada](specs/acceso-por-componente/spec.md); v1.5: Básica sin módulos (DOC-27 v1.2) | Construida (la v1.5 es un dato, sin código) |
+| Usuarios HC: ficha, caracterización, búsqueda y edición con historial | DOC-26 | [Aprobada v1.1](specs/usuarios-hc/spec.md); v1.3 (causa de fallecimiento) construida, por ratificar por Edwar; v1.4 (Básica sin Usuarios HC) aprobada con DOC-27 v1.2 | Construida con DOC-26 sola, salvo la ficha y el historial (UHC-11) los catálogos CIE-10 y países (UHC-15) y los datos de demostración (UHC-16); lo de las estadías (UHC-19 a UHC-22) espera a DOC-27; verificación en MySQL y navegador (UHC-17) pendiente; manual después del 15/12. A producción junto con DOC-27 y tras PA-09 y PA-18 |
+| Ingresos y egresos de Usuarios HC · sedes y capacidad | DOC-27 | [Aprobada v1.2](specs/ingresos-y-egresos-hc/spec.md) (Edwar, 2026-12-07: Básica como trazabilidad, foto al ingresar) | Plan y tareas de la 1.1 aprobados (arranca 1/12); la v1.2 la construye José (falta su plan y tareas). A producción tras la Ley 1581 (PA-17) |
 | Dashboard de Habitante de Calle: cupos/día y ocupación | DOC-28 | [Borrador](specs/dashboard-hc/spec.md) | Por aprobar |
 | Reportes de Habitante de Calle: reporte de cupos | DOC-29 | [Borrador](specs/reportes-hc/spec.md) | Por aprobar |
 | Cierres de periodo de Habitante de Calle | DOC-30 | [Aprobada v0.3](specs/cierres-hc/spec.md) | Aprobada (Edwar, 2026-12-02); construir después de DOC-29 |
@@ -85,5 +85,7 @@ geolocalización, interfaz, puesta en marcha) y se enlazan desde aquí; no se du
 | Infraestructura: Docker y monitoreo en pruebas, migración a AWS (Ohio) en enero de 2027 | DOC-32 | [Borrador](specs/infraestructura/spec.md) | Por aprobar |
 | Seguridad CCTV (Calle): casos, enlace de atención, cierre por responsable y reporte | DOC-33 | [Aprobada v1.0](specs/seguridad-cctv/spec.md) | En construcción |
 | Cargar evidencias desde la ficha (Derivaciones y Seguridad CCTV) | DOC-34 | [Aprobada v1.0](specs/evidencias-desde-la-ficha/spec.md) | En construcción |
+| Contraseña personalizada: cambio desde Documenta, cambio obligatorio al primer ingreso y restablecimiento | DOC-35 | [Aprobada v1.0](specs/contrasena-personalizada/spec.md) (Edwar, 2026-12-07) | Por planear. Antes de Producción: PA-09 (llave de aprovisionamiento sin permiso de contraseñas) |
+| Cargo del usuario elegido de una lista del componente | DOC-36 | [Borrador](specs/cargo-del-usuario/spec.md) | Por aprobar |
 | Habitante de Calle: plan de trabajo (calendario y alcance de DOC-25 a DOC-31) | — | [Plan de trabajo](specs/habitante-de-calle/plan-de-trabajo.md) | Borrador |
 Seguimiento: en el repositorio (`tasks.md`). Notion queda para cuando se conecte.

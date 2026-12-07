@@ -86,6 +86,9 @@ enum AccionAuditoria: string
     case CierreReabierto = 'cierre.reabierto';
     case CierreDescargado = 'cierre.descargado';
     case EvidenciaCargadaDesdeFicha = 'caso.evidencia_ficha';
+    case ContrasenaCambiada = 'contrasena.cambiada';
+    case ContrasenaEmergenciaCambiada = 'contrasena.emergencia_cambiada';
+    case ContrasenaCambioPedido = 'contrasena.cambio_pedido';
 
     public function etiqueta(): string
     {
@@ -159,6 +162,9 @@ enum AccionAuditoria: string
             self::CasoCctvAnulado => 'Anuló un caso de Seguridad CCTV',
             self::CasoCctvArchivoAbierto => 'Abrió una imagen de un caso de Seguridad CCTV',
             self::EvidenciaCargadaDesdeFicha => 'Cargó una evidencia desde la ficha',
+            self::ContrasenaCambiada => 'Cambió su contraseña',
+            self::ContrasenaEmergenciaCambiada => 'Cambió su contraseña de emergencia',
+            self::ContrasenaCambioPedido => 'Pidió el cambio de contraseña de una persona',
             self::EstadiaIngreso => 'Registró un ingreso',
             self::EstadiaEgreso => 'Registró un egreso',
             self::EstadiaCorregida => 'Corrigió una estadía',

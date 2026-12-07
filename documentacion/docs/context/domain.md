@@ -128,14 +128,20 @@ DOC-22 la cuenta de Authentik es **una por persona, compartida entre las apps**:
 - su usuario es la cédula (`^[0-9A-Z]{3,20}$`);
 - dar acceso la crea sin contraseña, o la agrega al grupo de Documenta si ya existía;
 - desactivar a la persona la saca del grupo, sin desactivar su cuenta;
-- Documenta nunca cambia el nombre, el correo, el usuario ni la contraseña de esa cuenta;
-- la contraseña la define cada persona en Authentik, con un enlace de recuperación de un solo
-  uso;
+- Documenta nunca cambia el nombre, el correo ni el usuario de esa cuenta. **La contraseña
+  solo la cambia a pedido de la propia persona, sobre su propia cuenta y con la sesión
+  abierta, desde «Mi perfil»**, con una llave de servicio exclusiva para eso (DOC-35). Dar
+  acceso, editar, desactivar y sincronizar nunca envían contraseñas;
+- la contraseña la define cada persona: con un enlace de recuperación de un solo uso, o con una
+  contraseña temporal que Documenta obliga a cambiar antes de dejarla entrar; nunca se entrega
+  una contraseña temporal sin esa marca;
 - se entra por Authentik: la primera vez por el usuario, después por el `sub`, nunca por el
   correo;
-- el formulario propio queda solo para el superadministrador, como acceso de emergencia.
+- el formulario propio queda solo para el superadministrador, como acceso de emergencia;
+- la contraseña de emergencia del superadministrador vive solo en Documenta, con largo mínimo,
+  límite de intentos y auditoría.
 
-*Origen:* F-02, DOC-22, DOC-25 · *Código:* `UsuarioController`, `AuthentikProvisioner`, `Auth\AuthentikController`, `Auth\SesionController`.
+*Origen:* F-02, DOC-22, DOC-25, DOC-35 · *Código:* `UsuarioController`, `AuthentikProvisioner`, `Auth\AuthentikController`, `Auth\SesionController`.
 
 **RN-04. Todo cambio deja auditoría.** Quién, qué, cuándo, IP y navegador. Inactivar
 exige motivo.
@@ -151,8 +157,11 @@ solo abre los módulos de su componente y, dentro de ellos, lo que su rol permit
 la cambia solo el superadministrador. Los módulos son Documentos, Turnos, Derivaciones,
 Supervisión y Seguridad CCTV (`seguridad_cctv`), más los de Habitante de Calle (Usuarios HC
 (`usuarios_hc`, DOC-26) e Ingresos y egresos, DOC-27). Calle nace con Documentos, Turnos,
-Derivaciones y Supervisión; Básica y Estabilización nacen sin ninguno y el superadministrador
-les enciende **Usuarios HC** desde «Componentes y nodos» (sin migración ni carga de datos).
+Derivaciones y Supervisión; los demás componentes nacen sin ninguno. El superadministrador
+enciende **Usuarios HC** e **Ingresos y egresos** desde «Componentes y nodos» (sin migración ni
+carga de datos) en los componentes que reciben personas en una sede: **Estabilización,
+Resignificación y Atención y Cuidado**. **Básica no tiene módulos** (tampoco Usuarios HC):
+funciona en el CISP de la secretaría y en Documenta solo es trazabilidad (RN-69).
 Usuarios HC lo abren todos los roles, desde Lectura. Los demás los enciende el
 superadministrador. El menú
 muestra solo los módulos del componente, y abrir por dirección directa una pantalla, una
@@ -162,7 +171,7 @@ de bienvenida que dice que su componente todavía no tiene módulos activos (o, 
 que pida a su coordinación que se lo asignen). Perfil, campana, manual y tema siguen para
 todos. Los módulos se marcan en «Componentes y nodos», en el campo «Módulos», que ve y
 guarda solo el superadministrador.
-*Origen:* DOC-25, DOC-33 · *Código:* `Componente::MODULOS`, `componentes.modulos`, Gate `modulo`, rutas `can:modulo,'…'`, trait `ExigeModulo` en las Policies, `InicioController`, `inicio.blade.php`.
+*Origen:* DOC-25, DOC-33, DOC-27 v1.2 (PA-12, D-34) · *Código:* `Componente::MODULOS`, `componentes.modulos`, Gate `modulo`, rutas `can:modulo,'…'`, trait `ExigeModulo` en las Policies, `InicioController`, `inicio.blade.php`.
 
 **RN-50. Coordinador líder.** Es el rol Administración: no pertenece a ningún componente,
 ve y trabaja todos los de la dependencia y da los permisos (crea usuarios y les asigna
@@ -210,7 +219,10 @@ configuración (`excluyentes`).
 *Origen:* DOC-26 (PA-05) · *Código:* `config/repositorio.php` (`usuarios_hc`), `UsuarioHc::CAMPOS`, `FichasUsuariosHc::guardarCaracterizacion`.
 
 **RN-55. Corregir con motivo e historial.** Corregir la identificación, el estado vital o la
-foto pide **motivo** siempre, aunque el dato estuviera vacío (también la primera foto). En la
+foto pide **motivo** siempre, aunque el dato estuviera vacío (también la primera foto).
+**Excepción (DOC-27 v1.2, PA-16):** cuando la foto de un ingreso pasa a una ficha sin foto
+vigente (RN-70), el motivo lo pone el sistema («Foto del ingreso en <sede>, <fecha>»), no quien
+registra; si la ficha ya tiene foto, no se toca. En la
 caracterización, el motivo se pide al cambiar o quitar un dato que ya estaba informado; llenar
 un campo vacío no lo pide, pero queda en el historial.
 **(v1.3, decisiones de José; por ratificar por Edwar)** Al pasar de «Viva» a «Fallecida» desde la
@@ -230,7 +242,7 @@ reemplaza, y la anterior queda completa en el historial (código antes y despué
 cuándo y motivo), que es el registro de verdad; la foto anterior se conserva. Borrar esa fila es
 una **excepción explícita a «no borrar»** (constitución IV; ver «Estados»). La ficha, sus
 identidades, sus fotos y su historial no se borran nunca.
-*Origen:* DOC-26 (PA-04, PA-28, P-17) · *Código:* `FichasUsuariosHc::corregir`, `cambiarEstadoVital`, `guardarCaracterizacion`, `usuario_hc_cambios`, `UsuarioHcPolicy::update`.
+*Origen:* DOC-26 (PA-04, PA-28, P-17), DOC-27 v1.2 (PA-16) · *Código:* `FichasUsuariosHc::corregir`, `cambiarEstadoVital`, `guardarCaracterizacion`, `usuario_hc_cambios`, `UsuarioHcPolicy::update`.
 
 **RN-56. Datos sensibles del Usuario HC.** La caracterización y el historial los ven, desde
 Edición, los componentes que **conocen** a la persona (el de registro; con DOC-27, también el
@@ -241,7 +253,10 @@ ver la foto queda auditado cada vez; la auditoría
 general guarda de cada corrección solo los campos y el motivo, no los valores. La foto es parte
 de la identificación (la puede ver todo componente con el módulo), no sale en la lista: se ve
 solo dentro de la ficha (al verla y en la pantalla de corregir), se
-guarda sin datos de ubicación y el navegador no la guarda en su caché. Marcar «Fallecida» a
+guarda sin datos de ubicación y el navegador no la guarda en su caché. **(DOC-27 v1.2, PA-16)**
+La foto de ingreso que se copia a una ficha sin foto es la foto de la persona y se ve como ella;
+la foto de la estadía sigue viéndose solo en su componente (Edición en adelante) y por el
+superadministrador. Marcar «Fallecida» a
 alguien con estadía activa avisa por la campana a la Coordinación de ese componente y al
 coordinador líder (UHC-21). Con DOC-27 llega además que la lista diga el componente donde la
 persona está activa o «Inactivo» (UHC-20; aún no existe).
@@ -250,7 +265,27 @@ escribe con el estado vital, es un dato de salud: la ven los mismos que ven la c
 Lectura y los componentes que no conocen a la persona ven el estado vital y la fecha, no la
 causa. No sale en la lista, la búsqueda, los avisos ni en Ingresos y egresos. Verla no se audita,
 como la edad (PA-34); sus correcciones se auditan sin el texto.
-*Origen:* DOC-26 (PA-11, PA-15, PA-17) · *Código:* `UsuarioHcPolicy::verCaracterizacion`, `UsuarioHc::conocidaPor`, `UsuarioHcFotoController`, `AccionAuditoria::UsuarioHcConsultado`, `UsuarioHcFotoVista`.
+*Origen:* DOC-26 (PA-11, PA-15, PA-17), DOC-27 v1.2 (PA-16) · *Código:* `UsuarioHcPolicy::verCaracterizacion`, `UsuarioHc::conocidaPor`, `UsuarioHcFotoController`, `AccionAuditoria::UsuarioHcConsultado`, `UsuarioHcFotoVista`.
+
+### Ingresos y egresos
+
+RN-57 a RN-61 (DOC-27) pasan a esta sección con IYE-12 (José); mientras tanto están solo en su
+spec.
+
+**RN-69. Básica como trazabilidad.** Básica no tiene sedes ni módulos en Documenta: funciona en
+el CISP de la secretaría. Quien ingresa a una sede con la procedencia «Atención básica» lleva,
+obligatorio, el **lugar de atención básica** del que viene (Centro 24 Horas, Diagnóstico y
+Derivación, Transitorio San Juan), de una lista configurable que guarda opción y texto; no tiene
+cupos ni estadías. Con otra procedencia, el campo no se pide ni se acepta.
+*Origen:* D-34, DOC-27 v1.2 (PA-12, PA-14; D-35) · *Código:* aún no construido.
+
+**RN-70. Foto al ingresar.** Todo ingreso lleva foto de la persona, tomada con la cámara o
+elegida como archivo, sin sello ni datos de ubicación. Si no se puede (la persona no autoriza, no
+hay con qué), se marca «No se pudo tomar la foto» con su motivo obligatorio y el ingreso se guarda
+igual. La foto se agrega o cambia después con «Corregir ingreso», con motivo, sin perder la
+anterior. Si la ficha no tiene foto, la de ingreso pasa también a la ficha (RN-55, RN-56). La foto
+de egreso no cambia: opcional.
+*Origen:* D-34, DOC-27 v1.2 (PA-15 a PA-19; D-35). PA-17 (Ley 1581) bloquea producción · *Código:* aún no construido.
 
 ### Seguridad CCTV
 
@@ -322,8 +357,10 @@ del enlace.
 dirección y coordenadas, sin logos. **Excepción:** la foto de la persona en Usuarios HC va
 sin sello ni coordenadas: es un retrato para identificar, no la evidencia de una actuación, y
 las coordenadas serían un dato personal más sin uso (PA-15 de DOC-26). Se puede tomar con la
-cámara o elegir de la galería.
-*Origen:* D-01, DOC-26 · *Código:* `resources/js/foto-georreferencial.js`, `x-campo-archivo` sin `data-sello`.
+cámara o elegir de la galería. **Lo mismo vale para las fotos de ingreso y egreso** de Ingresos y
+egresos (DOC-27): sin sello ni ubicación, y se pueden tomar con la cámara o elegir como archivo
+(no aplica RN-42).
+*Origen:* D-01, DOC-26, DOC-27 v1.2 · *Código:* `resources/js/foto-georreferencial.js`, `x-campo-archivo` sin `data-sello`.
 
 ### Turnos
 
@@ -561,7 +598,7 @@ No hay tabla `parametros` (constitución, stack). Los valores viven en tres luga
 |---|---|---|
 | `config/repositorio.php` | Formatos y tamaño máximo (25 MB), cargas por tandas (300 / 50 / 150 MB), lado máximo de las fotos, horario hábil, festivos 2026–2027, elementos por página | Desarrollo (y variables del `.env`) |
 | Reglas del componente (`Componente::REGLAS`, pantalla «Componentes y nodos») | Jornada esperada, tolerancia, duración máxima, turnos por día, tramos de descanso, ventanas de reconocimiento (90/180 min), aviso «no registró entrada» (30 min), foto y ubicación obligatorias, autorregistro, cargos | Coordinación en adelante |
-| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV y los de Habitante de Calle (RN-49) | Solo el superadministrador, en «Componentes y nodos» → Módulos. Al arrancar, Calle tiene los cuatro primeros y Básica y Estabilización ninguno (migración); **Usuarios HC** (`usuarios_hc`, DOC-26) lo enciende el superadministrador en Básica y Estabilización, sin migración |
+| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV y los de Habitante de Calle (RN-49) | Solo el superadministrador, en «Componentes y nodos» → Módulos. Al arrancar, Calle tiene los cuatro primeros y Básica y Estabilización ninguno (migración); **Usuarios HC** (`usuarios_hc`, DOC-26) e **Ingresos y egresos** (DOC-27) los enciende el superadministrador en Estabilización, Resignificación y Atención y Cuidado, sin migración. Básica no tiene módulos (RN-49) |
 | Listas de Usuarios HC (`config/repositorio.php`, bloque `usuarios_hc`, DOC-26) | Las opciones cortas de la caracterización (tipos de documento, EPS, sustancias, discapacidad…), cuáles están retiradas y cuáles se excluyen entre sí (RN-54) | Desarrollo (Edwar) y despliegue; sin pantalla. Una opción retirada se marca, no se quita |
 | Catálogos CIE-10 y países (`catalogo_cie10`, `catalogo_paises`, DOC-26) | Diagnósticos y nacionalidad: tablas de referencia de SISPRO, solo lectura, no son parámetros del negocio | Edwar, con un comando que se corre **una sola vez** en cada servidor y con el archivo fuera del repositorio. **Aún no construido** (UHC-15): hasta entonces los campos de diagnóstico y nacionalidad no aparecen |
 | Catálogo de la malla («Tipos de turno», «Puntos críticos») | Códigos, horarios, días y horas de nómina; puntos con ubicación | Edición en adelante |

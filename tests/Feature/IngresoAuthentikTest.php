@@ -215,6 +215,19 @@ class IngresoAuthentikTest extends TestCase
         $this->assertTrue(Hash::check('ClaveNueva123', $super->fresh()->password));
     }
 
+    /** Una validación fallida no deja la contraseña actual guardada en la sesión (old input). */
+    public function test_la_contrasena_actual_no_queda_en_la_sesion_si_falla_la_validacion(): void
+    {
+        $super = $this->usuarioCon(RolDependencia::Edicion, $this->dependencia);
+        $super->forceFill(['es_superadmin' => true])->save();
+
+        $this->actingAs($super)->from(route('perfil.edit'))
+            ->put(route('perfil.password'), ['password_actual' => 'equivocada-secreta', 'password' => 'a', 'password_confirmation' => 'b'])
+            ->assertSessionHasErrors('password_actual');
+
+        $this->assertNull(session()->getOldInput('password_actual'));
+    }
+
     /**
      * Lo que responde Authentik al volver del ingreso, sin salir a la red.
      * Con varios juegos de reclamos, cada ingreso devuelve el siguiente.

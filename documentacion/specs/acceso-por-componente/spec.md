@@ -5,7 +5,7 @@
 | Historia | DOC-25 |
 | Tipo | Historia de usuario · cambia RN-01, RN-02, RN-03 y a quién avisan RN-23, RN-25, RN-33 y RN-45; agrega RN-49 a RN-51 |
 | Estado | **Aprobada · Construida** |
-| Versión | 1.3 |
+| Versión | 1.5 |
 | Fuentes | Pedido y decisiones de Edwar, 2026-11-20 y 2026-11-23. Documento «Sistema_HC_Especificacion_v1_6» (de otra persona; **aún no está en `fuentes/`**, se propone F-12), secciones 1, 7 y 8, de las que aquí solo se usan las decisiones que Edwar tomó. F-06 (reunión del 9-10-2026: componentes Calle, Básica, Estabilización) |
 | Redactó | Claude |
 | Aprobó (Dueño de Producto) | Edwar, 2026-11-23 |
@@ -47,7 +47,10 @@ Al arrancar:
 | Estabilización | Ninguno, hasta que existan los de Habitante de Calle |
 
 Después se sumaron Seguridad CCTV (DOC-33, se enciende en Calle desde la pantalla), Usuarios HC
-(DOC-26) e Ingresos y egresos (DOC-27); la lista vigente está en RN-49.
+(DOC-26) e Ingresos y egresos (DOC-27); la lista vigente está en RN-49. **(v1.5, DOC-27 v1.2,
+D-34)** Básica sigue **sin módulos**, también sin Usuarios HC: funciona en el CISP de la
+secretaría. Usuarios HC e Ingresos y egresos se encienden en Estabilización, Resignificación y
+Atención y Cuidado.
 
 - **Documentos es solo de Calle** (decisión de Edwar). Como los documentos y las carpetas no
   pertenecen a un componente, este módulo **no se puede encender en un segundo componente**
@@ -155,8 +158,8 @@ Los avisos de versión (RN-37) siguen llegando a todos.
 
 Los módulos del sistema «Habitante de Calle» van en sus propias specs: Usuarios HC (DOC-26),
 Ingresos y egresos (DOC-27), Dashboard (DOC-28), Reportes (DOC-29), Cierres (DOC-30) y
-Unificación (DOC-31). Esta spec solo deja listo el lugar donde se van a encender, en Básica y
-Estabilización. El calendario está en
+Unificación (DOC-31). Esta spec solo deja listo el lugar donde se van a encender (v1.5: en
+Estabilización, Resignificación y Atención y Cuidado; Básica no lleva módulos). El calendario está en
 [`habitante-de-calle/plan-de-trabajo.md`](../habitante-de-calle/plan-de-trabajo.md).
 
 **Excepción que piden esas specs:** DOC-26 necesita que la búsqueda de fichas de Usuarios HC
@@ -279,6 +282,7 @@ Estas reglas ya están en `docs/context/` (ACC-15, versión 1.4):
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.5 | 2026-12-07 | Por DOC-27 v1.2 (aprobada por Edwar, 2026-12-07, D-35): Básica no tiene módulos, tampoco Usuarios HC; los módulos de Habitante de Calle se encienden en Estabilización, Resignificación y Atención y Cuidado (§1, «Fuera de alcance»). Es un dato en «Componentes y nodos»: no cambia el código ni los criterios construidos |
 | 1.4 | 2026-11-30 | Construida (ACC-01 a ACC-15): las «Reglas que cambian» ya están en `docs/context/` y cada criterio tiene su prueba. Sin cambios de comportamiento |
 | 1.3 | 2026-11-24 | Decisiones de Edwar tras la revisión de ACC-11: la auditoría guarda el componente (PA-06), y Administración recibe los avisos manuales (P-04 del plan) |
 | 1.2 | 2026-11-24 | Las «Reglas que cambian» pasan a `docs/context/` (RN-01, RN-02, RN-03, RN-23, RN-25, RN-33, RN-45; nuevas RN-49 a RN-51; actores y glosario) con ACC-15. Lo que depende de ACC-07 a ACC-10 queda marcado como pendiente allí |

@@ -3,8 +3,12 @@
 > **Estado: Aprobadas por Edwar (2026-11-24)**, con el plan (P-01 a P-07 por defecto; UHC-11 al 11/12). Spec v1.0 aprobada.
 > **Ajustado tras revisión de QA (2026-11-25):** contenido de IYE-01, 02, 03, 04, 05, 07, 08, 09, 10, 12 y UHC-19 a 22;
 > pruebas de CA-12, 15, 17, 20, 26 y 31; holgura recontada (1,0, no 1,25). Ninguna fecha de entrega cambia.
+> **v1.2 (2026-12-07), aprobadas por Edwar el mismo día** (P-08 a P-10 por defecto): IYE-16 a IYE-23 (lugar de atención básica y foto
+> al ingresar), de José salvo IYE-22 (datos del servidor de pruebas, Edwar). Cambian el alcance de
+> IYE-13 (solo foto de egreso), IYE-11 (componentes del servidor de pruebas) e IYE-15 (el seeder ya
+> existe; su ajuste va en IYE-21).
 
-Prefijo `IYE`. Plan: [plan.md](plan.md). Spec: [spec.md](spec.md) v1.0. Pruebas en
+Prefijo `IYE`. Plan: [plan.md](plan.md). Spec: [spec.md](spec.md) v1.2. Pruebas en
 `tests/Feature/IngresosEgresos/`, con nombres `test_doc27_caNN_…`. Una tarea a la vez, cada una
 con la suite completa pasando.
 
@@ -33,8 +37,8 @@ que llegan a `develop`.
 | UHC-21 | (DOC-26) «Fallecida» desde la ficha con estadía activa: aviso **solo** a Coordinación de ese componente y a Administración, activos (`usuariosDelComponente(...)->wherePivotIn('rol', [Coordinacion, Administracion])->where('activo', true)`, como `DerivacionPendiente` sin Edición), tipo nuevo en la campana; no egresa. Prueba propia de DOC-27 además de la de DOC-26 | DOC-26 CA-26; DOC-27 CA-31 | Backend | Edwar | 0,25 | IYE-02, UHC-12 | Hecha (2026-11-30; ver `usuarios-hc/tasks.md`). |
 | UHC-20 | (DOC-26) Lista de Usuarios HC: «componente o estado» con `with('estadiaActiva…')` (columnas limitadas, solo el nombre del componente; sin N+1) y filtro de estado con subconsulta sobre `Estadia::entreComponentes()` | DOC-26 CA-23 | Frontend | José | 0,5 | IYE-02, UHC-06 | Pendiente |
 | UHC-22 | (DOC-26) «Registrar ingreso» en la lista de Usuarios HC: enlace a `ingresos-egresos.index` con `tableAction=registrarIngreso`, `tableActionArguments[usuario_hc]=ID` y `actionComponent=estadias` (plan D7), solo para quien puede (módulo encendido y `create` de `Estadia`) y personas vivas sin activa. Prueba con `Livewire::withQueryParams(...)` que la ventana abre con la persona puesta, y que un ID de otra dependencia, fallecida o con activa deja el campo vacío | DOC-26 CA-27 | Frontend | José | 0,25 | IYE-05, UHC-06 | **Hecha 2026-12-02.** Acción de fila «Registrar ingreso» en `Livewire\UsuariosHc\Listado` (enlace con `tableAction`, `tableActionArguments[usuario_hc]` y `actionComponent=estadias`; `aria-label` con el nombre), autorizada por módulo `ingresos_egresos` + `create` de `Estadia` (calculado una vez por petición) y visible solo para vivas sin activa en ningún componente (con `estadiasValidas` ya cargadas: sin consultas nuevas). En `Estadias.php`, `personaDeLaDireccion()`: solo dígitos (MySQL convertiría «1abc» en 1), si la persona no puede ingresar el campo queda vacío con el aviso «Elige la persona», y limpia los parámetros de la dirección (Filament no lo hace: recargar volvía a abrir la ventana y dejaba el ID a la vista). Pruebas en `UsuariosHcRegistrarIngresoTest` y `UsuariosHcRegistrarIngresoCasosTest` |
-| IYE-11 | **Verificación.** Suite completa; `IngresosEgresos` contra MySQL (`DB_CONNECTION=mysql DB_DATABASE=documenta_pruebas_mysql DB_URL= php artisan test --filter=IngresosEgresos`) con las 8 consultas del plan; zona horaria de cada servidor; encender el módulo en Básica y Estabilización del servidor de pruebas; recorrido con un usuario de cada rol en Básica, Estabilización y Calle, en celular | — (repite CA-04, CA-08, CA-22, CA-23 en MySQL) | Backend | Edwar | 0,5 | todas las anteriores | Pendiente |
-| IYE-12 | **Documentación.** La lista del plan («Documentación»): RN-57 a RN-61, RN-49, RN-04, RN-06, RN-13, estados, glosario, `docs/FILAMENT.md` (saltos de scope, `datetime-local`, `actionComponent` para abrir una acción desde la dirección), `CHANGELOG.md`, estado de la spec, `README`. En «Nada se borra»: las `estadia_respuestas` se reemplazan al corregir y el historial de la estadía es el registro de verdad. Sin el manual | — | Frontend (docs) | José | 0,25 | IYE-10 (lo que falte lo cierra Edwar en IYE-11) | Pendiente |
+| IYE-11 | **Verificación.** Suite completa; `IngresosEgresos` contra MySQL (`DB_CONNECTION=mysql DB_DATABASE=documenta_pruebas_mysql DB_URL= php artisan test --filter=IngresosEgresos`) con las 8 consultas del plan; zona horaria de cada servidor; encender el módulo en Básica y Estabilización del servidor de pruebas; recorrido con un usuario de cada rol en Básica, Estabilización y Calle, en celular. **(v1.2)** Los componentes del servidor de pruebas los deja IYE-22 (Estabilización, Resignificación y Atención y Cuidado con el módulo; Básica y Calle sin él); suma los puntos 10 a 12 de MySQL del plan («MySQL, dentro de IYE-11») y el recorrido de la foto en celular y en computador. **+0,25** | — (repite CA-04, CA-08, CA-22, CA-23 en MySQL; v1.2: CA-21, CA-41, CA-44 en el servidor) | Backend | Edwar | 0,75 | todas las anteriores, IYE-16 a IYE-22 | Pendiente |
+| IYE-12 | **Documentación.** La lista del plan («Documentación»): RN-57 a RN-61, RN-49, RN-04, RN-06, RN-13, estados, glosario, `docs/FILAMENT.md` (saltos de scope, `datetime-local`, `actionComponent` para abrir una acción desde la dirección), `CHANGELOG.md`, estado de la spec, `README`. En «Nada se borra»: las `estadia_respuestas` se reemplazan al corregir y el historial de la estadía es el registro de verdad. Sin el manual. **(v1.2)** RN-49, RN-13, RN-55 y RN-56 ya se aplicaron el 2026-12-07 con la spec: aquí no se reescriben; quedan RN-57 a RN-61 | — | Frontend (docs) | José | 0,25 | IYE-10 (lo que falte lo cierra Edwar en IYE-11) | Pendiente |
 
 **Suma hasta el 15/12:** IYE 8,75 días-persona (Edwar 6,75; José 2) + UHC de DOC-27 1,5 (Edwar
 0,75; José 0,75) = **10,25**.
@@ -43,12 +47,36 @@ que llegan a `develop`.
 
 | Tarea | Qué | CA | Tipo | Quién | Est. | Depende | Estado |
 |---|---|---|---|---|---|---|---|
-| IYE-13 | **Fotos de ingreso y egreso.** Migración `estadia_fotos`; recodificación GD compartida con UHC-09 (se extrae si quedó dentro de `FichasUsuariosHc`); campo sin sello (UHC-10); ruta con `verFotos`, `no-store`, CSP, `EstadiaFotoVista` cada vez; reabrir conserva la foto de egreso en el historial. Prueba con JPEG con EXIF y GPS subido sin navegador | CA-35, CA-19 (foto), CA-32 (foto) | Backend + frontend | Por asignar | 1 | UHC-09, UHC-10 | Recortada |
+| IYE-13 | **Foto de egreso** (v1.2: **cambia de alcance**; la de ingreso pasó a IYE-18 a IYE-20). Sobre lo que deja IYE-18: columna `tipo` en `estadia_fotos` (las existentes, `ingreso`), `estadias.foto_egreso_id`; campo opcional en «Registrar egreso» y «Corregir egreso» con el mismo campo de IYE-20; la ruta de IYE-19 con `{tipo}`; reabrir conserva la foto de egreso en el historial (plan D11, D13 a D15). Prueba con JPEG con EXIF y GPS subido sin navegador | CA-35 (egreso), CA-19 (foto de egreso), CA-32 (foto de egreso) | Backend + frontend | Por asignar | 0,5 (antes 1) | IYE-18, IYE-19, IYE-20 | Recortada |
 | IYE-14 | **Diagnósticos de ingreso.** `estadia_respuestas` con `campo = diagnosticos`, `fuente = cie10`; selector como UHC-14 con el texto guardado; oculto sin catálogo; en ingreso y en corregir ingreso | CA-36 | Backend + frontend | Por asignar | 0,5 | UHC-14 (y UHC-15 para el uso real) | Recortada |
-| IYE-15 | **Manual y datos de demostración.** Sección del manual; `DemoIngresosEgresosSeeder` (local, ficticio) | — | Frontend (docs) + backend | Por asignar | 0,5 | IYE-12 | Recortada |
+| IYE-15 | **Manual y datos de demostración.** Sección del manual (v1.2: con el lugar de atención básica y la foto al ingresar, incluida «No se pudo tomar la foto»); `DemoIngresosEgresosSeeder` (local, ficticio) | — | Frontend (docs) + backend | Por asignar | 0,25 (antes 0,5) | IYE-12, IYE-23 | Recortada. **(v1.2)** El seeder ya existe (commit `c164d18`); su ajuste por Básica va en IYE-21. Queda el manual |
 
-**2 días-persona** después del 15/12, antes de producción (que espera además a jurídica y a las
-sedes reales).
+**1,25 días-persona** después del 15/12 (antes 2: la foto de ingreso pasó a la 1.2 y el seeder ya
+existe), antes de producción (que espera además a jurídica y a las sedes reales).
+
+## Versión 1.2: lugar de atención básica y foto al ingresar (José)
+
+Spec v1.2 (aprobada 2026-12-07), plan D12 a D18. Se construye **antes de producción** (PA-18), en
+`josedev`, una tarea a la vez y en este orden. Pruebas nuevas en
+`tests/Feature/IngresosEgresos/FotoYLugarDeIngresoTest.php` con nombres `test_caNN_…`. Ninguna toca
+las llamadas a `CierresDePeriodo::exigirAbiertos`, y la carpeta `tests/Feature/Cierres/` corre en
+cada una.
+
+| Tarea | Qué | CA | Tipo | Quién | Est. | Depende | Estado |
+|---|---|---|---|---|---|---|---|
+| IYE-16 | **Lugar de atención básica, servidor.** Migración `2026_12_07_000001_lugar_basica_en_estadias` (`lugar_basica`, `lugar_basica_texto`, nulos; reversible); `lugares_basica` en `config/repositorio.php` (tres lugares, `retiradas`); `Estadia::PROCEDENCIA_BASICA` y las dos columnas en `$fillable`; en `RegistroEstadias`, `LISTAS` y `ETIQUETAS` con `lugar_basica` y un método hermano de `comuna()`: obligatorio con «Atención básica», rechazado con otra procedencia; en `corregirIngreso`, se vacía al dejar de ser básica y entra en `filasDeCambio` (plan D12). Ajusta la prueba de CA-33 de `RegistrarIngresoTest` (procedencia `atencion_basica` sin lugar) | CA-37 (servidor), CA-38, CA-39 (historial y auditoría) | Backend | José | 0,5 | — | Pendiente |
+| IYE-17 | **Lugar de atención básica, pantalla.** `Select` `lugar_basica` en `camposDelIngreso()` (visible y obligatorio con «Atención básica», opciones con `lista('lugares_basica', actual)`); `fillForm` de «Corregir ingreso»; «Ver estadía» lo muestra en el ingreso y su etiqueta en el mapa del historial (`ver.blade.php`) | CA-37 (ventana), CA-39 («Ver estadía») | Frontend | José | 0,25 | IYE-16 | Pendiente |
+| IYE-18 | **Foto de ingreso, servidor.** Migración `2026_12_07_000002_fotos_de_ingreso` (`estadia_fotos`; `estadias.foto_ingreso_id` sin FK y `sin_foto_motivo`); modelo `FotoEstadia` y `Estadia::fotoIngreso()`; `GuardarUsuarioHcRequest::reglasFoto()` (la ficha la usa también); en `FichasUsuariosHc`, `escribirFoto()` público y `ponerFotoDeIngreso()` (historial y auditoría de la ficha con el motivo del sistema); `registrarIngreso` con `foto` o `sin_foto` + motivo, `prepararFoto` antes de la transacción, todo dentro de `protegiendoArchivos`, la foto **después** de `exigirAbiertos`, copia a la ficha sin foto (plan D13, D14, D16). `PreparaEstadias::datosIngreso()` y los datos de las ventanas de las pruebas existentes con «sin foto» por defecto (plan, «Pruebas de la 1.2») | CA-40 (servidor), CA-41 (servidor, sin navegador), CA-43, CA-44 (doble envío) | Backend | José | 0,75 | IYE-16 (misma área de `RegistroEstadias`; evita conflictos) | Pendiente |
+| IYE-19 | **Foto de ingreso: verla y cambiarla.** Ruta `ingresos-egresos.estadias.foto` → `EstadiaController@foto` con `can:view,estadia`, cabeceras de `UsuarioHcFotoController` (`no-store`, CSP, `nosniff`) y `EstadiaFotoVista` cada vez; `corregirIngreso` con `foto` (fila y archivo nuevos, historial `foto_ingreso` con los `id` de antes y después, `sin_foto_motivo` a nulo, `ETIQUETAS`; copia a la ficha si sigue sin foto) (plan D14, D15) | CA-35 (ingreso), CA-42, CA-44 (rechazos), CA-19 (foto), CA-32 (foto) | Backend | José | 0,5 | IYE-18 | Pendiente |
+| IYE-20 | **Foto de ingreso, ventana.** Primero, **prueba de concepto (0,25)**: `$wire.upload` sobre `mountedActions.0.data.foto` desde la ventana; si falla, **detenerse y avisar a Edwar** (plan P-08). Después: `ViewField` `foto` con vista `ingresos-egresos/campo-foto.blade.php` (`x-campo-archivo` con `camara`, `formatos="imagenes"`, `:sello="null"`; `x-init` que lo inicia y sube el archivo ya procesado; `iniciar` exportado en `campo-archivo.js`); casilla «No se pudo tomar la foto» y «¿Por qué?» solo en «Registrar ingreso»; foto opcional en «Corregir ingreso»; texto de ayuda de §3.1; borrar el temporal al guardar; «Ver estadía» con la foto o «Sin foto» y el motivo. **Nada de `FileUpload` de Filament** (plan D17). `npm run build`. Recorrido en celular y en computador, en claro y oscuro | CA-40 (ventana: rechazo visible y conserva lo escrito), CA-41 (cámara o archivo), CA-44 (la lista no muestra fotos) | Frontend | José | 0,75 | IYE-18, IYE-19 | Pendiente |
+| IYE-21 | **Básica sin módulos: prueba y demostración.** Prueba de CA-21 con un componente con `modulos = []`: 403 en Ingresos y egresos y Usuarios HC, sin línea en el menú. `DemoUsuariosHcSeeder` y `DemoIngresosEgresosSeeder`: de `demo-basica` a `demo-resignificacion` y `demo-atencion-cuidado`, sedes «Santa Elena (DEMO)» y «San Cristóbal (DEMO)», a `demo-basica` (si existe) se le quitan los dos módulos, una estadía con procedencia «Atención básica» y lugar, y `sin_foto_motivo` en las de muestra (plan D18). Solo datos locales | CA-21 | Backend | José | 0,25 | IYE-16, IYE-18 | Pendiente |
+| IYE-22 | **Servidor de pruebas: datos, sin código.** Como superadministrador, en «Componentes y nodos»: apagar Usuarios HC e Ingresos y egresos en Básica; crear Resignificación y Atención y Cuidado con los dos módulos. En «Sedes», parado en cada uno: Santa Elena (150) y San Cristóbal (300); revisar Buenos Aires (150) en Estabilización. Fecha «vigente desde»: una de prueba hasta que llegue la real (PA-01). Si Básica tiene sedes con personas dentro: registrarles el egreso (o anular las de prueba) y **desactivarlas, no borrarlas**. Datos «DEMO»: si están en el servidor y cuelgan de «DEMO · Básica», lo mismo (apagar módulos, desactivar sus sedes). Las fichas creadas en Básica se quedan (spec, notas del arquitecto). Anotar en el PR qué se hizo | CA-21 (dato) | Datos | **Edwar** (lo pide la spec y solo el superadministrador puede) | 0,25 | Despliegue de IYE-16 a IYE-20 en `develop` para probar el lugar y la foto; apagar Básica y crear componentes y sedes se puede hacer ya | Pendiente |
+| IYE-23 | **Documentación de la 1.2.** Plan, «Documentación» (v1.2): `domain.md` (línea «Código:» de RN-69 y RN-70, `lugares_basica` en «Parámetros»), `glossary.md` (Lugar de atención básica, Foto de ingreso), `docs/FILAMENT.md` (`x-campo-archivo` en una ventana, sin `FileUpload`), `CHANGELOG.md`, estado de spec, plan y tareas | — | Frontend (docs) | José | 0,25 | IYE-20, IYE-21 | Pendiente |
+
+**Suma de la 1.2:** José 3,25 días (IYE-16 a IYE-21 y IYE-23); Edwar 0,25 (IYE-22) + 0,25 más en
+IYE-11. Se descuentan 0,75 de lo que estaba recortado (IYE-13 −0,5, IYE-15 −0,25). Sin fecha
+de entrega en la spec: tiene que estar antes de producción, que de todos modos espera a jurídica
+(PA-17) y a las sedes reales (PA-01).
 
 ## Criterios y pruebas
 
@@ -74,7 +102,7 @@ sedes reales).
 | CA-18 | IYE-03, IYE-05, IYE-08 | `test_doc27_ca18_lectura_ve_la_lista_y_nada_mas_edicion_ve_el_detalle` · `test_doc27_ca18_lectura_recibe_403_y_no_deja_auditoria` · `test_doc27_ca18_edicion_coordinacion_y_administracion_la_abren` · `test_doc27_ca18_el_enlace_de_la_tabla_aparece_para_edicion_y_no_para_lectura` · `test_doc27_ca18_una_estadia_de_otro_componente_de_la_dependencia_da_404` |
 | CA-19 | IYE-08, IYE-13 | `test_doc27_ca19_cada_apertura_deja_su_auditoria_sin_datos_personales` (la foto, en IYE-13) |
 | CA-20 | IYE-04, IYE-05 | `test_doc27_ca20_si_falla_una_regla_no_se_guarda_nada_y_se_conserva_lo_escrito` (en la ventana: `assertNotified` con el texto del error y los datos del formulario intactos) |
-| CA-21 | IYE-01 | `test_doc27_ca21_sin_el_modulo_no_hay_menu_ni_direccion_y_calle_no_lo_tiene` (además, `ModulosPorComponenteTest`) |
+| CA-21 | IYE-01, IYE-21 (v1.2) | `test_doc27_ca21_sin_el_modulo_no_hay_menu_ni_direccion_y_calle_no_lo_tiene` (además, `ModulosPorComponenteTest`) · **v1.2:** `test_ca21_basica_sin_modulos_no_ve_ingresos_ni_usuarios_hc` |
 | CA-22 | IYE-05, IYE-06 (+ MySQL) | `ListaDeEstadiasTest`: `test_doc27_ca22_solo_el_componente_de_la_sesion_y_nunca_otra_dependencia`, `…_el_rango_trae_lo_que_ya_estaba_adentro_y_deja_fuera_lo_demas`, `…_los_limites_del_dia_entran`, `…_todas_no_trae_anuladas_y_anuladas_las_muestra`, `…_la_sede_inactiva_sigue_en_el_filtro_y_filtra` y las de búsqueda |
 | CA-23 | IYE-02 | `test_doc27_ca23_dias_de_estadia_en_hora_de_colombia_con_cualquier_zona_del_servidor` |
 | CA-24 | IYE-09 | `test_doc27_ca24_la_auditoria_lleva_campos_y_motivo_sin_valores` (abre la pantalla de Auditoría) |
@@ -88,8 +116,16 @@ sedes reales).
 | CA-32 | IYE-03, IYE-08, IYE-09, IYE-10, IYE-13 | Cada tarea agrega su caso. IYE-08: `test_doc27_ca32_otra_dependencia_da_404_y_sin_sesion_va_al_inicio_de_sesion` · `test_doc27_ca32_una_direccion_que_no_es_un_numero_da_404` |
 | CA-33 | IYE-04, IYE-09 | `test_doc27_ca33_opcion_renombrada_o_retirada_conserva_su_texto` |
 | CA-34 | IYE-04 | `test_doc27_ca34_cambios_entre_abrir_y_guardar_rechazan_con_el_motivo` |
-| CA-35 | IYE-13 (después del 15/12) | `test_doc27_ca35_fotos_sin_exif_solo_del_componente_y_sin_cache` |
+| CA-35 | IYE-19 (ingreso, v1.2), IYE-13 (egreso, después del 15/12) | **v1.2:** `test_ca35_foto_de_ingreso_sin_exif_solo_del_componente_y_sin_cache` · IYE-13: `test_doc27_ca35_fotos_sin_exif_solo_del_componente_y_sin_cache` (la de egreso) |
 | CA-36 | IYE-14 (después del 15/12) | `test_doc27_ca36_diagnosticos_por_estadia_con_el_texto_guardado` |
+| CA-37 | IYE-16, IYE-17 | `test_ca37_atencion_basica_pide_el_lugar_y_otra_procedencia_lo_rechaza` (servicio) · `test_ca37_la_ventana_muestra_el_lugar_solo_con_atencion_basica` (Livewire) |
+| CA-38 | IYE-16 | `test_ca38_lugar_renombrado_o_retirado_conserva_su_texto_y_el_retirado_no_se_ofrece` (con `config([...])`: agregar, renombrar, retirar) |
+| CA-39 | IYE-16, IYE-17 | `test_ca39_quitar_atencion_basica_quita_el_lugar_y_queda_en_el_historial` (historial con código y texto; auditoría con el nombre del campo y sin valor) · `test_ca39_ver_estadia_muestra_el_lugar` |
+| CA-40 | IYE-18, IYE-20 | `test_ca40_ingreso_sin_foto_ni_casilla_o_sin_motivo_se_rechaza_y_con_motivo_se_guarda` (nada en la base ni en el disco; «Ver estadía» con «Sin foto» y el motivo) · `test_ca40_la_ventana_avisa_y_conserva_lo_escrito` (`assertNotified`) |
+| CA-41 | IYE-18, IYE-20 | `test_ca41_foto_de_ingreso_en_los_formatos_de_la_ficha_y_sin_exif_aunque_no_pase_por_el_navegador` (JPEG con GPS como `jpegConGps()`; formatos, tamaño y lado como `test_doc26_ca22_…`). Cámara y archivo en el navegador: recorrido de IYE-20 e IYE-11 |
+| CA-42 | IYE-19 | `test_ca42_cambiar_la_foto_exige_motivo_conserva_la_anterior_y_no_mueve_las_fechas` (`ingreso_en` y `created_at` iguales; el `id` de la anterior en el historial; su archivo sigue en el disco) |
+| CA-43 | IYE-18, IYE-19 | `test_ca43_la_foto_pasa_a_la_ficha_sin_foto_con_motivo_del_sistema` · `test_ca43_ficha_con_foto_no_cambia_y_anular_o_reabrir_no_la_tocan` |
+| CA-44 | IYE-18, IYE-19, IYE-20 | `test_ca44_lectura_y_otro_componente_no_abren_la_foto_de_ingreso` (403 Lectura; 404 Edición de otro componente que conoce a la persona) · `test_ca44_dos_envios_con_foto_guardan_un_ingreso_y_una_foto` (filas y archivos contados) · `test_ca44_la_lista_no_muestra_fotos` |
 
 ## Orden y paralelo
 
@@ -101,7 +137,19 @@ IYE-01 ─ IYE-02 ─ IYE-03 ─ IYE-04 ─ IYE-05 ── punto de control 4/12 
 UHC-06 (1/12) ─ línea del menú de IYE-01 · UHC-03 (27/11) y UHC-12 (3/12) ─ IYE-04
 IYE-02 ─ UHC-19 ─ IYE-10 · IYE-02 ─ UHC-21 · IYE-02 ─ UHC-20 (José) · IYE-05 ─ UHC-22 (José)
 todo ─ IYE-11 (Edwar) · IYE-10 ─ IYE-12 (José)
+
+v1.2 (José, en josedev):
+IYE-16 ─ IYE-17
+   └──── IYE-18 ─ IYE-19 ─ IYE-20 ─ IYE-23
+            └──── IYE-21 ──────────────┘
+IYE-22 (Edwar, datos): apagar Básica y crear componentes y sedes, ya; probar lugar y foto tras desplegar IYE-16 a IYE-20
+IYE-18 a IYE-20 ─ IYE-13 (foto de egreso, recortada)
 ```
+
+**Archivos compartidos de la 1.2:** `RegistroEstadias.php` y `Estadias.php` los toca solo José,
+en orden (IYE-16 → IYE-18 → IYE-19 en el servicio; IYE-17 → IYE-20 en la ventana). `FichasUsuariosHc.php`
+y `GuardarUsuarioHcRequest.php` (DOC-26) solo en IYE-18. Si Edwar trabaja en paralelo en DOC-28,
+DOC-29 o DOC-30 sobre `RegistroEstadias.php`, avisarse antes: es el mismo archivo.
 
 **Archivos compartidos:** `Componente.php` y `bootstrap/app.php` en IYE-01 (Edwar);
 `sidebar.blade.php` en IYE-01, después de que UHC-06 (José) esté fusionada. `ModulosPorComponenteTest`
@@ -178,10 +226,16 @@ del 4/12 no llega. La fusión a `develop` y el despliegue del 4/12 tampoco está
 | Encender «Ingresos y egresos» en Básica y Estabilización desde «Componentes y nodos» | Servidor de pruebas (4/12) y producción (con DOC-26) | Al desplegar |
 | Crear sedes de prueba en el servidor de pruebas (`tinker` el 4/12, o la pantalla desde el 9/12) | Punto de control | 4/12 |
 | Guardar en `fuentes/` las sedes reales (PA-01) y la confirmación escrita del mes y la capacidad (PA-09) | Producción | Cuando lleguen |
+| **(v1.2)** Aprobar el plan y las tareas de la 1.2; responder P-08 a P-10 del plan (por defecto, lo que dice cada una) | Que José arranque IYE-16 | Antes de IYE-16 |
+| **(v1.2)** IYE-22: Básica sin módulos; Resignificación y Atención y Cuidado con sus sedes en el servidor de pruebas | Probar la 1.2 | Ya (componentes y sedes) y tras desplegar IYE-20 |
 
 ## Pendiente para salir a producción
 
 - PA-01 (sedes reales) y PA-09 (confirmación escrita).
 - DOC-26 completa y las respuestas de jurídica (DOC-26 PA-09 y PA-18): salen juntas.
-- IYE-13, IYE-14 e IYE-15 si las fotos, los diagnósticos y el manual salen con esta versión.
+- IYE-13, IYE-14 e IYE-15 si la foto de egreso, los diagnósticos y el manual salen con esta versión.
+- **(v1.2)** IYE-16 a IYE-23 (lugar de atención básica y foto al ingresar: no son recorte, PA-18) y
+  PA-17 (Ley 1581, consentimiento para la foto).
+- **(v1.2)** En producción, al encender: Básica sin módulos; Estabilización, Resignificación y
+  Atención y Cuidado con los dos módulos y sus sedes reales (como IYE-22).
 - `CHANGELOG.md` con la sección de la versión.

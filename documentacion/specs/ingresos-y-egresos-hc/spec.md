@@ -3,20 +3,25 @@
 | | |
 |---|---|
 | Historia | DOC-27 |
-| Tipo | Historia de usuario · módulo nuevo · propone RN-57 a RN-61 |
-| Estado | **Aprobada** |
-| Versión | 1.0 |
-| Fuentes | «Sistema_HC_Especificacion_v1_6» (propuesta: F-12), secciones 3.5, 4 a 4.8 y 8 (sedes y capacidad); lo que aquí se cita de él viene de la 0.1, como en DOC-26. Decisiones de Edwar, 2026-11-20. Decisiones de Edwar al aprobar, 2026-11-24 |
+| Tipo | Historia de usuario · módulo nuevo · propone RN-57 a RN-61 · la 1.2 cambia RN-13, RN-49, RN-55 y RN-56 y agrega RN-69 y RN-70 |
+| Estado | **Aprobada** (v1.2: Básica como trazabilidad y foto al ingresar, F-13 D-34 y D-35) |
+| Versión | 1.2 |
+| Fuentes | «Sistema_HC_Especificacion_v1_6» (propuesta: F-12), secciones 3.5, 4 a 4.8 y 8 (sedes y capacidad); lo que aquí se cita de él viene de la 0.1, como en DOC-26. Decisiones de Edwar, 2026-11-20. Decisiones de Edwar al aprobar, 2026-11-24. Sedes reales (F-13 D-31, 2026-12-02). Reunión con la PO de Inclusión Social (F-13 D-34, 4 y 7 de diciembre). Aprobación de la 1.2 con las propuestas (F-13 D-35, 2026-12-07) |
+| Construye | Lo de la 1.0 y 1.1, según `tasks.md`. **Los cambios de la 1.2, José** |
 | Depende de | **DOC-25** (acceso por componente), construida: módulos por componente, pantalla «Componentes y nodos», componente de la sesión, coordinador líder, avisos y auditoría por componente. **DOC-26** (Usuarios HC), aprobada: la ficha, sus permisos, la búsqueda y el catálogo CIE-10; la necesita en `develop` el **30/11/2026** (§9) |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Edwar, 2026-11-24 |
+| Aprobó (Dueño de Producto) | Edwar, 2026-11-24 (1.0) · Edwar, 2026-12-07 (1.2) |
 
 ## Problema
 
-Básica y Estabilización necesitan saber quién está dentro de cada sede, desde cuándo, cuándo
-salió y por qué. De esas horas reales salen los cupos por día y la ocupación (DOC-28), así que
-los ingresos y egresos tienen que quedar con su fecha y hora verdaderas, sin cruces y con
-rastro de cada corrección.
+Los componentes con sede (Estabilización, Resignificación y Atención y Cuidado) necesitan saber
+quién está dentro de cada sede, desde cuándo, cuándo salió y por qué. De esas horas reales salen
+los cupos por día y la ocupación (DOC-28), así que los ingresos y egresos tienen que quedar con
+su fecha y hora verdaderas, sin cruces y con rastro de cada corrección.
+
+**(v1.2, D-34)** Básica (Centros de Atención Básica) **no usa este módulo**: trabaja en el CISP de
+la secretaría. En Documenta solo importa saber **de qué lugar de Básica viene** cada persona que
+ingresa a una sede (§3). Y quien ingresa debe quedar con **foto**, para reconocerla (§3.1).
 
 ## Vocabulario
 
@@ -26,6 +31,10 @@ rastro de cada corrección.
 - **Componente de la sesión:** el componente de quien trabaja; para el coordinador líder
   (Administración), el componente en el que está parado en el menú (DOC-25).
 - **Días de estadía:** días calendario en que la persona estuvo dentro algún momento (§2).
+- **Lugar de atención básica (v1.2):** el lugar de Básica del que viene la persona (Centro 24
+  Horas, Diagnóstico y Derivación, Transitorio San Juan). **No es una sede de Documenta:** no
+  tiene cupos ni estadías; es una opción de una lista, como la comuna.
+- **Foto de ingreso (v1.2):** la foto de la persona tomada o subida al registrar su ingreso.
 
 ## Estados de una estadía
 
@@ -41,8 +50,10 @@ rastro de cada corrección.
 
 - **«Ingresos y egresos» es un módulo aparte**, distinto de Usuarios HC. Como todo módulo, se
   decide por componente y lo enciende **solo el superadministrador** (Edwar) desde «Componentes y
-  nodos» (RN-49), en **Básica y Estabilización**; Calle no lo tiene. Edwar lo enciende junto con
-  Usuarios HC, porque trabaja sobre sus fichas. Mientras no lo encienda, nadie lo ve. Quien es de
+  nodos» (RN-49), en los **componentes que reciben personas en una sede**: Estabilización,
+  Resignificación y Atención y Cuidado (v1.2, D-31 y D-34; los dos últimos son componentes nuevos
+  que se crean en «Componentes y nodos»). **Calle y Básica no lo tienen** (Básica funciona en el
+  CISP; PA-12: tampoco tiene Usuarios HC, RN-49). Edwar lo enciende junto con Usuarios HC, porque trabaja sobre sus fichas. Mientras no lo encienda, nadie lo ve. Quien es de
   un componente sin el módulo no lo ve en el menú y, si escribe la dirección, recibe «No tienes
   permiso».
 - Cada sede pertenece a un componente, tiene nombre, estado (Activa / Inactiva) y capacidad.
@@ -109,14 +120,23 @@ la persona **no tiene una estadía activa** y su estado vital es **Viva**.
 | Fecha y hora de ingreso | Sí | **Vacías al abrir, sin sugerencia.** Al minuto |
 | Componente de procedencia | Sí | Estabilización · Intervención calle · Atención básica · Resignificación · Atención y cuidado · Altas necesidades de apoyo · Albergue · Resocialización (PA-05) |
 | Comuna o corregimiento de procedencia | No | Solo aparece con «Intervención calle». La lista de comunas de Documenta. No se copia de la caracterización ni hacia ella |
+| Lugar de atención básica (v1.2) | **Sí, con «Atención básica»** (PA-14) | Solo aparece con la procedencia «Atención básica». Lista configurable: Centro 24 Horas · Diagnóstico y Derivación · Transitorio San Juan. Con otra procedencia no aparece y no se acepta |
 | Proyección de egreso | No | La misma lista de ocho opciones |
 | Diagnósticos de ingreso | No | Varios, del catálogo CIE-10 de DOC-26. **Sale después del 15/12/2026** (§9) |
 | Condiciones identificadas al ingreso | No | Varias: Consumo activo de sustancias · Necesidad de apoyo en autocuidado · Dificultades de comportamiento o convivencia · Vulnerabilidad sociofamiliar · Malestar emocional · Agitación o inquietud marcada · Conducta desorganizada · Dificultades aparentes de atención o memoria · Sin manifestaciones relevantes observadas · No valoradas. Las dos últimas excluyen a las demás y entre sí |
 | Orientación al ingreso | No | Orientada · Desorientada · No valorada |
-| Foto de ingreso | No | Imagen (§8.1). **Sale después del 15/12/2026** |
+| Foto de ingreso | **Sí (v1.2, PA-15)**, salvo que se marque «No se pudo tomar la foto» con su motivo | Con la cámara o subiendo un archivo (§3.1, §8.1). **Ya no es recorte del 15/12** (PA-18) |
 | Observación | No | Texto largo |
 
 - El componente de la estadía es el de la sesión; no se elige.
+- **Lugar de atención básica (v1.2).** Es trazabilidad: dice de qué lugar de Básica viene la
+  persona, nada más. La lista vive en la configuración de Documenta, con el mismo formato que las
+  demás listas (código y texto, opciones retiradas): agregar, renombrar o retirar un lugar no
+  pide cambiar el programa. Guarda qué opción era y el texto que vio quien registró (ver «Listas
+  de opciones» abajo). Si al corregir la procedencia deja de ser «Atención básica», el lugar se
+  quita y queda en el historial de la estadía, como la comuna; si pasa a «Atención básica», se
+  pide. Se ve en «Ver estadía» y en su historial; la auditoría de una corrección nombra el campo
+  sin su valor. No sale en la lista de estadías (candidato: columna o filtro).
 - Los diagnósticos y condiciones son **de esa estadía**, no de la persona: un reingreso puede
   traer otros sin cambiar los anteriores.
 - **Sin estadías retroactivas:** un ingreso nuevo no puede quedar antes del egreso de la última
@@ -127,6 +147,30 @@ la persona **no tiene una estadía activa** y su estado vital es **Viva**.
   estadías que la tienen; una retirada no se ofrece para respuestas nuevas, y al corregir una
   estadía que ya la tiene se acepta sin cambiarla.
 
+#### 3.1 Foto al ingresar (v1.2, D-34; aprobada en D-35)
+
+- **Todo ingreso nuevo lleva foto de la persona** (PA-15). El campo ofrece dos caminos, igual que
+  la foto de la ficha (DOC-26 §6.3): **«Tomar foto»** con la cámara del celular o del computador,
+  y **«Elegir archivo»** (galería o una foto ya guardada). Sin sello y sin datos de ubicación
+  (§8.1). Formatos y tamaños, los de la foto de la persona.
+- **Sin cámara** (un computador sin cámara, un celular que no da permiso): se usa «Elegir
+  archivo». El formulario lo dice en claro: «Si no puedes tomarla ahora, sube una foto o marca
+  "No se pudo tomar la foto"».
+- **Cuando no hay foto posible** (la persona no autoriza, no hay con qué tomarla): se marca
+  **«No se pudo tomar la foto»** y se escribe el **motivo** (obligatorio). El ingreso se guarda
+  igual: la llegada de una persona nunca espera a una foto. «Ver estadía» muestra «Sin foto» con
+  el motivo (PA-17).
+- **Agregar o cambiar la foto después:** con «Corregir ingreso», con motivo, como cualquier
+  corrección. La foto anterior no se borra: queda en el historial de la estadía. Agregarla
+  después no cambia la fecha real del ingreso (§7, regla 10).
+- **La foto de la ficha (PA-16):** si la ficha de la persona **no tiene foto vigente**, la foto de
+  ingreso queda **también** como foto de su ficha (DOC-26), y el cambio queda en el historial de
+  la ficha con el motivo «Foto del ingreso en <sede>, <fecha>». Si la ficha ya tiene foto, no se
+  toca: cambiarla sigue siendo desde la ficha (DOC-26 §5). Anular o reabrir la estadía no cambia
+  la foto de la ficha.
+- Doble clic o reintento de red no guardan dos fotos ni dos ingresos (§7, regla 8). Si el
+  ingreso falla por otra razón, no queda la foto guardada a medias (§7).
+
 ### 4. Registrar egreso
 
 | Campo | Obligatorio | Valores y reglas |
@@ -136,7 +180,7 @@ la persona **no tiene una estadía activa** y su estado vital es **Viva**.
 | Motivo de egreso | Sí | Evasión · Reintegro familiar · Derivación a otro componente · **Traslado a otra sede del componente** · Expulsión · Cumplimiento de tiempo · Fallecimiento · Traslado a unidad hospitalaria · Egreso voluntario · Vinculación laboral |
 | Componente destino | Solo con «Derivación a otro componente» | La lista de ocho opciones. Si el motivo cambia a otro, el destino se quita y queda en el historial |
 | Fecha de fallecimiento | No | Solo con «Fallecimiento». Propone la fecha del egreso; se puede corregir o borrar si no se conoce |
-| Foto de egreso | No | Imagen (§8.1). **Sale después del 15/12/2026** |
+| Foto de egreso | No | Imagen (§8.1). **Sale después del 15/12/2026**. Sin cambios en la 1.2 (PA-19) |
 | Observación | No | Texto largo |
 
 - **Derivar o trasladar cierra la estadía de origen, pero no crea el ingreso**: lo registra quien
@@ -234,11 +278,15 @@ mientras llega la confirmación escrita** de la coordinación (PA-09).
   nombres de los campos que cambiaron y el motivo, no los valores**, como en DOC-26 §6.2. Los
   valores quedan en el historial de la estadía, que se ve con el permiso de la estadía completa.
 
-#### 8.1 Fotos de ingreso y egreso (después del 15/12/2026)
+#### 8.1 Fotos de ingreso y egreso (la de egreso, después del 15/12/2026; la de ingreso, PA-18)
 
 - Las ve **solo el componente de la estadía** (Edición en adelante, y el coordinador líder parado
   en ese componente) **y el superadministrador**. Otro componente que conozca a la persona no las
-  ve, aunque vea su caracterización.
+  ve, aunque vea su caracterización. **(v1.2)** Esto no cambia con la foto obligatoria: Lectura
+  sigue sin verlas. Cuando la foto de ingreso pasa a la ficha (§3.1, PA-16), **esa copia** es la
+  foto de la persona y la ve quien ve la ficha (DOC-26: todos los roles de los componentes con
+  Usuarios HC), con su propia auditoría.
+- Se ven solo al abrir «Ver estadía» (la lista no muestra fotos, como en DOC-26 PA-17).
 - Se aceptan los mismos formatos y tamaños que la foto de la persona (DOC-26 §6.3).
 - **Sin sello** de hora, fecha, dirección y coordenadas, y **sin datos de ubicación**: los datos
   internos de la foto (EXIF) se quitan en el navegador y también en el servidor.
@@ -251,27 +299,33 @@ mientras llega la confirmación escrita** de la coordinación (PA-09).
   búsqueda.
 - **Punto de control el 4/12/2026:** si ese día registrar ingresos y egresos no funciona en el
   servidor de pruebas, corregir, reabrir y anular pasan a la semana siguiente.
-- **Recortes del 15/12/2026:** los diagnósticos de ingreso (con el CIE-10 de DOC-26) y las fotos
-  de ingreso y egreso salen después.
+- **Recortes del 15/12/2026:** los diagnósticos de ingreso (con el CIE-10 de DOC-26) y la foto de
+  egreso salen después. **(v1.2, PA-18)** La foto de ingreso deja de ser recorte: se construye
+  antes de pasar a producción (que de todos modos espera la Ley 1581). El lugar de atención básica
+  también.
 - **Producción:** DOC-27 sale **junto con DOC-26**, y las dos esperan las respuestas de jurídica
   sobre la Ley 1581 (DOC-26, PA-09 y PA-18).
-- **Sedes reales (PA-01, F-13 D-31, Edwar 2026-12-02).** Las crea el superadministrador en
-  «Sedes» (IYE-07); los componentes nuevos, en «Componentes y nodos». No van en código ni en
-  seeders. Mientras falten datos se prueba con sedes de prueba.
+- **Sedes reales (PA-01, F-13 D-31, Edwar 2026-12-02; corregido en v1.2 con D-34).** Las crea el
+  superadministrador en «Sedes» (IYE-07); los componentes nuevos, en «Componentes y nodos». No van
+  en código ni en seeders. Mientras falten datos se prueba con sedes de prueba. **Solo estas tres
+  sedes reciben personas:**
 
   | Componente | Sede | Dirección | Cupos |
   |---|---|---|---|
-  | Básica (Centros de Atención Básica) | Centro 24 Horas | Calle 57B # 52 - 99, Candelaria | Falta |
-  | Básica | Diagnóstico y Derivación | Carrera 60 # 48 - 37, Barrio Triste | Falta |
-  | Básica | Transitorio San Juan | Calle 44 # 46 - 15, Candelaria | Falta |
   | Estabilización | Buenos Aires | Calle 45 # 22A - 67, Buenos Aires | 150 |
   | Resignificación (componente nuevo) | Santa Elena | Cra. 6a # 55H - 138, Santa Elena | 150 |
   | Atención y Cuidado (componente nuevo) | San Cristóbal | Falta | 300 |
 
+  **Básica no tiene sedes en Documenta (v1.2).** Sus tres lugares (Centro 24 Horas, Calle 57B
+  # 52 - 99; Diagnóstico y Derivación, Carrera 60 # 48 - 37; Transitorio San Juan, Calle 44
+  # 46 - 15) son las opciones del **lugar de atención básica** (§3), sin cupos ni estadías. Ya no
+  hacen falta sus cupos. Si en el servidor de pruebas se crearon como sedes, se desactivan (no se
+  borran).
+
   Intervención calle, Resocialización, Albergue, Altas necesidades de apoyo y Reducción de
-  riesgos y daños no tienen sede por ahora. Faltan los cupos de Básica, la dirección de San
-  Cristóbal y la fecha «vigente desde» de cada capacidad. La spec no guarda la dirección de la
-  sede (§1: nombre, estado y capacidad); si se quiere guardar, es candidato.
+  riesgos y daños no tienen sede por ahora. Faltan la dirección de San Cristóbal y la fecha
+  «vigente desde» de cada capacidad. La spec no guarda la dirección de la sede (§1: nombre,
+  estado y capacidad); si se quiere guardar, es candidato.
 
 ## Preguntas abiertas
 
@@ -280,7 +334,7 @@ mientras llega la confirmación escrita** de la coordinación (PA-09).
 
 | PA | Pregunta | Decisión | Estado |
 |---|---|---|---|
-| PA-01 | ¿Cuáles son las sedes de Básica y de Estabilización, con qué capacidad y desde qué fecha? El documento no las trae (la reunión del 9-10-2026 nombra San Cristóbal y Buenos Aires) | Edwar las pide hoy a cada coordinación por escrito (sede, capacidad, desde qué fecha) y quedan en `fuentes/` (constitución I). Sin eso, se construye con sedes de prueba | **Respondida en parte** (Edwar, 2026-12-02; F-13 D-31): la tabla de «Sedes reales» arriba. Faltan cupos de Básica, dirección de San Cristóbal y fechas. Bloquea el uso real, no el desarrollo |
+| PA-01 | ¿Cuáles son las sedes de Básica y de Estabilización, con qué capacidad y desde qué fecha? El documento no las trae (la reunión del 9-10-2026 nombra San Cristóbal y Buenos Aires) | Edwar las pide hoy a cada coordinación por escrito (sede, capacidad, desde qué fecha) y quedan en `fuentes/` (constitución I). Sin eso, se construye con sedes de prueba | **Respondida en parte** (Edwar, 2026-12-02; F-13 D-31): la tabla de «Sedes reales» arriba. **v1.2 (D-34):** Básica no tiene sedes, ya no faltan sus cupos. Faltan la dirección de San Cristóbal y las fechas. Bloquea el uso real, no el desarrollo |
 | PA-02 | El documento da un permiso separado para cada acción. ¿Se traduce como en §8? | **Sí:** Edición registra y corrige; pasar del mes, reabrir y anular son de Coordinación. Sin permisos sueltos | **Resuelta** con la propuesta |
 | PA-03 | ¿«Sede» es un concepto nuevo o es un **nodo** del componente? | **Nuevo:** tiene capacidad con fechas y la maneja el superadministrador dentro de «Ingresos y egresos» (§1) | **Resuelta** (Edwar, 2026-11-24) |
 | PA-04 | ¿Al usuario se le asignan sedes o accede a todas las de su componente? | Sin sedes por usuario: cada quien trabaja todas las de su componente | **Resuelta** con la propuesta |
@@ -292,9 +346,24 @@ mientras llega la confirmación escrita** de la coordinación (PA-09).
 | PA-10 | ¿Hay estadías que cargar al empezar? | Las personas que hoy están dentro se registran a mano con su fecha real (Coordinación puede pasar del mes). Las estadías pasadas, anteriores a la última, no se cargan en esta versión (candidato) | **Resuelta** (Edwar, 2026-11-24) |
 | PA-11 | **Nueva.** ¿Se acepta un ingreso de un día anterior a la primera capacidad de la sede? | Sí; esos días se muestran sin capacidad en el tablero (DOC-28) | No bloquea; se acepta la propuesta salvo que Edwar diga otra cosa |
 
+**Nuevas en la 1.2 (D-34). Resueltas por Edwar el 2026-12-07 con su propuesta (D-35)**, salvo
+PA-17, que sigue bloqueando el paso a producción como ya estaba.
+
+| PA | Pregunta | Propuesta | Estado |
+|---|---|---|---|
+| PA-12 | **Contradice RN-49.** D-34 dice «Básica no lleva módulos por ahora», pero RN-49 (y DOC-25, DOC-26) dicen que a Básica se le enciende Usuarios HC. ¿Básica tampoco tiene Usuarios HC? | En **esta** spec: Ingresos y egresos no se enciende en Básica (es un dato en «Componentes y nodos», no código). Usuarios HC en Básica se decide en DOC-26: la propuesta es **apagarlo también** y actualizar RN-49 («Básica no tiene módulos; funciona en el CISP»). Encender o apagar es dato, no hay que construir nada | **Resuelta** con la propuesta (Edwar, 2026-12-07): Básica sin módulos, también sin Usuarios HC. RN-49 reescrita; DOC-25 v1.5 y DOC-26 v1.4 ajustadas |
+| PA-13 | D-34 pide «un módulo de cupos para Estabilización, Resignificación y Atención y cuidado». ¿Es este módulo (Ingresos y egresos, con el tablero de DOC-28) o uno nuevo? | **Es este**, encendido en esos tres componentes; los cupos por día y disponibles los muestra DOC-28. Renombrar el módulo a «Cupos» queda como candidato, como dice D-34 («solo como propuesta») | **Resuelta** con la propuesta (Edwar, 2026-12-07): el «módulo de cupos» es este |
+| PA-14 | ¿El lugar de atención básica es obligatorio cuando la procedencia es «Atención básica»? ¿Hace falta «No se conoce»? | **Obligatorio**, porque es la razón de pedirlo (trazabilidad). Sin «No se conoce»: quien recibe a alguien de Básica sabe de qué lugar viene. Si hace falta, se agrega a la lista sin tocar el programa. No hay estadías en producción, así que no hace falta regla de transición | **Resuelta** con la propuesta (Edwar, 2026-12-07): obligatorio |
+| PA-15 | ¿La foto de ingreso es obligatoria **en todo ingreso** o **solo si la ficha no tiene foto**? | **En todo ingreso**: es una regla que se explica sola, cada estadía queda con cómo llegó la persona, y la apariencia de quien vive en calle cambia entre un ingreso y otro. Con la salida «No se pudo tomar la foto» + motivo, para que la llegada nunca se bloquee (§3.1) | **Resuelta** con la propuesta (Edwar, 2026-12-07): en todo ingreso, con «No se pudo tomar la foto» y motivo |
+| PA-16 | ¿La foto de ingreso actualiza la foto de la ficha (DOC-26) o queda solo en la estadía? **Toca dos reglas:** RN-55 pide que cambiar la foto de la ficha lleve un **motivo escrito por el usuario** (también la primera), y la decisión 11 / PA-08 dejó las fotos de ingreso **solo para el componente de la estadía**, mientras la foto de la ficha la ve todo componente con Usuarios HC, desde Lectura | **Pasa a la ficha solo si la ficha no tiene foto vigente**, con un motivo puesto por el sistema («Foto del ingreso en <sede>, <fecha>»): excepción a RN-55. La copia de la ficha se rige por DOC-26 (identificación); la de la estadía, por §8.1. Si la ficha ya tiene foto, no se toca. Alternativa sin excepciones: la foto queda solo en la estadía y la ficha sigue sin foto | **Resuelta** con la propuesta (Edwar, 2026-12-07). RN-55 y RN-56 cambiadas; la decisión 11 sigue para la foto de la estadía |
+| PA-17 | Una foto obligatoria de una persona, ¿qué pasa si **no autoriza** que se la tomen (Ley 1581)? | La salida «No se pudo tomar la foto» con motivo (p. ej., «La persona no autoriza») cubre ese caso. Qué consentimiento pedir lo confirma jurídica, junto con DOC-26 PA-09 y PA-18, que ya bloquean producción | **Resuelta para el desarrollo** con la propuesta. **Sigue abierta para producción** (Ley 1581, jurídica), como ya estaba |
+| PA-18 | La foto de ingreso estaba recortada para después del 15/12. ¿Sigue así? | **Deja de ser recorte:** se construye antes de pasar a producción (que espera la Ley 1581). La foto de egreso y los diagnósticos siguen recortados | **Resuelta** con la propuesta (Edwar, 2026-12-07) |
+| PA-19 | La reunión mencionó también foto de egreso. ¿Cambia? | **No cambia:** opcional, sin sello, recortada para después del 15/12, con los mismos permisos (§8.1). Hacerla obligatoria es candidato | **Resuelta** con la propuesta (Edwar, 2026-12-07) |
+
 ## Criterios de aceptación
 
-Los marcados **«después del 15/12»** salen con los diagnósticos y las fotos (§9).
+Los marcados **«después del 15/12»** salen con los diagnósticos y la foto de egreso (§9). CA-37 a
+CA-44 son de la 1.2, aprobada el 2026-12-07.
 
 | CA | Criterio | Prueba |
 |---|---|---|
@@ -318,7 +387,7 @@ Los marcados **«después del 15/12»** salen con los diagnósticos y las fotos 
 | CA-18 | Un usuario de un componente no ve ni abre estadías de otro (rechazo, no solo lista vacía); Lectura ve la lista pero no diagnósticos, condiciones, observaciones, historial ni fotos | Por construir |
 | CA-19 | Abrir una estadía completa y abrir una foto quedan en la auditoría, cada vez | Por construir |
 | CA-20 | Si una validación falla no se guarda nada y el formulario conserva lo escrito | Por construir |
-| CA-21 | **Nuevo.** Mientras el superadministrador no enciende «Ingresos y egresos» en un componente, nadie de ese componente lo ve en el menú y la dirección directa da rechazo (lista, estadía, fotos, guardar); al encenderlo aparece sin otro paso. Calle no lo tiene | Por construir |
+| CA-21 | **Nuevo.** Mientras el superadministrador no enciende «Ingresos y egresos» en un componente, nadie de ese componente lo ve en el menú y la dirección directa da rechazo (lista, estadía, fotos, guardar); al encenderlo aparece sin otro paso. Calle no lo tiene; **(v1.2)** Básica tampoco | Por construir |
 | CA-22 | **Nuevo.** La lista muestra solo las estadías del componente de la sesión, sin filtro de componente; el coordinador líder ve las del componente en que está parado. El rango de fechas trae las estadías con permanencia en él aunque empezaran antes. «Todas» no incluye anuladas; el filtro «Anuladas» las muestra | Por construir |
 | CA-23 | **Nuevo.** Los días de estadía cuentan los días calendario con alguna permanencia, incluidos el de entrada y el de salida, en hora de Colombia: 3 a las 11:50 p. m. → 4 a las 12:10 a. m. da 2; entrar y salir el mismo día da 1; duración cero da 0; una activa cuenta hasta hoy. El mismo cálculo sirve al tablero y al reporte | Por construir |
 | CA-24 | **Nuevo.** Corregir una estadía deja en la auditoría general solo los nombres de los campos cambiados y el motivo, **sin los valores**; los valores se ven solo en el historial de la estadía, con permiso de estadía completa | Por construir |
@@ -332,8 +401,16 @@ Los marcados **«después del 15/12»** salen con los diagnósticos y las fotos 
 | CA-32 | **Nuevo.** Rechazos: una estadía o una sede de otra dependencia da «No encontrado» al verla, abrir sus fotos, corregirla, reabrirla o anularla, también por dirección directa; Lectura recibe rechazo al registrar, corregir, reabrir o anular; sin sesión no se abre nada | Por construir |
 | CA-33 | **Nuevo.** Las respuestas de listas guardan opción y texto: una opción renombrada o retirada conserva su texto en las estadías que la tienen; la retirada no se ofrece en estadías nuevas y una corrección que no la toca se guarda | Por construir |
 | CA-34 | **Nuevo.** Si entre abrir el formulario y guardar se desactiva la cuenta, se desactiva la sede, se retira una opción elegida o la persona pasa a Fallecida, el guardado se rechaza con un mensaje que dice qué pasó | Por construir |
-| CA-35 | **Nuevo.** Las fotos de ingreso y egreso se guardan sin sello y sin datos de ubicación (también si no pasaron por el navegador); las abre Edición en adelante del componente de la estadía y el superadministrador; otro componente que conozca a la persona recibe rechazo; la respuesta no deja que el navegador la guarde en caché | Por construir (después del 15/12) |
+| CA-35 | **Nuevo.** Las fotos de ingreso y egreso se guardan sin sello y sin datos de ubicación (también si no pasaron por el navegador); las abre Edición en adelante del componente de la estadía y el superadministrador; otro componente que conozca a la persona recibe rechazo; la respuesta no deja que el navegador la guarde en caché | Por construir (foto de egreso después del 15/12; foto de ingreso antes de producción, PA-18) |
 | CA-36 | **Nuevo.** Los diagnósticos de ingreso se eligen del catálogo CIE-10 de DOC-26, varios por estadía, sin cambiar los de otras estadías ni la caracterización; el selector muestra el texto guardado aunque el código se haya renombrado | Por construir (después del 15/12) |
+| CA-37 | **v1.2.** Con la procedencia «Atención básica» aparece «Lugar de atención básica» con las opciones vigentes de la lista configurada, y sin él no se guarda; con otra procedencia el campo no aparece y, si llega al servidor, se rechaza | Por construir (`test_ca37_…`) |
+| CA-38 | **v1.2.** Agregar, renombrar o retirar un lugar en la configuración cambia lo que ofrece el formulario sin tocar el programa; un lugar renombrado o retirado conserva su texto en las estadías que lo tienen, el retirado no se ofrece en ingresos nuevos y una corrección que no lo toca se guarda | Por construir (`test_ca38_…`) |
+| CA-39 | **v1.2.** Al corregir la procedencia desde «Atención básica» a otra, el lugar se quita y queda en el historial de la estadía; al corregirla a «Atención básica» se pide el lugar. La auditoría de esa corrección nombra el campo sin su valor; «Ver estadía» muestra el lugar | Por construir (`test_ca39_…`) |
+| CA-40 | **v1.2.** Registrar un ingreso sin foto y sin marcar «No se pudo tomar la foto» se rechaza sin guardar nada y el formulario conserva lo escrito; marcarlo sin motivo también se rechaza; con motivo se guarda y «Ver estadía» muestra «Sin foto» y el motivo | Por construir (`test_ca40_…`) |
+| CA-41 | **v1.2.** La foto de ingreso se acepta tomada con la cámara o elegida como archivo, en los formatos y tamaños de la foto de la persona; se guarda sin sello y sin datos de ubicación, también si llega sin pasar por el navegador | Por construir (`test_ca41_…`) |
+| CA-42 | **v1.2.** Agregar o cambiar la foto de ingreso con «Corregir ingreso» exige motivo, conserva la anterior en el historial de la estadía y no cambia la fecha real del ingreso ni la de registro | Por construir (`test_ca42_…`) |
+| CA-43 | **v1.2 (PA-16).** Si la ficha no tiene foto vigente, la foto de ingreso queda también como foto de la ficha, con el cambio y su motivo en el historial de la ficha; si la ficha ya tiene foto, no cambia; anular o reabrir la estadía no cambia la foto de la ficha | Por construir (`test_ca43_…`) |
+| CA-44 | **v1.2.** Lectura del componente de la estadía, y Edición de otro componente que conoce a la persona, reciben rechazo al abrir la foto de ingreso, también por dirección directa; la lista de estadías no muestra fotos; enviar dos veces el ingreso con foto guarda un ingreso y una foto | Por construir (`test_ca44_…`) |
 
 ## Reglas que cambian
 
@@ -352,12 +429,28 @@ Propuestas para `docs/context/domain.md` (el número lo fija quien lo actualice)
 - **RN-61. Fallecimiento.** El egreso por fallecimiento deja a la persona Fallecida; reabrirlo
   pregunta si está viva; el estado vital no egresa solo y su aviso va a la Coordinación del
   componente y al coordinador líder.
-- **RN-49:** se agrega el módulo **Ingresos y egresos**, encendido en Básica y Estabilización por
-  el superadministrador desde «Componentes y nodos».
+**Aplicadas en `domain.md` el 2026-12-07 (v1.2):** RN-49, RN-55, RN-56, RN-13 y las nuevas RN-69 y
+RN-70. RN-57 a RN-61 siguen pendientes de pasar a `domain.md` en IYE-12 (José).
+
+- **RN-49:** se agrega el módulo **Ingresos y egresos**, encendido por el superadministrador desde
+  «Componentes y nodos» en **Estabilización, Resignificación y Atención y Cuidado** (v1.2; antes
+  decía Básica y Estabilización). **Básica sin módulos**, tampoco Usuarios HC (PA-12, aprobada).
+- **RN-69 (nueva, v1.2). Básica como trazabilidad:** quien ingresa con procedencia «Atención
+  básica» lleva el lugar de Básica del que viene, de una lista configurable; Básica no tiene sedes
+  ni módulos en Documenta.
+- **RN-70 (nueva, v1.2). Foto al ingresar:** todo ingreso lleva foto de la persona, con cámara o
+  archivo, salvo «No se pudo tomar la foto» con motivo; se agrega o cambia después con motivo, sin
+  perder la anterior (PA-15, PA-17).
+- **RN-55 (PA-16):** excepción: la foto de ingreso que pasa a una ficha sin foto lleva un
+  motivo puesto por el sistema, no escrito por el usuario.
+- **RN-56 (PA-16):** la foto de ingreso copiada a la ficha es la foto de la persona y se ve
+  como ella; la de la estadía sigue solo para su componente.
 - **RN-04 y RN-06:** se extienden a las estadías y sus fotos, incluidas las lecturas (abrir la
   estadía completa, ver una foto).
 - **RN-13:** excepción para las fotos de ingreso y egreso, sin sello ni ubicación (como la foto
-  de la persona en DOC-26).
+  de la persona en DOC-26). **(v1.2)** Se pueden tomar con la cámara o elegir como archivo (no
+  aplica RN-42).
+- **`glossary.md` (v1.2):** Lugar de atención básica, Foto de ingreso.
 - **RN-38:** la campana necesita un tipo para los avisos de Usuarios HC (el mismo de DOC-26).
 - **Estados:** agregar la estadía (Activa, Egresada, Anulada) y la sede (Activa, Inactiva).
 - **`glossary.md`:** Sede, Capacidad, Estadía, Ingreso, Egreso, Reabrir, Días de estadía. En
@@ -376,15 +469,32 @@ No cambian el comportamiento; son puntos que el `plan.md` debe resolver.
   probar contra MySQL si se hace en la consulta.
 - **Duplicados y cruces:** comprobarlos dentro de la misma transacción que guarda.
 - **Datos de prueba:** sedes y estadías ficticias.
+- **(v1.2) Lugar de atención básica:** «Atención básica» pasa a ser un código con efecto (pide el
+  lugar), como «Intervención calle»: no se retira ni se le cambia el código. La lista va en la
+  configuración junto a las demás de Ingresos y egresos.
+- **(v1.2) Foto de ingreso:** reusar lo de la foto de la ficha (recodificación, quitar datos de
+  ubicación, campo de cámara sin sello) y lo planeado en IYE-13; la foto y la estadía se guardan en
+  la misma transacción.
+- **(v1.2) Datos de demostración:** `DemoUsuariosHcSeeder` y `DemoIngresosEgresosSeeder` cuelgan
+  fichas y sedes de «DEMO · Básica». Con Básica sin módulos deberían pasar a Estabilización,
+  Resignificación o Atención y Cuidado (solo datos locales; no cambia ninguna regla).
+- **(v1.2) Servidor de pruebas:** si allí Usuarios HC o Ingresos y egresos están encendidos en
+  Básica, Edwar los apaga en «Componentes y nodos». Las fichas ya creadas en Básica no se pierden:
+  se siguen buscando y las ve el coordinador líder (RN-56), pero ningún componente las conoce hasta
+  que tengan una estadía en otro.
 
 ## Decisiones (Edwar, 2026-11-20)
 
 - Dentro de Documenta, con Authentik.
 - Sin Parametrizador: sedes, capacidades y listas las cambia solo el superadministrador.
 - Solo el coordinador líder ve varios componentes.
-- Se empieza por Básica y Estabilización.
+- Se empieza por Básica y Estabilización. *(v1.2: Básica sale; ver D-34 y PA-12.)*
 
 ## Decisiones al aprobar (Edwar, 2026-11-24)
+
+> Se conservan como se aprobaron. Donde dicen «Básica y Estabilización», la 1.2 (aprobada el
+> 2026-12-07) dice Estabilización, Resignificación y Atención y Cuidado (D-34); donde dicen que las
+> fotos salen después del 15/12, la 1.2 saca la de ingreso antes de producción (PA-18).
 
 1. «Ingresos y egresos» es un módulo aparte, que Edwar enciende en Básica y Estabilización; las
    sedes y su capacidad las maneja él como superadministrador en esa pantalla.
@@ -419,6 +529,25 @@ Alineado con DOC-25 y DOC-26: el componente es el de la sesión, sin filtro de c
 por fallecimiento va también al coordinador líder; las opciones guardan código y texto; la
 capacidad tiene historial por fecha.
 
+## Decisiones al aprobar la 1.2 (Edwar, 2026-12-07, D-35)
+
+PA-12 a PA-19 con su propuesta:
+
+1. **Básica sin módulos** (PA-12): ni Ingresos y egresos ni Usuarios HC; funciona en el CISP.
+   Apagarlo es un dato en «Componentes y nodos». RN-49 se reescribe.
+2. El **«módulo de cupos»** de D-34 es este módulo, encendido en Estabilización, Resignificación y
+   Atención y Cuidado (PA-13). Renombrarlo a «Cupos» sigue como candidato.
+3. El **lugar de atención básica es obligatorio** con la procedencia «Atención básica», sin «No se
+   conoce» (PA-14).
+4. **Foto en todo ingreso**, con cámara o archivo, con la salida «No se pudo tomar la foto» y su
+   motivo (PA-15).
+5. La foto de ingreso **pasa a la ficha solo si la ficha no tiene foto**, con un motivo puesto por
+   el sistema (PA-16): excepción a RN-55.
+6. Sin autorización de la persona se usa «No se pudo tomar la foto»; el consentimiento lo define
+   jurídica y **PA-17 (Ley 1581) sigue bloqueando producción**, como ya estaba.
+7. La foto de ingreso **deja de ser recorte del 15/12** (PA-18).
+8. La foto de egreso **no cambia** (PA-19).
+
 ## Candidatos para la siguiente versión
 
 - Cargar estadías pasadas, anteriores a la última de la persona (retroactivas) (decisión 7, PA-10).
@@ -426,11 +555,20 @@ capacidad tiene historial por fecha.
 - Permisos sueltos por acción (corregir ingreso, corregir egreso).
 - Sede destino en el egreso por traslado, si hace falta saber a cuál va antes de que la reciban.
 - «Anular» revisará las atenciones asociadas cuando exista ese módulo (desarrollo futuro).
+- **(v1.2)** Renombrar el módulo a «Cupos» (D-34, «solo como propuesta»; PA-13).
+- **(v1.2)** Lugar de atención básica como columna o filtro de la lista de estadías, y en el
+  reporte de DOC-29 (cuántos llegan de cada lugar de Básica).
+- **(v1.2)** Foto de egreso obligatoria, o solo para ciertos motivos (PA-19).
+- **(v1.2)** Ver en «Ver estadía» las fotos de ingreso anteriores (ya se conservan en el historial).
+- **(v1.2)** Ofrecer, al ingresar, «usar esta foto también en la ficha» aunque la ficha ya tenga
+  foto (hoy se cambia desde la ficha).
 
 ## Historial de cambios
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.2 (aprobada) | 2026-12-07 | **Aprobada por Edwar** con las propuestas de PA-12 a PA-19 (F-13 D-35). Básica sin módulos (tampoco Usuarios HC); el «módulo de cupos» es este; lugar de atención básica obligatorio; foto en todo ingreso con «No se pudo tomar la foto» y motivo; la foto pasa a la ficha solo si no tiene foto, con motivo del sistema; la foto de ingreso deja de ser recorte; la de egreso no cambia. PA-17 sigue bloqueando producción. Aplicadas en `domain.md` RN-13, RN-49, RN-55 y RN-56, y nuevas RN-69 (Básica como trazabilidad) y RN-70 (foto al ingresar); ajustadas DOC-25 (v1.5) y DOC-26 (v1.4) |
+| 1.2 | 2026-12-07 | **Para aprobación de Edwar** (F-13 D-34). **Básica como trazabilidad:** Básica sin módulo ni sedes en Documenta; campo «Lugar de atención básica» (lista configurable, obligatorio con la procedencia «Atención básica»); el módulo se enciende en Estabilización, Resignificación y Atención y Cuidado; la tabla de sedes reales queda con Buenos Aires, Santa Elena y San Cristóbal. **Foto al ingresar** (§3.1): obligatoria en todo ingreso, con cámara o archivo, con la salida «No se pudo tomar la foto» y motivo; pasa a la ficha si no tiene foto; deja de ser recorte del 15/12. Foto de egreso sin cambios. PA-01 actualizada; PA-12 a PA-19 nuevas (PA-12 contradice RN-49; PA-16 toca RN-55 y la decisión 11); CA-21 y CA-35 ajustados; CA-37 a CA-44 nuevos. Construye José |
 | 1.1 | 2026-12-02 | Sedes reales de Edwar (F-13 D-31): PA-01 respondida en parte; componentes nuevos Resignificación y Atención y Cuidado |
 | 1.0 | 2026-11-24 | **Aprobada por Edwar.** Diecisiete decisiones: módulo aparte «Ingresos y egresos» con las sedes a cargo del superadministrador; auditoría sin valores (historial de la estadía); motivo «Traslado a otra sede del componente»; no se desactiva una sede con personas dentro; reabrir o anular un egreso por fallecimiento pregunta si la persona está viva; Coordinación anula estadías egresadas y filtro «Anuladas»; sin estadías retroactivas; límite de un mes también para la fecha vieja; horas al minuto; días de estadía definidos (America/Bogota); fotos sin sello ni ubicación, solo del componente de la estadía y del superadministrador; diagnósticos y fotos después del 15/12; ingreso desde cualquier componente; mes y capacidad como decisión provisional de Edwar; sin secciones 4.5 y 4.6; punto de control el 4/12 y producción con DOC-26 tras la Ley 1581; sedes reales pedidas por escrito. Alineada con DOC-25 y DOC-26: componente de la sesión sin filtro de componente, aviso también al coordinador líder, opciones con código y texto. PA-02 a PA-08 y PA-10 resueltas; PA-01 y PA-09 abiertas sin bloquear el desarrollo; PA-11 nueva. CA-01 a CA-05, CA-07, CA-08, CA-10, CA-12, CA-14 a CA-18 ajustados; CA-21 a CA-36 nuevos |
 | 0.1 | 2026-11-20 | Borrador a partir del documento v1.6 y las decisiones de Edwar |
