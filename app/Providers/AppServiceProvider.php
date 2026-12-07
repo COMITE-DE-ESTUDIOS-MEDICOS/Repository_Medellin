@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Middleware\EstablecerDependencia;
+use App\Http\Middleware\ExigirContrasenaPropia;
 use App\Http\Middleware\VerificarUsuarioActivo;
 use App\Models\User;
 use App\Services\ContextoDependencia;
@@ -43,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
         // DependenciaScope no filtraría y se verían datos de todas.
         Livewire::addPersistentMiddleware([
             VerificarUsuarioActivo::class,
+            ExigirContrasenaPropia::class,
             EstablecerDependencia::class,
         ]);
 

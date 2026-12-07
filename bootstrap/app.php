@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EstablecerDependencia;
+use App\Http\Middleware\ExigirContrasenaPropia;
 use App\Http\Middleware\VerificarUsuarioActivo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         // Turnos en dos archivos, uno por dueño, para que no choquen en git.
         then: function () {
-            Route::middleware(['web', 'auth', 'usuario.activo', 'dependencia'])
+            Route::middleware(['web', 'auth', 'usuario.activo', 'contrasena.propia', 'dependencia'])
                 ->prefix('admin/turnos')
                 ->name('admin.turnos.')
                 ->group(base_path('routes/turnos-admin.php'));
@@ -23,13 +24,13 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(base_path('routes/turnos-publico.php'));
 
             // DOC-26 (plan D2): Usuarios HC. La clave del módulo entre comillas.
-            Route::middleware(['web', 'auth', 'usuario.activo', 'dependencia', "can:modulo,'usuarios_hc'"])
+            Route::middleware(['web', 'auth', 'usuario.activo', 'contrasena.propia', 'dependencia', "can:modulo,'usuarios_hc'"])
                 ->prefix('usuarios-hc')
                 ->name('usuarios-hc.')
                 ->group(base_path('routes/usuarios-hc.php'));
 
             // DOC-27 (plan D2): Ingresos y egresos de Usuarios HC.
-            Route::middleware(['web', 'auth', 'usuario.activo', 'dependencia', "can:modulo,'ingresos_egresos'"])
+            Route::middleware(['web', 'auth', 'usuario.activo', 'contrasena.propia', 'dependencia', "can:modulo,'ingresos_egresos'"])
                 ->prefix('ingresos-egresos')
                 ->name('ingresos-egresos.')
                 ->group(base_path('routes/ingresos-egresos.php'));
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'dependencia' => EstablecerDependencia::class,
             'usuario.activo' => VerificarUsuarioActivo::class,
+            'contrasena.propia' => ExigirContrasenaPropia::class,
         ]);
 
         // La dependencia y el componente se ponen ANTES de resolver el modelo de la

@@ -78,6 +78,7 @@ class AuthentikController extends Controller
 
         Auth::login($local);
         $request->session()->regenerate();
+        $request->session()->forget('ingreso_emergencia'); // DOC-35: la sesión de emergencia no se hereda
         $this->guardarAuthTime($request, $remoto);
         // El primer ingreso deja ligado el `sub`; los siguientes entran por él.
         $local->forceFill(['ultimo_acceso_at' => now(), 'authentik_sub' => $local->authentik_sub ?: ($sub ?: null)])->save();

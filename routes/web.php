@@ -68,7 +68,7 @@ Route::middleware('guest')->group(function () {
 // Fuera de `guest`: también es el regreso de la reautenticación (PWD-04); el controlador decide.
 Route::get('auth/authentik/callback', [AuthentikController::class, 'callback'])->name('authentik.callback');
 
-Route::middleware(['auth', 'usuario.activo', 'dependencia'])->group(function () {
+Route::middleware(['auth', 'usuario.activo', 'contrasena.propia', 'dependencia'])->group(function () {
 
     Route::post('salir', [SesionController::class, 'destroy'])->name('logout');
 

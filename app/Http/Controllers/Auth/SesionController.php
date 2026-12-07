@@ -76,6 +76,8 @@ class SesionController extends Controller
         // La confirmación reciente de Authentik (DOC-35) no pasa de una sesión anterior a esta.
         $request->session()->forget(['authentik_auth_at', 'authentik_reautenticar']);
         $request->session()->regenerate();
+        // DOC-35: la entrada de emergencia no tiene cambio obligatorio (plan D5).
+        $request->session()->put('ingreso_emergencia', true);
         $request->user()->forceFill(['ultimo_acceso_at' => now()])->save();
 
         $auditor->registrar(AccionAuditoria::Ingreso, $request->user());
