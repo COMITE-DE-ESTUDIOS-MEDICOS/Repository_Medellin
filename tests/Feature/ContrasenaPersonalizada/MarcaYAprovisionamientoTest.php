@@ -110,6 +110,62 @@ class MarcaYAprovisionamientoTest extends TestCase
         $this->assertTrue($persona->fresh()->debe_cambiar_password);
     }
 
+    public function test_doc35_ca16_pedir_cambio_de_contrasena_pone_la_marca_audita_y_no_llama_a_authentik(): void
+    {
+        $coordinador = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
+        $persona = $this->usuarioCon(RolDependencia::Edicion, $this->dependencia);
+        $persona->forceFill(['authentik_id' => '55'])->save();
+        $this->actingAs($coordinador);
+        app(ContextoDependencia::class)->establecer($this->dependencia);
+        Http::fake();
+
+        $tabla = Livewire::test(Usuarios::class)->assertActionVisible(TestAction::make('pedir-cambio-contrasena')->table($persona));
+        $tabla->callAction(TestAction::make('pedir-cambio-contrasena')->table($persona))->assertHasNoActionErrors();
+
+        $this->assertTrue($persona->fresh()->debe_cambiar_password);
+        $this->assertDatabaseHas('auditorias', ['accion' => AccionAuditoria::ContrasenaCambioPedido->value, 'user_id' => $coordinador->id]);
+        Http::assertNothingSent();
+
+        // Ya con la marca, la acción no se ofrece.
+        Livewire::test(Usuarios::class)->assertActionHidden(TestAction::make('pedir-cambio-contrasena')->table($persona));
+    }
+
+    public function test_doc35_ca16_pedir_cambio_no_se_ofrece_sin_cuenta_en_authentik_ni_fuera_del_alcance(): void
+    {
+        $coordinador = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
+        $sinCuenta = $this->usuarioCon(RolDependencia::Edicion, $this->dependencia);
+        $porEncima = $this->usuarioCon(RolDependencia::Administracion, $this->dependencia);
+        $porEncima->forceFill(['authentik_id' => '56'])->save();
+        $this->actingAs($coordinador);
+        app(ContextoDependencia::class)->establecer($this->dependencia);
+
+        $tabla = Livewire::test(Usuarios::class)
+            ->assertActionHidden(TestAction::make('pedir-cambio-contrasena')->table($sinCuenta));
+
+        // Aunque la fila estuviera visible, el servidor rechaza a quien no alcanza.
+        try {
+            $tabla->callAction(TestAction::make('pedir-cambio-contrasena')->table($porEncima));
+        } catch (\Throwable) {
+        }
+        $this->assertFalse($porEncima->fresh()->debe_cambiar_password);
+        $this->assertFalse($sinCuenta->fresh()->debe_cambiar_password);
+    }
+
+    public function test_doc35_ca16_lectura_y_edicion_no_pueden_pedir_cambio_de_contrasena(): void
+    {
+        $persona = $this->usuarioCon(RolDependencia::Lectura, $this->dependencia);
+        $persona->forceFill(['authentik_id' => '55'])->save();
+
+        foreach ([RolDependencia::Lectura, RolDependencia::Edicion] as $rol) {
+            $this->actingAs($this->usuarioCon($rol, $this->dependencia));
+            app(ContextoDependencia::class)->establecer($this->dependencia);
+
+            Livewire::test(Usuarios::class)->assertForbidden();
+        }
+
+        $this->assertFalse($persona->fresh()->debe_cambiar_password);
+    }
+
     public function test_doc35_ca16_las_acciones_de_auditoria_tienen_etiqueta(): void
     {
         $this->assertSame('Cambió su contraseña', AccionAuditoria::ContrasenaCambiada->etiqueta());
