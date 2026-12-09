@@ -201,8 +201,8 @@ class IngresoAuthentikTest extends TestCase
         $editor = $this->usuarioCon(RolDependencia::Edicion, $this->dependencia);
 
         $this->actingAs($editor)->get(route('perfil.edit'))
-            ->assertSee('Tu contraseña se cambia en Authentik')
-            ->assertSee('https://auth.cem.test/if/user/#/settings', false)
+            ->assertSee('Contraseña')
+            ->assertDontSee('Contraseña de emergencia')
             ->assertDontSee('Actualizar contraseña');
         $this->actingAs($editor)->put(route('perfil.password'), $datos)->assertForbidden();
         $this->assertTrue(Hash::check('password', $editor->fresh()->password));

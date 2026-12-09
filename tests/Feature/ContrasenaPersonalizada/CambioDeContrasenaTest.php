@@ -67,9 +67,37 @@ class CambioDeContrasenaTest extends TestCase
 
         $this->envia()->assertSessionHasErrors('password');
         $this->actingAs($this->usuario)->get(route('perfil.contrasena'))->assertRedirect(route('perfil.edit'));
+        $this->actingAs($this->usuario->fresh())->withoutMiddleware(\App\Http\Middleware\ExigirContrasenaPropia::class)
+            ->get(route('perfil.edit'))->assertOk()
+            ->assertSee('El cambio de contraseña no está disponible en este servidor')
+            ->assertDontSee('Cambiar mi contraseña');
 
         Http::assertNothingSent();
         $this->assertTrue($this->usuario->fresh()->debe_cambiar_password);
+    }
+
+    public function test_doc35_ca01_con_llave_y_cuenta_ligada_mi_perfil_ofrece_cambiar_mi_contrasena(): void
+    {
+        $this->actingAs($this->usuario)->withoutMiddleware(\App\Http\Middleware\ExigirContrasenaPropia::class)
+            ->get(route('perfil.edit'))->assertOk()
+            ->assertSee('Cambiar mi contraseña')
+            ->assertSee(route('perfil.contrasena'), false);
+    }
+
+    public function test_doc35_pantalla_obligatoria_sin_menu_y_voluntaria_con_volver_a_mi_perfil(): void
+    {
+        $this->actingAs($this->usuario)->withSession(['authentik_auth_at' => now()->timestamp])
+            ->get(route('perfil.contrasena'))->assertOk()
+            ->assertSee('Antes de seguir, ponte una contraseña propia.')
+            ->assertSee('Cerrar sesión')
+            ->assertDontSee('menu-lateral', false)
+            ->assertDontSee('Volver a mi perfil');
+
+        $this->usuario->forceFill(['debe_cambiar_password' => false])->save();
+        $this->actingAs($this->usuario->fresh())->withSession(['authentik_auth_at' => now()->timestamp])
+            ->get(route('perfil.contrasena'))->assertOk()
+            ->assertSee('Volver a mi perfil')
+            ->assertSee('menu-lateral', false);
     }
 
     public function test_doc35_ca03_sin_cuenta_ligada_no_se_ofrece_y_el_envio_directo_no_llama_a_authentik(): void
@@ -79,6 +107,10 @@ class CambioDeContrasenaTest extends TestCase
 
         $this->envia([], $sinCuenta)->assertSessionHasErrors('password');
         $this->actingAs($sinCuenta)->get(route('perfil.contrasena'))->assertRedirect(route('perfil.edit'));
+        $this->actingAs($sinCuenta)->withoutMiddleware(\App\Http\Middleware\ExigirContrasenaPropia::class)
+            ->get(route('perfil.edit'))->assertOk()
+            ->assertSee('Tu cuenta todavía no está ligada')
+            ->assertDontSee('Cambiar mi contraseña');
 
         Http::assertNothingSent();
     }

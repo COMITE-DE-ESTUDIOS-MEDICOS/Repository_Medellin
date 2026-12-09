@@ -72,9 +72,10 @@ class CambioObligatorioTest extends TestCase
         config(['services.authentik.password_token' => null]);
         $this->get(route('inicio'))->assertOk();
         $this->assertTrue(view()->shared('contrasenaTemporal'));
+        $this->get(route('inicio'))->assertSee(self::AVISO);
 
         config(['services.authentik.password_token' => 'llave']);
         $this->usuario->forceFill(['authentik_id' => null])->save();
-        $this->get(route('inicio'))->assertOk();
+        $this->get(route('inicio'))->assertOk()->assertSee(self::AVISO);
     }
 }

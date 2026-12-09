@@ -70,14 +70,26 @@
         <li>Te lleva a la página de acceso del Comité (Authentik). Es la <strong>misma cuenta</strong> de MedTech y de las otras aplicaciones: escribe tu <strong>usuario</strong> (por norma interna, tu cédula, sin puntos ni espacios), tu contraseña y, si te lo pide, tu segundo factor.</li>
         <li>Al entrar llegas a la primera parte que usa tu componente (en Calle, <strong>Documentos</strong>). Si tu componente todavía no usa ninguna, llegas a una pantalla de bienvenida (ver <strong>Tu componente</strong>, más abajo).</li>
     </ol>
-    <p>La <strong>contraseña la defines tú en Authentik</strong>; Documenta no la conoce ni la cambia. La primera vez, quien administra los usuarios te entrega un enlace para crearla (ver <span class="ruta">Administración → Usuarios</span>).</p>
+    <p>La primera vez entras con una <strong>contraseña temporal</strong> que te entrega Coordinación. Documenta te pide ponerte una propia antes de seguir (ver <strong>Cambiar mi contraseña</strong>, abajo). Si no recuerdas la tuya, pídele a tu coordinación que te ayude a ponerla.</p>
     <div class="nota">
         <span class="nota-titulo">¿No puedes entrar?</span>
         Las cuentas las crea Coordinación o Administración. Si dice que tu usuario no está registrado o que tu cuenta está desactivada, comunícate con ellos. El <strong>Acceso de emergencia (administración)</strong> de la pantalla de ingreso es solo para el superadministrador, por si Authentik no responde.
     </div>
 
     <h3>Mi perfil</h3>
-    <p>En el menú de tu cuenta → <strong>Mi perfil</strong>: tu nombre y cargo, la apariencia (claro, oscuro o la del sistema, que te acompaña en cualquier equipo) y un enlace a tu cuenta de Authentik, que es donde se cambia la contraseña. El usuario y el rol los cambia quien administra los usuarios.</p>
+    <p>En el menú de tu cuenta → <strong>Mi perfil</strong>: tu nombre y cargo, la apariencia (claro, oscuro o la del sistema, que te acompaña en cualquier equipo) y el botón para cambiar tu contraseña. El usuario y el rol los cambia quien administra los usuarios.</p>
+
+    <h3>Cambiar mi contraseña</h3>
+    <ol class="pasos">
+        <li>En <span class="ruta">Mi perfil → Contraseña</span> toca <strong>Cambiar mi contraseña</strong>. Por seguridad, puede que el Comité te pida escribir otra vez tu contraseña actual.</li>
+        <li>Escribe la contraseña nueva dos veces: mínimo <strong>10 caracteres</strong> y que no sea tu cédula.</li>
+        <li>Toca <strong>Cambiar contraseña</strong>. Te avisamos en pantalla y en la campana.</li>
+    </ol>
+    <p>La nueva contraseña sirve también en MedTech y en las otras aplicaciones del Comité. Si en <strong>Mi perfil</strong> no ves el botón, sino un aviso, en ese mismo aviso dice a quién acudir.</p>
+    <div class="nota">
+        <span class="nota-titulo">Contraseña temporal</span>
+        Si Coordinación te dio una contraseña temporal, al entrar solo verás la pantalla para cambiarla (con <strong>Cerrar sesión</strong>); el resto de Documenta se abre cuando la cambies. Si la pantalla muestra «Tu contraseña es temporal y todavía no puedes cambiarla desde aquí», comunícate con tu coordinación.
+    </div>
 
     <h3>La pantalla</h3>
     <ul>
@@ -458,9 +470,10 @@
         <li>En tu propia ficha corriges tus datos, pero no cambias tu rol ni tu componente, ni desactivas tu cuenta: eso lo hace otra persona. Si el componente de alguien quedó inactivo, al editarlo Documenta te pide elegir otro.</li>
         <li>Para un usuario de Edición, marca <strong>Aprueba novedades de turno</strong> si debe aprobarlas (Coordinación y Administración siempre pueden).</li>
     </ol>
-    <p>Dar acceso le abre Documenta con su <strong>cuenta institucional de Authentik</strong> (la misma de MedTech). Si ya la tenía por otra aplicación, se usa esa. Documenta <strong>no pone ni cambia contraseñas</strong>: cada persona define la suya en Authentik.</p>
+    <p>Dar acceso le abre Documenta con su <strong>cuenta institucional de Authentik</strong> (la misma de MedTech). Si ya la tenía por otra aplicación, se usa esa. Cada persona cambia su propia contraseña desde <strong>Mi perfil</strong>; Documenta no la conoce.</p>
 
     <h4>Para que una persona nueva cree su contraseña</h4>
+    <p>Si la cuenta es nueva, Documenta le marca que debe ponerse una contraseña propia al entrar. Para una cuenta que ya existía, usa <strong>Pedir cambio de contraseña</strong> en su fila de la lista (pide confirmar): la próxima vez que entre, solo podrá cambiarla. Para entregar la contraseña temporal:</p>
     <ol class="pasos">
         <li>En Authentik: <span class="ruta">Directorio → Usuarios</span> → la persona → <strong>Crear enlace de recuperación</strong>.</li>
         <li>Entrégale esa URL, que sirve <strong>una sola vez</strong>: impresa, en persona o por mensaje.</li>
