@@ -14,6 +14,7 @@
 | Turnos | Personas de campo, marcación, novedades, catálogo de la malla, ausencias | `componentes`, `nodos`, `colaboradores`, `enlaces_turno`, `marcaciones`, `novedades_turno`, `tipos_turno`, `puntos_criticos`, `ausencias` |
 | Atención territorial | Derivaciones y su respuesta; supervisión territorial; Seguridad CCTV | `derivaciones`, `supervisiones`, `casos_cctv` |
 | Personas atendidas | Usuarios HC: la ficha de cada habitante de calle, su caracterización, su foto y su historial (DOC-26) | `usuarios_hc`, `usuario_hc_identidades`, `usuario_hc_caracterizaciones`, `usuario_hc_respuestas`, `usuario_hc_cambios`, `usuario_hc_fotos`, `catalogo_cie10`, `catalogo_paises` |
+| Ingresos y egresos | Sedes con su capacidad, y las estadías de los Usuarios HC: ingreso, egreso, correcciones, reaperturas y anulaciones (DOC-27) | `sedes`, `sede_capacidades`, `estadias`, `estadia_respuestas`, `estadia_cambios` |
 | Administración | Dependencias, usuarios (con su rol y su componente, DOC-25), auditoría, avisos | `dependencias`, `users`, `dependencia_usuario`, `auditorias`, `avisos`, `notifications` |
 
 `enlaces_turno` lo comparten Turnos y Atención territorial: el mismo enlace por cédula
@@ -29,6 +30,16 @@ la anterior queda completa en el historial de la ficha (`usuario_hc_cambios`): s
 después, su texto, quién, cuándo y por qué. Ningún dato se pierde, pero la fila sí se borra: es
 una **excepción explícita a «no borrar»** (constitución IV), decidida por Edwar (P-17 de DOC-26).
 La ficha, sus identidades, sus fotos y su historial no se borran nunca (RN-55).
+
+**Ingresos y egresos (DOC-27): el historial de la estadía es el registro de verdad.** Ninguna
+estadía se borra: se **anula** con motivo (RN-60). Reabrir un egreso lo quita de la estadía, pero
+antes lo escribe completo en el historial (`estadia_cambios`): fecha y hora, motivo, destino,
+observación, quién lo registró y cuándo. Al corregir las condiciones de ingreso, las respuestas
+vigentes (`estadia_respuestas`) que salen se borran y las nuevas se escriben; lo que había queda
+completo en el historial (código y texto, quién, cuándo y por qué). Como en `usuario_hc_respuestas`,
+es una **excepción explícita a «no borrar»** (constitución IV), la misma decisión de Edwar (P-17 de
+DOC-26). Las sedes no se borran: se desactivan, y cada cambio de capacidad es una fila nueva en
+`sede_capacidades`. El historial de una estadía no se borra nunca.
 
 ### Documento y carpeta
 
@@ -90,6 +101,25 @@ amenaza detectada, no se pudo verificar.
 | Cerrado | Revisado y terminado | Anulado | Coordinación, Administración |
 | Anulado | Retirado con motivo; no cuenta en reportes | — | — |
 
+### Estadía (Ingresos y egresos, DOC-27)
+
+| Estado | Qué significa | Puede pasar a | Quién lo cambia |
+|---|---|---|---|
+| Activa | Ingresó y no ha salido | Egresada, Anulada | Egresada: Edición en adelante, al registrar el egreso. Anulada: Coordinación en adelante, con motivo |
+| Egresada | Tiene un egreso válido | Activa (reabrir), Anulada | Coordinación en adelante, con motivo |
+| Anulada | El ingreso se invalidó; no cuenta para nada, pero sus datos y su historial quedan | — | — |
+
+Una persona tiene a lo más una estadía activa en toda la dependencia (RN-57). La anulada no cuenta
+en los días de estadía ni da acceso a la caracterización (RN-56) y solo se ve con el filtro
+«Anuladas». Lo que se ve y se hace en cada estado lo dice la spec DOC-27 (§2).
+
+### Sede (Ingresos y egresos, DOC-27)
+
+| Estado | Qué significa | Puede pasar a | Quién lo cambia |
+|---|---|---|---|
+| Activa | Se ofrece para ingresos nuevos | Inactiva | El superadministrador |
+| Inactiva | No se ofrece para ingresos nuevos ni se puede reabrir una estadía en ella; **sigue apareciendo** en las estadías de antes con el nombre con que quedaron | Activa | El superadministrador. No se desactiva con personas dentro: el mensaje dice cuántas (RN-59) |
+
 ## Reglas de negocio
 
 ### Generales
@@ -150,19 +180,28 @@ exige motivo.
 foto, cada vez (y abrir el historial, cuando exista su pantalla, UHC-11). La auditoría de una corrección lleva solo los nombres de los
 campos y el motivo, **no los valores**: esos están en el historial de la ficha, que ve quien
 puede ver la caracterización (RN-56).
+**En Ingresos y egresos (DOC-27)** se audita cada registro, corrección, reapertura y anulación de
+una estadía, cada cambio de sedes y capacidad, y también la lectura: **abrir una estadía completa
+(«Ver estadía»), cada vez** (`EstadiaConsultada`, sin datos personales). La auditoría de una
+corrección guarda solo los nombres de los campos y el motivo, no los valores; esos están en el
+historial de la estadía, que ve quien puede abrirla (RN-60). Ver una foto de una estadía quedará
+auditado cada vez cuando existan esas fotos (IYE-13, aún no construido).
 ⚠️ Excepción encontrada: borrar un comentario no se audita (`ComentarioDocumentoController::destroy`). Ver C-01.
 
 **RN-49. Módulos por componente.** Cada componente tiene su lista de módulos; un usuario
 solo abre los módulos de su componente y, dentro de ellos, lo que su rol permite. La lista
 la cambia solo el superadministrador. Los módulos son Documentos, Turnos, Derivaciones,
 Supervisión y Seguridad CCTV (`seguridad_cctv`), más los de Habitante de Calle (Usuarios HC
-(`usuarios_hc`, DOC-26) e Ingresos y egresos, DOC-27). Calle nace con Documentos, Turnos,
+(`usuarios_hc`, DOC-26) e Ingresos y egresos (`ingresos_egresos`, DOC-27), este distinto
+del de Usuarios HC). Calle nace con Documentos, Turnos,
 Derivaciones y Supervisión; los demás componentes nacen sin ninguno. El superadministrador
 enciende **Usuarios HC** e **Ingresos y egresos** desde «Componentes y nodos» (sin migración ni
 carga de datos) en los componentes que reciben personas en una sede: **Estabilización,
 Resignificación y Atención y Cuidado**. **Básica no tiene módulos** (tampoco Usuarios HC):
-funciona en el CISP de la secretaría y en Documenta solo es trazabilidad (RN-69).
-Usuarios HC lo abren todos los roles, desde Lectura. Los demás los enciende el
+funciona en el CISP de la secretaría y en Documenta solo es trazabilidad (RN-69). Ingresos y
+egresos se enciende junto con Usuarios HC, porque trabaja sobre sus fichas.
+Usuarios HC e Ingresos y egresos los abren todos los roles, desde Lectura (en Ingresos y egresos,
+Lectura ve solo la lista: RN-60). Los demás los enciende el
 superadministrador. El menú
 muestra solo los módulos del componente, y abrir por dirección directa una pantalla, una
 descarga o un reporte de un módulo que el componente no tiene da «No tienes permiso». Al
@@ -232,11 +271,11 @@ Fallecida sin causa, también la fecha, no la pide. Ya escrita, no se vacía mie
 Fallecida. Volver a Viva quita la fecha y la causa, que quedan en el historial. Ingresos y
 egresos no la pide ni la cambia, salvo al volver a Viva.
 Si otra persona cambió la ficha mientras se editaba, el segundo guardado se rechaza con un
-aviso. Edita el componente donde la persona está activa o, sin estadías, el componente de
-registro; el coordinador líder y el superadministrador, siempre; Lectura nunca. **Hasta que
-llegue DOC-27** (ingresos y egresos, que crea las estadías), solo existe el componente de
-registro: edita el componente que creó la ficha, y quien no lo es recibe rechazo al abrir la
-edición, por dirección directa y al guardar (`editablePor` es igual a `conocidaPor`).
+aviso. Edita el componente donde la persona está activa o, sin estadías válidas, el componente
+de registro; con estadías pero ninguna activa, nadie salvo el coordinador líder y el
+superadministrador (que editan siempre); Lectura nunca. Quien no puede recibe rechazo al abrir
+la edición, por dirección directa y al guardar (`editablePor`, con las estadías de DOC-27 desde
+UHC-19).
 Nunca se pierde el valor anterior: la respuesta vigente de la caracterización se borra y se
 reemplaza, y la anterior queda completa en el historial (código antes y después, texto, quién,
 cuándo y motivo), que es el registro de verdad; la foto anterior se conserva. Borrar esa fila es
@@ -258,8 +297,10 @@ La foto de ingreso que se copia a una ficha sin foto es la foto de la persona y 
 la foto de la estadía sigue viéndose solo en su componente (Edición en adelante) y por el
 superadministrador. Marcar «Fallecida» a
 alguien con estadía activa avisa por la campana a la Coordinación de ese componente y al
-coordinador líder (UHC-21). Con DOC-27 llega además que la lista diga el componente donde la
-persona está activa o «Inactivo» (UHC-20; aún no existe).
+coordinador líder (UHC-21). Con DOC-27, la lista dice en una columna «Componente o estado» el
+componente donde la persona está activa (de cualquier componente de la dependencia: solo se
+muestra su nombre) o «Inactivo», y tiene los filtros «Estado» (Todos, Activos, Inactivos) y
+«Componente», que filtra por **donde está activa** (UHC-20).
 **(v1.3, decisiones de José; por ratificar por Edwar)** La **causa de fallecimiento**, aunque se
 escribe con el estado vital, es un dato de salud: la ven los mismos que ven la caracterización.
 Lectura y los componentes que no conocen a la persona ven el estado vital y la fecha, no la
@@ -286,6 +327,94 @@ igual. La foto se agrega o cambia después con «Corregir ingreso», con motivo,
 anterior. Si la ficha no tiene foto, la de ingreso pasa también a la ficha (RN-55, RN-56). La foto
 de egreso no cambia: opcional.
 *Origen:* D-34, DOC-27 v1.2 (PA-15 a PA-19; D-35). PA-17 (Ley 1581) bloquea producción · *Código:* aún no construido.
+
+### Ingresos y egresos
+
+**RN-57. Una estadía activa por persona.** En toda la dependencia, no solo en un componente: si
+la persona ya está dentro de una sede, no se le registra otro ingreso y el mensaje dice **solo en
+qué componente** está activa. Las estadías de una persona no se cruzan en el tiempo (aunque sean
+de sedes o componentes distintos; una llegada exactamente a la hora de la salida anterior sí se
+acepta) y no se cargan estadías anteriores a la última: un ingreso nuevo no queda antes del egreso
+de la última estadía válida. Una persona fallecida no admite ingresos nuevos. Cualquier componente
+con el módulo registra el ingreso de cualquier persona de la dependencia, aunque su ficha la haya
+creado otro; eso le da acceso a su caracterización (RN-56) y queda auditado. Se registra desde
+«Ingresos y egresos» o desde la lista de Usuarios HC, con la acción «Registrar ingreso», que abre
+la ventana con la persona puesta (UHC-22). Derivar o trasladar cierra la estadía de origen, pero
+no crea el ingreso: lo registra quien recibe a la persona.
+*Origen:* DOC-27 (§3, §7, PA-10) · *Código:* `RegistroEstadias::registrarIngreso`, `estadias.activa_usuario_hc_id` (índice único), `Estadia::scopeEntreComponentes`.
+
+**RN-58. Fechas reales.** La fecha y hora del ingreso y del egreso las escribe quien registra,
+**sin sugerencia** (la ventana abre vacía, también después de una reapertura) y **al minuto, sin
+segundos**; no pueden ser futuras (se compara con la hora de Colombia, la del servidor). Se
+aceptan hasta **un mes calendario hacia atrás**, contando el día completo (el 3 de noviembre se
+acepta desde el 3 de octubre a las 12:00 a. m.; si el día no existe en el mes anterior, vale el
+último de ese mes). Al corregir, el límite vale para la fecha nueva **y** para la que se
+reemplaza, y solo si cambia una fecha. **Coordinación en adelante** puede pasar de ese límite;
+ese permiso no salta ninguna otra regla. La salida no puede ser anterior a la llegada. La fecha
+real y la fecha en que se registró son dos datos distintos: la segunda la pone el sistema y
+completar un dato opcional después no cambia la real. Los **días de estadía** son los días
+calendario en que la persona estuvo dentro algún momento, contando el de entrada y el de salida
+(o hasta hoy si sigue activa), en hora de Colombia: entrar el 3 a las 11:50 p. m. y salir el 4 a
+las 12:10 a. m. son 2 días; entrar y salir el mismo día, 1; salida a la misma hora de la llegada,
+0; una anulada no cuenta. Un mismo cálculo para la lista, el tablero (DOC-28) y el reporte
+(DOC-29). *Decisión de Edwar, pendiente de confirmación escrita (PA-09).* Los cierres de periodo
+(DOC-30) tienen sus propias reglas.
+*Origen:* DOC-27 (§2, §7, PA-07, PA-09) · *Código:* `RegistroEstadias::exigirFechaPermitida`, `exigirFechaCorregida`, `Estadia::diasDeEstadia`, cast `HoraColombia`, `Policy::pasarDelMes`.
+
+**RN-59. La capacidad advierte, no bloquea.** Cada sede pertenece a un componente y tiene una
+capacidad: un **número entero de 1 a 99.999**, con la fecha desde la que vale. Cambiarla pide la
+nueva capacidad, desde qué día vale (pasado, hoy o futuro) y el motivo; las anteriores se
+conservan y la ocupación de un día se calcula con la que estaba vigente ese día. Al registrar un
+ingreso, al reabrir o al cambiar de sede una estadía, si la sede alcanza o pasa su capacidad se
+**avisa y se deja guardar**; la capacidad no sube sola, y sin capacidad vigente ese día no hay
+aviso. **Solo el superadministrador** crea sedes, las renombra, las activa o desactiva y cambia su
+capacidad, en la sección «Sedes» de «Ingresos y egresos» (nadie más la ve, tampoco el coordinador
+líder), y todo queda en la auditoría. Una sede no se borra: se desactiva, y **una sede con
+personas dentro no se desactiva**: el mensaje dice cuántas hay. Una sede inactiva no se ofrece para
+ingresos nuevos ni se reabre una estadía en ella, pero sigue apareciendo en las estadías de antes.
+Renombrarla no cambia el nombre con que quedaron esas estadías. Dentro de un componente no hay
+dos sedes con el mismo nombre (sin importar mayúsculas ni tildes en MySQL). Los usuarios de un
+componente trabajan en todas sus sedes. *Decisión de Edwar, pendiente de confirmación escrita
+(PA-09).*
+*Origen:* DOC-27 (§1, §7, PA-01, PA-03, PA-04, PA-09) · *Código:* `SedesIngresos`, `Sede::capacidadEn`, `RegistroEstadias::avisoDeCapacidad`, `SedePolicy`.
+
+**RN-60. Corregir, reabrir y anular sin borrar.** Corregir un ingreso o un egreso pide **motivo** y
+no borra el valor anterior: queda en el historial de la estadía con quién, cuándo y por qué (RN-04
+y «Estados»); si otra persona cambió la estadía mientras estaba abierta, el segundo guardado se
+rechaza con aviso. **Reabrir** (anular el egreso) deja la estadía Activa, conserva el egreso
+completo en el historial y se bloquea si la persona tiene otra activa, si habría un cruce o si la
+sede está inactiva, diciendo el conflicto; el egreso que se registre después es uno nuevo.
+**Anular** invalida la estadía entera, esté Activa o Egresada, con motivo: no cuenta en los días ni
+da acceso a la caracterización, y solo se ve con el filtro «Anuladas». La auditoría general guarda
+de una corrección solo los nombres de los campos y el motivo, no los valores. Quién puede (dentro
+de su componente, con el módulo): **Lectura** ve la lista, sin diagnósticos, condiciones ni
+fotos; **Edición en adelante** abre la estadía completa («Ver estadía»: cada apertura queda
+auditada), registra ingresos y egresos y los corrige; **Coordinación en adelante** pasa del límite
+del mes (RN-58), reabre y anula, y no se delega. El coordinador líder, parado en un componente,
+puede lo que Coordinación en ese componente; el superadministrador, también. Las estadías de otro
+componente no se ven ni se abren (también por dirección directa), y las de otra dependencia dan
+«No encontrado». Si una regla falla, no se guarda nada a medias y el formulario conserva lo
+escrito. Cada lista de opciones (procedencia, destino, proyección, condiciones, orientación,
+motivo de egreso) guarda **la opción y el texto que vio** quien registró: una renombrada o
+retirada conserva su texto, no se ofrece en estadías nuevas y una corrección que no la toca se
+guarda.
+*Origen:* DOC-27 (§5, §7, §8, PA-02) · *Código:* `RegistroEstadias::corregirIngreso`, `corregirEgreso`, `reabrir`, `anular`, `EstadiaPolicy`, `estadia_cambios`, `AccionAuditoria::EstadiaCorregida`, `EstadiaConsultada`.
+
+**RN-61. Fallecimiento.** Un egreso por «Fallecimiento» deja a la persona **Fallecida** en su
+ficha, con la fecha de fallecimiento si se escribió (independiente de la hora del egreso), y el
+cambio queda en el historial de la ficha. Corregir el motivo **a** «Fallecimiento» la deja
+Fallecida, igual que registrarlo. **Reabrir o anular** un egreso por fallecimiento, o corregir su
+motivo a otro, pregunta **«¿La persona está viva?»**: con «Sí» se hace y la persona vuelve a
+**Viva** (con historial en la ficha, motivo, quién y cuándo); con «No», no se hace. No se reabre la
+estadía de una persona marcada Fallecida en su ficha por otra vía: primero se corrige la ficha.
+Marcar «Fallecida» desde la ficha **no egresa** sola: si hay estadía activa se avisa por la
+campana (RN-38) a la Coordinación del componente de la estadía y a Administración, para que
+registren el egreso; egresar por fallecimiento no dispara ese aviso.
+*Origen:* DOC-27 (§6, PA-16 de DOC-26) · *Código:* `RegistroEstadias`, `FichasUsuariosHc::cambiarEstadoVital`, `FallecidaConEstadiaActiva`.
+
+*Pendiente de DOC-27 (no construido):* las fotos de ingreso y egreso (IYE-13, CA-35) y los
+diagnósticos de ingreso con el CIE-10 (IYE-14, CA-36) salen después del 15/12/2026; el campo de
+diagnósticos y el de fotos no aparecen en las ventanas.
 
 ### Seguridad CCTV
 
@@ -317,8 +446,12 @@ con su autor y comentario; el historial completo se puede descargar.
 **RN-06. Ningún archivo por URL directa.** Toda descarga y vista previa pasa por un
 control de permisos y queda registrada. Lo mismo vale para las fotos de Usuarios HC
 (`UsuarioHcFotoController`): se ven solo al abrir la ficha, cada vista queda registrada y el
-navegador no las guarda en su caché (RN-56).
-*Origen:* F-02, DOC-26 · *Código:* `DescargaController`, `AlmacenamientoDocumentos`, `UsuarioHcFotoController`.
+navegador no las guarda en su caché (RN-56). Igual valdrá para las fotos de ingreso y egreso de
+una estadía (DOC-27, §8.1: las ve solo Edición en adelante del componente de la estadía y el
+superadministrador, y cada vista queda registrada); **esas fotos aún no están construidas**
+(IYE-13, después del 15/12/2026). La estadía completa ya se abre solo con permiso y cada apertura
+queda registrada (RN-04).
+*Origen:* F-02, DOC-26, DOC-27 · *Código:* `DescargaController`, `AlmacenamientoDocumentos`, `UsuarioHcFotoController`, `EstadiaController::show`.
 
 **RN-07. Inactivar en vez de borrar.** Edición inactiva documentos (con motivo) y
 carpetas que puede ver. Reactivar documentos: Administración (la única que ve lo
@@ -359,7 +492,8 @@ sin sello ni coordenadas: es un retrato para identificar, no la evidencia de una
 las coordenadas serían un dato personal más sin uso (PA-15 de DOC-26). Se puede tomar con la
 cámara o elegir de la galería. **Lo mismo vale para las fotos de ingreso y egreso** de Ingresos y
 egresos (DOC-27): sin sello ni ubicación, y se pueden tomar con la cámara o elegir como archivo
-(no aplica RN-42).
+(no aplica RN-42). Los datos internos de la foto (EXIF) se quitan en el navegador y en el
+servidor. **Aún no están construidas** (IYE-18 a IYE-20; la de egreso, IYE-13).
 *Origen:* D-01, DOC-26, DOC-27 v1.2 · *Código:* `resources/js/foto-georreferencial.js`, `x-campo-archivo` sin `data-sello`.
 
 ### Turnos
@@ -586,9 +720,11 @@ nada se guarda en el navegador.
 versión, se anuncia una vez por la campana a todos los usuarios activos.
 *Origen:* F-03 §8.4, F-04 §4.
 
-**RN-38. Notificaciones por tipo.** La campana separa derivaciones, turnos, documentos y
-avisos.
-*Origen:* D-21 · *Código:* `NotificacionController::TIPOS`.
+**RN-38. Notificaciones por tipo.** La campana separa derivaciones, supervisión, turnos,
+documentos, **Usuarios HC**, Seguridad CCTV y avisos. La pestaña «Usuarios HC» lleva el aviso de
+UHC-21: marcar «Fallecida» a alguien con estadía activa avisa solo a Coordinación del componente
+de la estadía y a Administración, activos (RN-61).
+*Origen:* D-21, DOC-26, DOC-27 · *Código:* `NotificacionController::TIPOS`, `Notifications\FallecidaConEstadiaActiva`.
 
 ## Parámetros del negocio
 
@@ -598,8 +734,9 @@ No hay tabla `parametros` (constitución, stack). Los valores viven en tres luga
 |---|---|---|
 | `config/repositorio.php` | Formatos y tamaño máximo (25 MB), cargas por tandas (300 / 50 / 150 MB), lado máximo de las fotos, horario hábil, festivos 2026–2027, elementos por página | Desarrollo (y variables del `.env`) |
 | Reglas del componente (`Componente::REGLAS`, pantalla «Componentes y nodos») | Jornada esperada, tolerancia, duración máxima, turnos por día, tramos de descanso, ventanas de reconocimiento (90/180 min), aviso «no registró entrada» (30 min), foto y ubicación obligatorias, autorregistro, cargos | Coordinación en adelante |
-| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV y los de Habitante de Calle (RN-49) | Solo el superadministrador, en «Componentes y nodos» → Módulos. Al arrancar, Calle tiene los cuatro primeros y Básica y Estabilización ninguno (migración); **Usuarios HC** (`usuarios_hc`, DOC-26) e **Ingresos y egresos** (DOC-27) los enciende el superadministrador en Estabilización, Resignificación y Atención y Cuidado, sin migración. Básica no tiene módulos (RN-49) |
+| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV y los de Habitante de Calle (RN-49) | Solo el superadministrador, en «Componentes y nodos» → Módulos. Al arrancar, Calle tiene los cuatro primeros y Básica y Estabilización ninguno (migración); **Usuarios HC** (`usuarios_hc`, DOC-26) e **Ingresos y egresos** (`ingresos_egresos`, DOC-27) los enciende el superadministrador en Estabilización, Resignificación y Atención y Cuidado, sin migración. Básica no tiene módulos (RN-49) |
 | Listas de Usuarios HC (`config/repositorio.php`, bloque `usuarios_hc`, DOC-26) | Las opciones cortas de la caracterización (tipos de documento, EPS, sustancias, discapacidad…), cuáles están retiradas y cuáles se excluyen entre sí (RN-54) | Desarrollo (Edwar) y despliegue; sin pantalla. Una opción retirada se marca, no se quita |
+| Listas de Ingresos y egresos (`config/repositorio.php`, bloque `ingresos_egresos`, DOC-27) | Las opciones de **procedencia, destino y proyección de egreso** (una sola lista de ocho componentes, `componentes_hc`), **condiciones** de ingreso (con `excluyentes`: «Sin manifestaciones relevantes observadas» y «No valoradas»), **orientación** y **motivos de egreso**; cuáles están retiradas. Tres códigos tienen efecto y no se retiran ni se cambia su código (el texto sí): `intervencion_calle` (pide la comuna, que usa la lista de comunas de `config/repositorio.php`), `derivacion` (pide el destino) y `fallecimiento` (deja Fallecida a la persona); están como constantes en `Estadia`. Las **sedes y su capacidad** no son parámetros del archivo: son datos que maneja el superadministrador en «Ingresos y egresos» (RN-59) | Desarrollo (Edwar) y despliegue; sin pantalla. Una opción retirada se marca, no se quita |
 | Catálogos CIE-10 y países (`catalogo_cie10`, `catalogo_paises`, DOC-26) | Diagnósticos y nacionalidad: tablas de referencia de SISPRO, solo lectura, no son parámetros del negocio | Edwar, con un comando que se corre **una sola vez** en cada servidor y con el archivo fuera del repositorio. **Aún no construido** (UHC-15): hasta entonces los campos de diagnóstico y nacionalidad no aparecen |
 | Catálogo de la malla («Tipos de turno», «Puntos críticos») | Códigos, horarios, días y horas de nómina; puntos con ubicación | Edición en adelante |
 | Constantes en código | Meta de derivaciones (180 min), recordatorio (30 min), 42 h semanales, 200 documentos por lote | Desarrollo. Candidatas a parámetro (C-02) |

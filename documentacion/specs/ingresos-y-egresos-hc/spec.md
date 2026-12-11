@@ -4,7 +4,7 @@
 |---|---|
 | Historia | DOC-27 |
 | Tipo | Historia de usuario · módulo nuevo · propone RN-57 a RN-61 · la 1.2 cambia RN-13, RN-49, RN-55 y RN-56 y agrega RN-69 y RN-70 |
-| Estado | **Aprobada** (v1.2: Básica como trazabilidad y foto al ingresar, F-13 D-34 y D-35) |
+| Estado | **Aprobada** (v1.2: Básica como trazabilidad y foto al ingresar, F-13 D-34 y D-35). La 1.0 y la 1.1, **construidas** (IYE-01 a IYE-10 y UHC-19 a UHC-22). Falta: la verificación en MySQL y el recorrido en el servidor de pruebas (IYE-11, Edwar); lo de la 1.2 (IYE-16 a IYE-23, José); la foto de egreso y los diagnósticos de ingreso (IYE-13 e IYE-14, recortadas para después del 15/12/2026); el manual (IYE-15). A producción junto con DOC-26 y tras PA-01 y PA-09 |
 | Versión | 1.2 |
 | Fuentes | «Sistema_HC_Especificacion_v1_6» (propuesta: F-12), secciones 3.5, 4 a 4.8 y 8 (sedes y capacidad); lo que aquí se cita de él viene de la 0.1, como en DOC-26. Decisiones de Edwar, 2026-11-20. Decisiones de Edwar al aprobar, 2026-11-24. Sedes reales (F-13 D-31, 2026-12-02). Reunión con la PO de Inclusión Social (F-13 D-34, 4 y 7 de diciembre). Aprobación de la 1.2 con las propuestas (F-13 D-35, 2026-12-07) |
 | Construye | Lo de la 1.0 y 1.1, según `tasks.md`. **Los cambios de la 1.2, José** |
