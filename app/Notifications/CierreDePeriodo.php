@@ -58,7 +58,7 @@ class CierreDePeriodo extends Notification
 
     public function toArray(object $notifiable): array
     {
-        // ponytail: la pantalla «Cierres» llega con CIE-05; hasta entonces el aviso lleva a Ingresos y egresos.
-        return ['mensaje' => $this->mensaje, 'url' => route('ingresos-egresos.index', [], false)];
+        // ponytail: lleva a la lista, sin filtrar por sede y mes; filtrar desde la dirección si hace falta.
+        return ['mensaje' => $this->mensaje, 'url' => route('ingresos-egresos.cierres', [], false)];
     }
 }

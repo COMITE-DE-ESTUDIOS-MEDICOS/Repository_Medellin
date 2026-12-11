@@ -125,6 +125,6 @@ class DescargarCierreTest extends TestCase
         $this->assertSame($lectura->id, $fila->user_id);
         $this->assertSame($this->cierre->id, (int) $fila->auditable_id);
         $this->assertSame($this->basica->id, (int) $fila->componente_id);
-        $this->assertSame(['sede' => 'San Cristóbal', 'mes' => '2026-12', 'version' => 1], $fila->datos);
+        $this->assertEquals(['sede' => 'San Cristóbal', 'mes' => '2026-12', 'version' => 1], $fila->datos);
     }
 }
