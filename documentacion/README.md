@@ -85,7 +85,7 @@ geolocalización, interfaz, puesta en marcha) y se enlazan desde aquí; no se du
 | Infraestructura: Docker y monitoreo en pruebas, migración a AWS (Ohio) en enero de 2027 | DOC-32 | [Borrador](specs/infraestructura/spec.md) | Por aprobar |
 | Seguridad CCTV (Calle): casos, enlace de atención, cierre por responsable y reporte | DOC-33 | [Aprobada v1.0](specs/seguridad-cctv/spec.md) | En construcción |
 | Cargar evidencias desde la ficha (Derivaciones y Seguridad CCTV) | DOC-34 | [Aprobada v1.0](specs/evidencias-desde-la-ficha/spec.md) | En construcción |
-| Contraseña personalizada: cambio desde Documenta, cambio obligatorio al primer ingreso y restablecimiento | DOC-35 | [Aprobada v1.0](specs/contrasena-personalizada/spec.md) (Edwar, 2026-12-07) | Por planear. Antes de Producción: PA-09 (llave de aprovisionamiento sin permiso de contraseñas) |
+| Contraseña personalizada: cambio desde Documenta, cambio obligatorio al primer ingreso y restablecimiento | DOC-35 | [Aprobada v1.0](specs/contrasena-personalizada/spec.md) (Edwar, 2026-12-07) | Construida (PWD-02 a PWD-09) y documentada (PWD-11). Falta la verificación en Pruebas (PWD-10) y, antes de Producción, PWD-12 / PA-09 (llave de aprovisionamiento sin permiso de contraseñas) |
 | Cargo del usuario elegido de una lista del componente | DOC-36 | [Borrador](specs/cargo-del-usuario/spec.md) | Por aprobar |
 | Habitante de Calle: plan de trabajo (calendario y alcance de DOC-25 a DOC-31) | — | [Plan de trabajo](specs/habitante-de-calle/plan-de-trabajo.md) | Borrador |
 Seguimiento: en el repositorio (`tasks.md`). Notion queda para cuando se conecte.

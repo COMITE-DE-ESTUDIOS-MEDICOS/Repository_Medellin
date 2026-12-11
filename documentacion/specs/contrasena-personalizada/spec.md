@@ -4,7 +4,7 @@
 |---|---|
 | Historia | DOC-35 |
 | Tipo | Mejora de seguridad · ingreso y perfil · **cambia RN-03 y DOC-22** (ver «Reglas que cambian») |
-| Estado | **Aprobada** (todas las PA resueltas con su propuesta; PA-09 sigue como condición antes de Producción) |
+| Estado | **Aprobada y construida** (PWD-02 a PWD-09, PWD-11). Falta la verificación en Pruebas (PWD-10; CA-25 a CA-30 sin cumplir) y PWD-12 (PA-09 antes de Producción) |
 | Versión | 1.1 |
 | Fuentes | D-34 (reunión con la PO de Inclusión Social, 4 de diciembre; confirmada por Edwar el 7 de diciembre): «Authentik entrega una contraseña inicial genérica; cada persona debe poder ponerse una propia desde Documenta para entrar. El inicio de sesión sigue con Authentik, sin Google». En la reunión quedó por decidir si se obliga a cambiarla al primer ingreso y se pidió «asegurar la API de cambio de contraseña». Decisión de Edwar del 7 de diciembre sobre PA-01 y aprobación del mismo día con las propuestas (D-35; ver «Decisiones») |
 | Base | DOC-22 (cuentas de Authentik compartidas entre las apps), RN-03, `docs/AUTHENTIK.md` |

@@ -1,8 +1,10 @@
 # Plan: Contraseña personalizada (DOC-35)
 
 > **Estado: Aprobado por Edwar (2026-12-07)** con las respuestas por defecto de P-01 a P-04; P-04
-> confirmado: Local sin llave, Pruebas con llave de vencimiento corto, Producción con la suya.
+> ajustado: una llave para Local y Pruebas, de vencimiento corto, y otra para Producción.
 > Lo construye Edwar en `eduDev`.
+>
+> **Avance (2026-12-11): construido** (PWD-02 a PWD-09) y documentado (PWD-11). Falta PWD-10 (verificación en Pruebas) y PWD-12 (PA-09 antes de Producción).
 
 | | |
 |---|---|
@@ -53,6 +55,12 @@ CA-25 en la spec (PWD-11).
 - **Quién la quita:** solo un cambio exitoso en `ContrasenaController::update` (D3).
 
 ### D2. El servicio `App\Services\AuthentikContrasena`
+
+> **Ajuste de la spec v1.1 (QA de PWD-03 a PWD-05, aprobado por Edwar):** hay un quinto resultado,
+> `ResultadoCambio::SinConfirmar`. Si el envío de `set_password` sale y Authentik no responde, no se
+> sabe si la contraseña cambió: el mensaje lo dice así, se audita `contrasena.cambio_sin_confirmar`
+> (`AccionAuditoria::ContrasenaCambioSinConfirmar`), la marca sigue y no cuenta para el límite. Lo de
+> «sigue siendo la misma» de `Fallo` vale solo cuando el envío no salió. Manda la spec.
 
 Separado de `AuthentikProvisioner` a propósito: el aprovisionamiento nunca ve la llave de cambio
 y este servicio nunca ve la de aprovisionamiento. Así CA-17 se cumple por construcción (y se
@@ -359,4 +367,4 @@ Con la llave de Pruebas en el `.env` del servidor de pruebas y una cuenta de pru
 | P-01 | R2: con la marca y la llave **inválida** la persona queda en la pantalla obligatoria hasta que se vacíe la llave. ¿Basta el procedimiento de `docs/AUTHENTIK.md`, o se quiere que un `Fallo` 401/403 deje pasar a quien tiene la marca (con el aviso de CA-15) durante esa sesión? | El procedimiento. Lo otro es una línea en D5 si Edwar lo pide |
 | P-02 | ¿Los fallos de Authentik al cambiar la contraseña van también a la auditoría como `AuthentikFallo` (como el aprovisionamiento) o solo al registro del servidor? | Solo al registro, como dice la spec §5 |
 | P-03 | ¿La notificación «Tu contraseña del Comité se cambió…» va en una pestaña de la campana? | No: sale en «Todas» |
-| P-04 | ¿Se confirma el supuesto de entornos (Local sin llave, Pruebas con vencimiento corto)? | Sí, como lo dejó Edwar; se ajusta §7 de la spec en PWD-11 |
+| P-04 | ¿Se confirma el supuesto de entornos (Local sin llave, Pruebas con vencimiento corto)? | No del todo: Edwar creó **una llave para Local y Pruebas** y otra para Producción (2026-12-07), como dicen §7 y CA-25 de la spec; la spec no cambia |
