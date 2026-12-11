@@ -93,6 +93,7 @@ class ModulosPorComponenteTest extends TestCase
                 'estado' => Derivacion::PENDIENTE, 'fecha_requerimiento' => today()->toDateString(), 'hora_requerimiento' => '10:00',
             ])->id,
             'caso' => CasoCctv::factory()->de($c)->create()->id,
+            'cierre' => Cierre::factory()->en(Sede::factory()->en($c)->create())->create()->id,
             'campo' => 'soporte',
             'n' => 1,
             'supervision' => Supervision::create([

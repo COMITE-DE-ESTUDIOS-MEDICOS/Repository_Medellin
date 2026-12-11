@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CierreController;
 use App\Http\Controllers\EstadiaController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,3 +14,6 @@ Route::view('/', 'ingresos-egresos.index')->name('index')->middleware('can:viewA
 
 // IYE-08: ver una estadía. El binding pasa por los scopes de dependencia y componente (otro → 404).
 Route::get('/estadias/{estadia}', [EstadiaController::class, 'show'])->whereNumber('estadia')->name('estadias.show')->middleware('can:view,estadia');
+
+// CIE-04 (DOC-30): el archivo guardado de un cierre. El binding pasa por los scopes (otro componente o dependencia: 404).
+Route::get('/cierres/{cierre}/descargar', [CierreController::class, 'descargar'])->whereNumber('cierre')->name('cierres.descargar')->middleware('can:descargar,cierre');
