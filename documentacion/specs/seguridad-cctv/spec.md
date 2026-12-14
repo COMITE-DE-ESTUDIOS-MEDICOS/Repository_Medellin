@@ -4,12 +4,12 @@
 |---|---|
 | Historia | DOC-33 |
 | Tipo | Historia de usuario · módulo nuevo · cambia RN-01, RN-43, RN-48 y RN-49 · propone RN-67 y RN-68 · v1.1 cambia RN-67 · v1.2 cambia RN-67 y RN-68 |
-| Estado | **Aprobada** |
-| Versión | 1.3 |
+| Estado | **Aprobada** (v1.4, Edwar, 2026-12-14): reporte de trazabilidad con filtros, Excel con enlaces y ZIP con las imágenes |
+| Versión | 1.4 |
 | Fuentes | Pedido de Edwar, 2026-11-27, y sus decisiones del mismo día (quién cierra, quién registra, tiempos, evidencias; v1.1: asignación opcional por cédula y nodo del que atiende) |
 | Base | DOC-20 (casos de derivación), DOC-23 (comuna), DOC-24 (soporte opcional), DOC-25 (módulos por componente) |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1); 2026-11-30 (v1.2); 2026-12-02 (v1.3) |
+| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1); 2026-11-30 (v1.2); 2026-12-02 (v1.3); 2026-12-14 (v1.4) |
 
 ## Problema
 
@@ -228,6 +228,37 @@ Pedido de Edwar, 2026-12-02, para que Freddy registre casos desde el 3 de diciem
   usuarios del componente del registro y al coordinador líder, así que Básica no ve lo de Calle
   ni al revés. Llega a producción con DOC-25; el aviso nuevo sigue la misma regla.
 
+### 12. Reporte de trazabilidad: filtros, Excel con enlaces y ZIP con las imágenes (v1.4)
+
+Pedido de Edwar (2026-12-14): que el reporte de Seguridad CCTV funcione como el de derivaciones.
+Cambia la parte del Excel de §10 y agrega filtros y un ZIP.
+
+- **Filtros** en la pantalla «Reporte», los mismos para las cifras, el Excel y el ZIP:
+  fechas del requerimiento (por defecto, el mes en curso), estado (Abiertos, Atendidos, Cerrados
+  o Anulados; sin elegir, todos menos los anulados), entidad, comuna (o «Sin comuna»), nodo y una
+  búsqueda por código («CCTV-12» o «12»), cédula o nombre de quien atendió, descripción,
+  ubicación o la entidad o el punto crítico escritos con «Otra/Otro». Las cifras de la pantalla y
+  de la hoja «Resumen» nunca cuentan los anulados (§10), aunque el filtro los pida.
+- **Excel con enlaces, sin fotos dentro.** Las columnas de soporte y evidencias llevan un enlace
+  «Ver imagen» a Documenta: abre solo con sesión y con el permiso de CA-19, y cada apertura queda
+  en la auditoría («Abrió una imagen de un caso de Seguridad CCTV»). A quien no puede ver
+  imágenes la celda le dice «Con archivo», sin enlace. Ya no se incrustan miniaturas: era lo que
+  hacía pesado el archivo.
+- **Columnas de trazabilidad**, al final para no mover las de siempre: quién lo registró y
+  cuándo, quién lo cerró, el motivo del cierre sin enlace (C-08), y quién lo anuló, cuándo y por
+  qué.
+- **«Excel + imágenes (ZIP)»**, solo para quien puede ver imágenes (CA-19): el mismo Excel y una
+  carpeta por caso («CCTV-007 2026-12-03») con el soporte y las evidencias que tenga, con su
+  extensión. Para que un rango grande salga completo:
+  - se cuenta antes cuánto pesan y cuántos archivos son; si pasan del tope
+    (`config('repositorio.zip_reportes')`: 1.024 MB y 3.000 archivos por defecto), no se arma:
+    la pantalla dice cuánto pesa el rango y pide acortar las fechas o filtrar;
+  - las imágenes se guardan sin volver a comprimirlas y se leen del disco al cerrar el ZIP, sin
+    cargarlas todas en memoria; el servidor tiene hasta 5 minutos para armarlo;
+  - una imagen que falta en el disco no detiene la descarga: se salta.
+  - cada descarga del ZIP queda en la auditoría con los filtros, la cantidad de casos y de
+    archivos.
+
 ## Preguntas abiertas
 
 Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian en v1.1.
@@ -283,6 +314,11 @@ Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian 
 | CA-30 | (v1.3) Al escribir la cédula de una persona de campo válida con nodo, «Nodo que atiende» vacío se llena con su nodo; si ya tenía uno elegido no se cambia | Construido (CCTV-15) · `PuntoCriticoYNodoPorCedulaTest` |
 | CA-31 | (v1.3) En el enlace, si el caso no tiene nodo y la persona que atiende tampoco, se pide elegir un nodo activo del componente y sin él no se guarda; si alguno tiene nodo, no se pregunta y el caso queda con el del caso o el de la persona | `NodoEnEnlaceYAvisoTest::test_ca31_*` |
 | CA-32 | (v1.3) Al atender por el enlace llega un aviso a los responsables de Seguridad CCTV y a la Coordinación del componente del caso (y al coordinador líder), no a otros componentes, con enlace a la ficha, en la pestaña «Seguridad CCTV» de Notificaciones | `NodoEnEnlaceYAvisoTest::test_ca32_*` |
+| CA-33 | (v1.4) Los filtros (fechas, estado, entidad, comuna o «Sin comuna», nodo y búsqueda por código, cédula, nombre o texto) cambian la lista de la hoja «Casos» y la del ZIP; sin estado, no salen anulados; con «Anulados», solo ellos; las cifras nunca cuentan anulados | Construido · `ReporteTrazabilidadTest` |
+| CA-34 | (v1.4) En el Excel, el soporte y las evidencias son un enlace «Ver imagen» a la ruta de la ficha, que pide sesión y permiso (CA-19) y deja auditoría; sin permiso, la celda dice «Con archivo» y no hay enlace; el Excel no trae imágenes incrustadas | Construido · `ExcelTest`, `ReporteTrazabilidadTest` |
+| CA-35 | (v1.4) La hoja «Casos» trae, al final, quién registró y cuándo, quién cerró, el motivo del cierre sin enlace, y quién anuló, cuándo y por qué | Construido · `ReporteTrazabilidadTest` |
+| CA-36 | (v1.4) El ZIP trae el Excel y una carpeta por caso con sus archivos; lo descargan el responsable, Coordinación y Administración; Edición sin la casilla y Lectura reciben prohibido; cada descarga deja auditoría | Construido · `ReporteTrazabilidadTest` |
+| CA-37 | (v1.4) Si el rango pasa del tope de MB o de archivos, no se arma el ZIP: se vuelve al reporte con el mensaje de cuánto pesa y que se acorte el rango | Construido · `ReporteTrazabilidadTest` |
 
 ## Reglas que cambian
 
@@ -352,7 +388,7 @@ CCTV; para derivaciones nada cambia).
 | C-04 | Comentarios en la ficha, como en los casos de derivación (DOC-23) |
 | C-05 | Reabrir un caso cerrado, con motivo |
 | C-06 | ~~Cierre a mano en contingencia por el superadministrador~~ → entra en v1.2 como «Cerrar sin enlace», para responsable, Coordinación y Administración |
-| C-08 | (v1.2) Columna «Cerrado sin enlace» y su motivo en el Excel |
+| C-08 | ~~(v1.2) Columna «Cerrado sin enlace» y su motivo en el Excel~~ → entra en v1.4 (§12) |
 | C-07 | Gráficas en el reporte (por mes, por entidad) |
 
 ## Historial de cambios
@@ -363,4 +399,5 @@ CCTV; para derivaciones nada cambia).
 | 1.0 | 2026-11-27 | Aprobada por Edwar. PA-04 cambia: el enlace muestra el caso (excepción RN-48, se agregan CA-18 y la propuesta de cambio a RN-48; se retira C-03). PA-09: imágenes solo para responsables, Coordinación y Administración (CA-19). PA-01 y PA-03 confirmadas; las demás PA con su respuesta por defecto |
 | 1.1 | 2026-11-27 | Aprobada por Edwar. Persona asignada y nodo opcionales; asignación por cédula; con asignada solo ella atiende («Este caso está asignado a otra persona»); sin asignada, cualquiera en turno; sin nodo toma el de quien atiende; «Corregir» quita o cambia la asignación. Cambian PA-02, PA-03, PA-05, CA-05 y RN-67; nuevas PA-12 (propuesta, no bloquea) y CA-20 a CA-25. Se construye en CCTV-13 (incluye el manual) |
 | 1.3 | 2026-12-02 | Aprobada por Edwar. Pedido de Edwar para la salida a producción: punto crítico con «Otro», nodo de la persona al asignar por cédula, nodo obligatorio en el enlace cuando falta, aviso «Seguridad CCTV» por la campana. Nuevas CA-29 a CA-32; PA-12 cambia para el enlace |
+| 1.4 | 2026-12-14 | Aprobada por Edwar (2026-12-14). Pedido de Edwar: reporte de trazabilidad como el de derivaciones (§12): filtros, Excel con enlaces en vez de fotos incrustadas, columnas de trazabilidad (entra C-08) y «Excel + imágenes (ZIP)» con tope de peso. Nuevas CA-33 a CA-37 |
 | 1.2 | 2026-11-30 | Aprobada por Edwar, con las recomendaciones (Excel en C-08). Pedido de Edwar: el responsable (Freddy) puede pasar un caso abierto a otra persona (ya existe con «Corregir») o cerrarlo él mismo. Nuevo «Cerrar sin enlace» para un caso Abierto: hora de respuesta, quién lo atendió opcional por cédula, motivo obligatorio; pasa directo a Cerrado y las evidencias se completan desde las tarjetas (DOC-34). Cambian RN-67, RN-68 y la tabla de estados; nuevas CA-26 a CA-28; C-06 entra; nuevo C-08 |

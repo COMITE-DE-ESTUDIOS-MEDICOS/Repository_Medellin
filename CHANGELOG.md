@@ -31,6 +31,12 @@ Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 - **Corregir una ficha** (Edición en adelante del componente donde se creó, y Administración en cualquiera): cada corrección pide su motivo y queda en el historial con el dato anterior, quién y cuándo. Si otra persona cambió la ficha mientras se editaba, el sistema avisa y no pisa su cambio.
 - **Caracterización** (salud y situación social: EPS, sustancias, discapacidad, tiempo en calle y más): todo es opcional. Cambiar o quitar un dato que ya estaba pide motivo; llenar uno vacío, no. La ven solo Edición en adelante del componente que creó la ficha, y Administración. Lectura y el otro componente ven la identificación, no la caracterización.
 
+## v2.4
+
+- **Reporte de Seguridad CCTV con filtros:** además de las fechas, se filtra por estado, entidad, comuna, nodo o se busca por número de caso, cédula, nombre o texto. Las cifras, el Excel y el ZIP salen con los mismos filtros.
+- **Excel de Seguridad CCTV:** las imágenes ahora van como enlace «Ver imagen» (abre en Documenta, solo si iniciaste sesión y tienes permiso, y queda en la auditoría), así que el archivo pesa mucho menos. Trae también quién registró, cerró o anuló cada caso y por qué.
+- **Excel + imágenes (ZIP) en Seguridad CCTV** (responsable, Coordinación y Administración): el Excel y una carpeta por caso con su soporte y sus evidencias. Si el rango pesa demasiado, te pide acortarlo en vez de fallar.
+
 ## v2.3
 
 - Al arrastrar una carpeta a la carga de documentos, ahora avisa que se elijan los archivos de adentro (antes fallaba con «Se perdió la conexión»).

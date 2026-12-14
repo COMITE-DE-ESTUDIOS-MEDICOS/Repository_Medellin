@@ -479,4 +479,21 @@ return [
         'maximo_filas' => 50,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | ZIP de los reportes con imágenes (DOC-33 v1.4)
+    |--------------------------------------------------------------------------
+    | Antes de armar un «Excel + imágenes (ZIP)» se suma lo que pesan los
+    | archivos del rango: si pasa de esto, no se arma y se pide acortar el
+    | rango (un ZIP gigante no alcanza a salir antes de que el servidor corte).
+    | 'segundos': lo que PHP tiene para armarlo. nginx necesita un
+    | fastcgi_read_timeout igual o mayor.
+    */
+
+    'zip_reportes' => [
+        'mb_maximo' => (int) env('REPOSITORIO_ZIP_MB_MAXIMO', 1024),
+        'archivos_maximo' => (int) env('REPOSITORIO_ZIP_ARCHIVOS_MAXIMO', 3000),
+        'segundos' => (int) env('REPOSITORIO_ZIP_SEGUNDOS', 300),
+    ],
+
 ];

@@ -6,20 +6,82 @@
 @php($campo = 'liquid-input mt-1 text-sm')
 @php($tabla = 'w-full text-sm')
 
+{{-- DOC-33 v1.4 (§12): los mismos filtros para las cifras, el Excel y el ZIP. --}}
+@php($consulta = array_filter($filtros, fn ($v) => $v !== null && $v !== ''))
+@php($boton = 'rounded-md px-3 py-1.5 text-sm font-medium text-[var(--text)] ring-1 ring-[var(--border)] hover:bg-[var(--card-soft)]')
+
 <div class="mb-4 flex flex-wrap items-center gap-3">
     <div>
         <h1 class="text-lg font-semibold text-[var(--text)]">Reporte de Seguridad CCTV</h1>
-        <p class="text-sm text-[var(--muted)]">Los casos cuyo requerimiento cae en el rango. Los anulados no cuentan.</p>
+        <p class="text-sm text-[var(--muted)]">Los casos cuyo requerimiento cae en el rango y los filtros. Las cifras no cuentan los anulados.</p>
     </div>
     <div class="ml-auto flex flex-wrap gap-2">
-        <a href="{{ route('admin.turnos.cctv.exportar', ['desde' => $desde, 'hasta' => $hasta]) }}" download
+        <a href="{{ route('admin.turnos.cctv.exportar', $consulta) }}" download
            class="liquid-button-primary rounded-md px-3 py-1.5 text-sm font-medium">Descargar Excel</a>
-        <a href="{{ route('admin.turnos.cctv.index') }}"
-           class="rounded-md px-3 py-1.5 text-sm font-medium text-[var(--text)] ring-1 ring-[var(--border)] hover:bg-[var(--card-soft)]">Ver los casos</a>
+        @can('descargarImagenes', \App\Models\CasoCctv::class)
+            <a href="{{ route('admin.turnos.cctv.imagenes', $consulta) }}" data-zip class="{{ $boton }}">Excel + imágenes (ZIP)</a>
+        @endcan
+        <a href="{{ route('admin.turnos.cctv.index') }}" class="{{ $boton }}">Ver los casos</a>
     </div>
 </div>
 
+@push('scripts')
+<script>
+    // El ZIP puede tardar unos minutos con muchas imágenes: se avisa para que no le den otra vez.
+    document.querySelectorAll('[data-zip]').forEach((enlace) => enlace.addEventListener('click', () => {
+        const texto = enlace.textContent;
+        enlace.textContent = 'Preparando el ZIP…';
+        enlace.classList.add('pointer-events-none', 'opacity-60');
+        setTimeout(() => {
+            enlace.textContent = texto;
+            enlace.classList.remove('pointer-events-none', 'opacity-60');
+        }, 20000);
+    }));
+</script>
+@endpush
+
 <form method="GET" class="mb-4 flex flex-wrap items-end gap-3 rounded-lg bg-[var(--card)] p-3 ring-1 ring-[var(--border)]">
+    <div>
+        <label for="q" class="block text-xs font-medium text-[var(--muted)]">Buscar</label>
+        <input type="search" id="q" name="q" value="{{ $filtros['q'] }}" placeholder="CCTV-12, CC, nombre, texto…" class="{{ $campo }}">
+    </div>
+    <div>
+        <label for="estado" class="block text-xs font-medium text-[var(--muted)]">Estado</label>
+        <select id="estado" name="estado" class="{{ $campo }}">
+            <option value="">Todos menos anulados</option>
+            @foreach($estados as $valor => $nombre)
+                <option value="{{ $valor }}" @selected($filtros['estado'] === $valor)>{{ $nombre }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div>
+        <label for="entidad" class="block text-xs font-medium text-[var(--muted)]">Entidad</label>
+        <select id="entidad" name="entidad" class="{{ $campo }}">
+            <option value="">Todas</option>
+            @foreach(\App\Models\CasoCctv::ENTIDADES as $valor => $nombre)
+                <option value="{{ $valor }}" @selected($filtros['entidad'] === $valor)>{{ $nombre }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div>
+        <label for="comuna" class="block text-xs font-medium text-[var(--muted)]">Comuna</label>
+        <select id="comuna" name="comuna" class="{{ $campo }}">
+            <option value="">Todas</option>
+            <option value="sin" @selected($filtros['comuna'] === 'sin')>Sin comuna</option>
+            @foreach(config('repositorio.comunas') as $numero => $nombre)
+                <option value="{{ $numero }}" @selected((string) $filtros['comuna'] === (string) $numero)>{{ $numero }} · {{ $nombre }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div>
+        <label for="nodo" class="block text-xs font-medium text-[var(--muted)]">Nodo</label>
+        <select id="nodo" name="nodo" class="{{ $campo }}">
+            <option value="">Todos</option>
+            @foreach($nodos as $id => $nombre)
+                <option value="{{ $id }}" @selected($filtros['nodo'] === $id)>{{ $nombre }}</option>
+            @endforeach
+        </select>
+    </div>
     <div>
         <label for="desde" class="block text-xs font-medium text-[var(--muted)]">Desde</label>
         <input type="date" id="desde" name="desde" value="{{ $desde }}" class="{{ $campo }}">
@@ -28,10 +90,12 @@
         <label for="hasta" class="block text-xs font-medium text-[var(--muted)]">Hasta</label>
         <input type="date" id="hasta" name="hasta" value="{{ $hasta }}" class="{{ $campo }}">
     </div>
-    <button class="liquid-button-primary rounded-md px-3 py-1.5 text-sm font-medium">Ver</button>
+    <button class="liquid-button-primary rounded-md px-3 py-1.5 text-sm font-medium">Filtrar</button>
+    <a href="{{ route('admin.turnos.cctv.reporte') }}" class="text-sm text-[var(--muted)] hover:text-[var(--text)]">Limpiar</a>
 </form>
 
 @error('hasta')<p class="mb-3 text-sm text-red-600">La fecha «Hasta» no puede ser anterior a «Desde».</p>@enderror
+@error('zip')<div class="liquid-alert liquid-alert-error mb-4 text-sm">{{ $message }}</div>@enderror
 
 <div class="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
     <div class="rounded-lg bg-[var(--card)] p-3 ring-1 ring-[var(--border)]">

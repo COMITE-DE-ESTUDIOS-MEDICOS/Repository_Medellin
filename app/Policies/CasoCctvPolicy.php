@@ -43,6 +43,12 @@ class CasoCctvPolicy
         return $usuario->puedeGestionarCctvEn($caso->dependencia_id);
     }
 
+    /** DOC-33 v1.4 (CA-36): el ZIP con las imágenes del reporte, para quien las puede ver. */
+    public function descargarImagenes(User $usuario): bool
+    {
+        return $usuario->puedeGestionarCctvEn(app(ContextoDependencia::class)->id());
+    }
+
     /** DOC-34: quien ve las imágenes completa evidencias vacías de un caso Atendido o Cerrado. */
     public function cargarEvidencia(User $usuario, CasoCctv $caso): bool
     {

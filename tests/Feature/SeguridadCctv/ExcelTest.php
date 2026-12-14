@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use ZipArchive;
 
-/** DOC-33 (CCTV-12): el Excel con las hojas «Casos» y «Resumen». */
+/** DOC-33 (CCTV-12, v1.4 CCTV-17): el Excel con las hojas «Casos» y «Resumen»; las imágenes van como enlace, no incrustadas. */
 class ExcelTest extends TestCase
 {
     use RefreshDatabase;
@@ -85,19 +85,26 @@ class ExcelTest extends TestCase
         $this->assertStringNotContainsString('CCTV-008', $excel['libro']);
         $this->assertStringContainsString('Casos del rango', $excel['libro']);
         $this->assertStringContainsString('Mediana', $excel['libro']);
-        $this->assertSame(1, $this->fotos($excel['zip']));
+        // v1.4 (CA-34): ya no se incrustan fotos; el soporte es un enlace.
+        $this->assertSame(0, $this->fotos($excel['zip']));
+        $this->assertStringContainsString('Ver imagen', $excel['libro']);
     }
 
-    public function test_doc33_ca19_edicion_sin_casilla_recibe_el_excel_sin_fotos_y_con_casilla_con_fotos(): void
+    public function test_doc33_ca19_ca34_sin_casilla_dice_con_archivo_sin_enlace_y_con_casilla_trae_el_enlace(): void
     {
-        $this->conFoto(CasoCctv::factory()->de($this->calle)->atendido()->create(['numero' => 7]));
+        $caso = $this->conFoto(CasoCctv::factory()->de($this->calle)->atendido()->create(['numero' => 7]));
+        $enlace = "cctv/{$caso->id}/archivo/soporte";
 
         $sin = $this->descargar($this->usuario(RolDependencia::Edicion, $this->calle));
         $this->assertStringContainsString('CCTV-007', $sin['libro']);
+        $this->assertStringContainsString('Con archivo', $sin['libro']);
+        $this->assertStringNotContainsString($enlace, $sin['libro']);
         $this->assertSame(0, $this->fotos($sin['zip']));
 
         $con = $this->descargar($this->usuario(RolDependencia::Edicion, $this->calle, true));
-        $this->assertSame(1, $this->fotos($con['zip']));
+        $this->assertStringContainsString($enlace, $con['libro']);
+        $this->assertStringContainsString('Ver imagen', $con['libro']);
+        $this->assertSame(0, $this->fotos($con['zip']));
     }
 
     public function test_doc33_ca01_ca02_sin_modulo_da_prohibido_y_lo_de_otro_componente_no_entra(): void
