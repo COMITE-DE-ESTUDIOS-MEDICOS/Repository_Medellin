@@ -146,6 +146,32 @@ class ReporteTrazabilidadTest extends TestCase
         $this->assertTrue(Auditoria::where('accion', AccionAuditoria::CasoCctvImagenesDescargadas->value)->exists());
     }
 
+    public function test_doc33_ca36_el_excel_del_zip_trae_miniatura_y_enlace_a_la_imagen_de_su_carpeta(): void
+    {
+        $caso = $this->conFoto(CasoCctv::factory()->de($this->calle)->atendido()->create(['numero' => 7]));
+        $ruta = $this->actingAs($this->usuario(RolDependencia::Coordinacion))->get(route('admin.turnos.cctv.imagenes'))
+            ->assertOk()->baseResponse->getFile()->getPathname();
+
+        $zip = new ZipArchive;
+        $zip->open($ruta);
+        $soporte = collect(range(0, $zip->numFiles - 1))->map(fn (int $i): string => $zip->getNameIndex($i))
+            ->first(fn (string $n): bool => str_starts_with($n, 'CCTV-007 '.$caso->requerido_at->format('Y-m-d').'/soporte.'));
+        $excel = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($excel, $zip->getFromName('seguridad-cctv_'.now()->startOfMonth()->toDateString().'_'.now()->endOfMonth()->toDateString().'.xlsx'));
+        $interno = new ZipArchive;
+        $interno->open($excel);
+
+        // El enlace apunta a la imagen dentro del ZIP (relativo al Excel), no a Documenta.
+        $this->assertNotNull($soporte);
+        $this->assertStringContainsString('HYPERLINK(&quot;'.$soporte.'&quot;,&quot;Ver imagen&quot;)', $interno->getFromName('xl/worksheets/sheet1.xml'));
+        $this->assertStringNotContainsString('/archivo/', $interno->getFromName('xl/worksheets/sheet1.xml'));
+        // Y la miniatura va incrustada en la hoja.
+        $this->assertNotFalse($interno->getFromName('xl/media/hoja1-image1.jpeg'));
+
+        $interno->close();
+        @unlink($excel);
+    }
+
     public function test_doc33_ca36_el_zip_lo_descargan_responsable_coordinacion_y_administracion_y_nadie_mas(): void
     {
         $this->conFoto(CasoCctv::factory()->de($this->calle)->atendido()->create(['numero' => 7]));

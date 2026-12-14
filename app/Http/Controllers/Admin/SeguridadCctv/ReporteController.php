@@ -89,9 +89,8 @@ class ReporteController
         $paquete = new ZipEvidencias($this->almacenamiento);
         foreach ($casos as $caso) {
             if ($usuario->can('verImagenes', $caso)) {
-                $carpeta = "{$caso->codigo()} {$caso->requerido_at->format('Y-m-d')}";
                 foreach ($caso->archivos() as $campo => $documento) {
-                    $paquete->agregar("{$carpeta}/{$campo}", $documento?->versionActual);
+                    $paquete->agregar($this->enZip($caso, $campo), $documento?->versionActual);
                 }
             }
         }
@@ -101,7 +100,7 @@ class ReporteController
         }
 
         set_time_limit(config('repositorio.zip_reportes.segundos'));
-        $excel = $this->excel($casos, $filtros, $usuario, tempnam(sys_get_temp_dir(), 'cctv'));
+        $excel = $this->excel($casos, $filtros, $usuario, tempnam(sys_get_temp_dir(), 'cctv'), paraZip: true);
         $zip = $paquete->guardar(tempnam(sys_get_temp_dir(), 'cctvzip'), $excel, $this->nombre($filtros, 'xlsx'));
         @unlink($excel);
 
@@ -175,7 +174,14 @@ class ReporteController
         return $casos->reject(fn (CasoCctv $c): bool => $c->estado === CasoCctv::ANULADO)->values();
     }
 
-    private function excel(Collection $casos, array $filtros, User $usuario, string $ruta): string
+    /** El nombre de una imagen dentro del ZIP, sin extensión: «CCTV-007 2026-12-03/soporte». */
+    private function enZip(CasoCctv $caso, string $campo): string
+    {
+        return "{$caso->codigo()} {$caso->requerido_at->format('Y-m-d')}/{$campo}";
+    }
+
+    /** $paraZip: el Excel que va dentro del ZIP, con miniatura y enlace a la imagen del ZIP. */
+    private function excel(Collection $casos, array $filtros, User $usuario, string $ruta, bool $paraZip = false): string
     {
         $resumen = ResumenCctv::de($this->sinAnulados($casos));
 
@@ -191,7 +197,7 @@ class ReporteController
         ];
 
         return Xlsx::libro($ruta, [
-            'Casos' => [self::ENCABEZADOS, $casos->map(fn (CasoCctv $c): array => $this->fila($c, $usuario->can('verImagenes', $c)))],
+            'Casos' => [self::ENCABEZADOS, $casos->map(fn (CasoCctv $c): array => $this->fila($c, $usuario->can('verImagenes', $c), $paraZip))],
             'Resumen' => [["Del {$filtros['desde']} al {$filtros['hasta']}", 'Cantidad o tiempo'], $cifras],
         ]);
     }
@@ -220,9 +226,9 @@ class ReporteController
     }
 
     /** CA-34: enlace a la imagen para quien puede abrirla (CA-19); sin permiso, solo «Con archivo». */
-    private function fila(CasoCctv $c, bool $conEnlace): array
+    private function fila(CasoCctv $c, bool $conEnlace, bool $paraZip = false): array
     {
-        $archivo = fn (string $campo, ?Documento $d): array|string|null => $this->archivoEnCelda($c, $campo, $d, $conEnlace);
+        $archivo = fn (string $campo, ?Documento $d): array|string|null => $this->archivoEnCelda($c, $campo, $d, $conEnlace, $paraZip);
 
         return [
             $c->codigo(), ucfirst($c->estado), $c->entidadLegible(), $c->requerido_at->format('d/m/Y H:i'), $c->nombreComuna(),
@@ -234,12 +240,18 @@ class ReporteController
         ];
     }
 
-    private function archivoEnCelda(CasoCctv $caso, string $campo, ?Documento $documento, bool $conEnlace): array|string|null
+    /** En el ZIP (CA-36): miniatura (si es foto) y «Ver imagen» a la imagen de la carpeta del caso. */
+    private function archivoEnCelda(CasoCctv $caso, string $campo, ?Documento $documento, bool $conEnlace, bool $paraZip): array|string|null
     {
         $version = $documento?->versionActual;
 
         if ($version === null || ! $this->almacenamiento->existe($version)) {
             return null;
+        }
+
+        if ($paraZip && $conEnlace) {
+            return ($this->almacenamiento->miniatura($version) ?? [])
+                + ['url' => "{$this->enZip($caso, $campo)}.{$version->extension}", 'texto' => 'Ver imagen'];
         }
 
         return $conEnlace

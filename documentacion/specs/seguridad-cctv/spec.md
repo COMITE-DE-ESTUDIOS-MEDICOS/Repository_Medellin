@@ -247,9 +247,12 @@ Cambia la parte del Excel de §10 y agrega filtros y un ZIP.
 - **Columnas de trazabilidad**, al final para no mover las de siempre: quién lo registró y
   cuándo, quién lo cerró, el motivo del cierre sin enlace (C-08), y quién lo anuló, cuándo y por
   qué.
-- **«Excel + imágenes (ZIP)»**, solo para quien puede ver imágenes (CA-19): el mismo Excel y una
+- **«Excel + imágenes (ZIP)»**, solo para quien puede ver imágenes (CA-19): el Excel y una
   carpeta por caso («CCTV-007 2026-12-03») con el soporte y las evidencias que tenga, con su
-  extensión. Para que un rango grande salga completo:
+  extensión. En el Excel del ZIP cada imagen se ve como miniatura en su celda y su «Ver imagen»
+  abre la imagen de la carpeta del caso (enlace relativo: funciona sin internet ni sesión, con el
+  ZIP descomprimido); el Excel suelto sigue con el enlace a Documenta. Para que un rango grande
+  salga completo:
   - se cuenta antes cuánto pesan y cuántos archivos son; si pasan del tope
     (`config('repositorio.zip_reportes')`: 1.024 MB y 3.000 archivos por defecto), no se arma:
     la pantalla dice cuánto pesa el rango y pide acortar las fechas o filtrar;
@@ -317,7 +320,7 @@ Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian 
 | CA-33 | (v1.4) Los filtros (fechas, estado, entidad, comuna o «Sin comuna», nodo y búsqueda por código, cédula, nombre o texto) cambian la lista de la hoja «Casos» y la del ZIP; sin estado, no salen anulados; con «Anulados», solo ellos; las cifras nunca cuentan anulados | Construido · `ReporteTrazabilidadTest` |
 | CA-34 | (v1.4) En el Excel, el soporte y las evidencias son un enlace «Ver imagen» a la ruta de la ficha, que pide sesión y permiso (CA-19) y deja auditoría; sin permiso, la celda dice «Con archivo» y no hay enlace; el Excel no trae imágenes incrustadas | Construido · `ExcelTest`, `ReporteTrazabilidadTest` |
 | CA-35 | (v1.4) La hoja «Casos» trae, al final, quién registró y cuándo, quién cerró, el motivo del cierre sin enlace, y quién anuló, cuándo y por qué | Construido · `ReporteTrazabilidadTest` |
-| CA-36 | (v1.4) El ZIP trae el Excel y una carpeta por caso con sus archivos; lo descargan el responsable, Coordinación y Administración; Edición sin la casilla y Lectura reciben prohibido; cada descarga deja auditoría | Construido · `ReporteTrazabilidadTest` |
+| CA-36 | (v1.4) El ZIP trae el Excel y una carpeta por caso con sus archivos; en ese Excel, cada imagen es una miniatura con el enlace «Ver imagen» a su archivo dentro del ZIP; lo descargan el responsable, Coordinación y Administración; Edición sin la casilla y Lectura reciben prohibido; cada descarga deja auditoría | Construido · `ReporteTrazabilidadTest` |
 | CA-37 | (v1.4) Si el rango pasa del tope de MB o de archivos, no se arma el ZIP: se vuelve al reporte con el mensaje de cuánto pesa y que se acorte el rango | Construido · `ReporteTrazabilidadTest` |
 
 ## Reglas que cambian
@@ -399,5 +402,5 @@ CCTV; para derivaciones nada cambia).
 | 1.0 | 2026-11-27 | Aprobada por Edwar. PA-04 cambia: el enlace muestra el caso (excepción RN-48, se agregan CA-18 y la propuesta de cambio a RN-48; se retira C-03). PA-09: imágenes solo para responsables, Coordinación y Administración (CA-19). PA-01 y PA-03 confirmadas; las demás PA con su respuesta por defecto |
 | 1.1 | 2026-11-27 | Aprobada por Edwar. Persona asignada y nodo opcionales; asignación por cédula; con asignada solo ella atiende («Este caso está asignado a otra persona»); sin asignada, cualquiera en turno; sin nodo toma el de quien atiende; «Corregir» quita o cambia la asignación. Cambian PA-02, PA-03, PA-05, CA-05 y RN-67; nuevas PA-12 (propuesta, no bloquea) y CA-20 a CA-25. Se construye en CCTV-13 (incluye el manual) |
 | 1.3 | 2026-12-02 | Aprobada por Edwar. Pedido de Edwar para la salida a producción: punto crítico con «Otro», nodo de la persona al asignar por cédula, nodo obligatorio en el enlace cuando falta, aviso «Seguridad CCTV» por la campana. Nuevas CA-29 a CA-32; PA-12 cambia para el enlace |
-| 1.4 | 2026-12-14 | Aprobada por Edwar (2026-12-14). Pedido de Edwar: reporte de trazabilidad como el de derivaciones (§12): filtros, Excel con enlaces en vez de fotos incrustadas, columnas de trazabilidad (entra C-08) y «Excel + imágenes (ZIP)» con tope de peso. Nuevas CA-33 a CA-37 |
+| 1.4 | 2026-12-14 | Aprobada por Edwar (2026-12-14). Pedido de Edwar: reporte de trazabilidad como el de derivaciones (§12): filtros, Excel con enlaces en vez de fotos incrustadas, columnas de trazabilidad (entra C-08) y «Excel + imágenes (ZIP)» con tope de peso. Nuevas CA-33 a CA-37. Ajuste del mismo día, al probarla: el Excel del ZIP trae la miniatura y el enlace a la imagen del ZIP (CA-36) |
 | 1.2 | 2026-11-30 | Aprobada por Edwar, con las recomendaciones (Excel en C-08). Pedido de Edwar: el responsable (Freddy) puede pasar un caso abierto a otra persona (ya existe con «Corregir») o cerrarlo él mismo. Nuevo «Cerrar sin enlace» para un caso Abierto: hora de respuesta, quién lo atendió opcional por cédula, motivo obligatorio; pasa directo a Cerrado y las evidencias se completan desde las tarjetas (DOC-34). Cambian RN-67, RN-68 y la tabla de estados; nuevas CA-26 a CA-28; C-06 entra; nuevo C-08 |
