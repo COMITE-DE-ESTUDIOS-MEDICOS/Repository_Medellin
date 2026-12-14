@@ -19,7 +19,7 @@
         <a href="{{ route('admin.turnos.cctv.exportar', $consulta) }}" download
            class="liquid-button-primary rounded-md px-3 py-1.5 text-sm font-medium">Descargar Excel</a>
         @can('descargarImagenes', \App\Models\CasoCctv::class)
-            <a href="{{ route('admin.turnos.cctv.imagenes', $consulta) }}" data-zip class="{{ $boton }}">Excel + imágenes (ZIP)</a>
+            <a href="{{ route('admin.turnos.cctv.imagenes', $consulta) }}" data-zip data-descarga class="{{ $boton }}">Excel + imágenes (ZIP)</a>
         @endcan
         <a href="{{ route('admin.turnos.cctv.index') }}" class="{{ $boton }}">Ver los casos</a>
     </div>
