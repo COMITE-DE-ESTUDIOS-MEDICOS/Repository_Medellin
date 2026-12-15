@@ -8,12 +8,14 @@ use App\Livewire\Turnos\Componentes;
 use App\Models\Auditoria;
 use App\Models\Componente;
 use App\Models\Dependencia;
+use App\Models\Nodo;
 use App\Models\User;
 use App\Services\ContextoDependencia;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -74,6 +76,51 @@ class AccesoPorComponenteComponentesTest extends TestCase
         $nuevo = Componente::withoutGlobalScopes()->where('slug', 'estabilizacion')->sole();
         $this->assertSame(['turnos'], $nuevo->modulos);
         $this->assertTrue(Auditoria::where('accion', AccionAuditoria::ComponenteGuardado)->where('auditable_id', $nuevo->id)->exists());
+    }
+
+    /** Parado en Calle, el nodo del componente nuevo daba 403 y el componente quedaba creado a medias. */
+    public function test_doc25_ca10_el_componente_nuevo_se_crea_con_sus_nodos_parado_en_otro(): void
+    {
+        $this->como(User::factory()->superadmin()->create(), $this->calle);
+
+        $tabla = Livewire::test(Componentes::class)
+            ->callAction(TestAction::make(CreateAction::class)->table(), ['nombre' => 'Intervención', 'modulos' => ['derivaciones'], 'nodos' => [['nombre' => 'Nodo 1', 'activo' => true]]])
+            ->assertOk()
+            ->assertHasNoFormErrors();
+
+        $nuevo = Componente::withoutGlobalScopes()->where('slug', 'intervencion')->sole();
+        $this->assertSame(['Nodo 1'], Nodo::withoutGlobalScopes()->where('componente_id', $nuevo->id)->pluck('nombre')->all());
+        $this->assertTrue(Auditoria::where('accion', AccionAuditoria::ComponenteGuardado)->where('auditable_id', $nuevo->id)->exists());
+
+        // Sigue parado en Calle.
+        $this->assertSame($this->calle->id, app(ContextoDependencia::class)->componenteId());
+        $tabla->assertCanSeeTableRecords([$this->calle])->assertCanNotSeeTableRecords([$nuevo]);
+    }
+
+    /** Si los nodos no se pueden guardar, el nombre queda libre para volver a intentarlo. */
+    public function test_doc25_ca10_si_falla_un_nodo_no_queda_el_componente_a_medias(): void
+    {
+        $this->como(User::factory()->superadmin()->create(), $this->calle);
+        Nodo::creating(fn () => abort(500));
+
+        Livewire::test(Componentes::class)
+            ->callAction(TestAction::make(CreateAction::class)->table(), ['nombre' => 'Intervención', 'modulos' => [], 'nodos' => [['nombre' => 'Nodo 1', 'activo' => true]]])
+            ->assertStatus(500);
+
+        $this->assertFalse(Componente::withoutGlobalScopes()->where('slug', 'intervencion')->exists());
+    }
+
+    /** Una excepción que la pantalla maneja no deja el contexto apuntando al componente que ya no existe. */
+    public function test_doc25_ca10_si_falla_un_nodo_el_contexto_vuelve_al_componente_de_antes(): void
+    {
+        $this->como(User::factory()->superadmin()->create(), $this->calle);
+        Nodo::creating(fn () => throw ValidationException::withMessages(['nodos' => 'No se pudo guardar el nodo.']));
+
+        Livewire::test(Componentes::class)
+            ->callAction(TestAction::make(CreateAction::class)->table(), ['nombre' => 'Intervención', 'modulos' => [], 'nodos' => [['nombre' => 'Nodo 1', 'activo' => true]]]);
+
+        $this->assertFalse(Componente::withoutGlobalScopes()->where('slug', 'intervencion')->exists());
+        $this->assertSame($this->calle->id, app(ContextoDependencia::class)->componenteId());
     }
 
     public function test_doc25_ca10_el_superadministrador_cambia_los_modulos_y_queda_en_la_auditoria(): void

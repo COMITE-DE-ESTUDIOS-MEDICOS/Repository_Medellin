@@ -33,6 +33,18 @@
             <p class="mt-1 text-xs text-[var(--muted)]">Obligatorio si cambias la fecha y hora del requerimiento: el tiempo de respuesta se recalcula.</p>
         </div>
 
+        @if($caso->estado === \App\Models\CasoCctv::ATENDIDO)
+            @php $derivacion = old('derivacion_realizada', match ($caso->derivacion_realizada) { true => 'si', false => 'no', default => '' }); @endphp
+            <div>
+                <label for="derivacion_realizada" class="{{ $etiqueta }}">¿Se hizo la derivación?</label>
+                <select id="derivacion_realizada" name="derivacion_realizada" class="{{ $campo }}">
+                    @if($caso->derivacion_realizada === null)<option value="">—</option>@endif
+                    <option value="si" @selected($derivacion === 'si')>Sí</option>
+                    <option value="no" @selected($derivacion === 'no')>No</option>
+                </select>
+            </div>
+        @endif
+
         @if($caso->atendido_at)
             <div>
                 <label for="justificacion" class="{{ $etiqueta }}">Justificación (opcional)</label>

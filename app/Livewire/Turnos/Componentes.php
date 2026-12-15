@@ -5,6 +5,7 @@ namespace App\Livewire\Turnos;
 use App\Enums\AccionAuditoria;
 use App\Models\Componente;
 use App\Models\Scopes\ComponenteScope;
+use App\Models\TipoTurno;
 use App\Services\Auditor;
 use App\Services\ContextoDependencia;
 use Closure;
@@ -18,7 +19,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
@@ -50,6 +50,25 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
     use InteractsWithActions;
     use InteractsWithSchemas;
     use InteractsWithTable;
+
+    /** El componente elegido en el menú mientras se crea otro (dura una petición). */
+    private ?Componente $dondeEstaba = null;
+
+    private bool $cambioDeComponente = false;
+
+    /** Si algo falla entre using() y after(), el contexto vuelve igual al componente de antes. */
+    public function exception($e, $stopPropagation): void
+    {
+        $this->restaurarComponente();
+    }
+
+    private function restaurarComponente(): void
+    {
+        if ($this->cambioDeComponente) {
+            $this->cambioDeComponente = false;
+            app(ContextoDependencia::class)->establecerComponente($this->dondeEstaba);
+        }
+    }
 
     public function table(Table $table): Table
     {
@@ -86,12 +105,31 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                         'dependencia_id' => app(ContextoDependencia::class)->requerida()->id,
                         'activo' => true,
                     ])
-                    ->using(fn (array $data) => self::guardar(new Componente, $data))
+                    // Si algo falla al guardar los nodos, no queda un componente a medias.
+                    ->databaseTransaction()
+                    ->using(function (array $data) {
+                        $nuevo = self::guardar(new Componente, $data);
+
+                        // Filament guarda sus nodos enseguida y DelComponente solo deja guardar en el
+                        // componente donde se está parado: se pasa al nuevo, y after() devuelve al de antes.
+                        $contexto = app(ContextoDependencia::class);
+                        if ($contexto->filtraComponente()) {
+                            $this->dondeEstaba = $contexto->componente();
+                            $this->cambioDeComponente = true;
+                            $contexto->establecerComponente($nuevo);
+                        }
+
+                        return $nuevo;
+                    })
                     // DOC-25 (P-01): la tabla muestra el componente donde está parado.
                     ->successNotificationTitle(fn (Componente $record) => "Componente {$record->nombre} creado. Para verlo y trabajarlo, elígelo en el selector de componente.")
-                    ->after(fn (Componente $record) => app(Auditor::class)->registrar(
-                        AccionAuditoria::ComponenteGuardado, $record, "Creó el componente {$record->nombre}",
-                    )),
+                    ->after(function (Componente $record) {
+                        $this->restaurarComponente();
+
+                        app(Auditor::class)->registrar(
+                            AccionAuditoria::ComponenteGuardado, $record, "Creó el componente {$record->nombre}",
+                        );
+                    }),
             ])
             ->recordActions([
                 EditAction::make()
@@ -261,7 +299,7 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
             ->mapWithKeys(fn ($clave) => [$clave => (int) ($get("config.{$clave}") ?? Componente::REGLAS[$clave])])->all()]);
 
         $turnos = $record
-            ? \App\Models\TipoTurno::where('componente_id', $record->id)->where('activo', true)->orderBy('orden')->get()
+            ? TipoTurno::where('componente_id', $record->id)->where('activo', true)->orderBy('orden')->get()
                 ->filter(fn ($t) => $t->minutosDeHorario() !== null)
                 ->map(fn ($t) => [$t->codigo, $t->minutosDeHorario()])
             : collect([['Turno de 4 h', 240], ['Turno de 7 h 30 min', 450], ['Turno de 12 h', 720]]);

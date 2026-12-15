@@ -40,6 +40,10 @@ Ingresos y egresos (se publica cuando el superadministrador encienda el módulo,
 - **Corregir, reabrir y anular** (corregir: Edición en adelante; reabrir y anular: Coordinación en adelante): todo con motivo y sin borrar nada. Cada cambio queda en el historial de la estadía con el dato anterior, el nuevo, quién y cuándo. Una estadía anulada no cuenta y solo se ve con el filtro «Anuladas».
 - **Ver estadía** (Edición en adelante): muestra el ingreso, el egreso, quién los registró y el historial completo. Cada vez que se abre, queda registrado en la auditoría.
 
+## v2.5
+
+- **Seguridad CCTV, «¿Se hizo la derivación?»:** al atender un caso por el enlace, y al cerrarlo sin enlace, ahora hay que responder Sí o No. Es solo un dato: no crea ninguna derivación. Se ve en la ficha del caso y en la última columna de la hoja «Casos» del Excel; los casos anteriores salen con «—». Mientras el caso está Atendido, «Corregir» permite cambiar la respuesta.
+
 ## v2.4
 
 - **Reporte de Seguridad CCTV con filtros:** además de las fechas, se filtra por estado, entidad, comuna, nodo o se busca por número de caso, cédula, nombre o texto. Las cifras, el Excel y el ZIP salen con los mismos filtros.
@@ -47,6 +51,7 @@ Ingresos y egresos (se publica cuando el superadministrador encienda el módulo,
 - **Excel + imágenes (ZIP) en Seguridad CCTV** (responsable, Coordinación y Administración): el Excel y una carpeta por caso con su soporte y sus evidencias. En ese Excel cada imagen se ve en pequeño y «Ver imagen» abre la del ZIP, sin internet. Si el rango pesa demasiado, te pide acortarlo en vez de fallar.
 - **Excel de derivaciones:** las fotos ahora van como enlace «Ver foto». El enlace abre la foto en Documenta, solo si iniciaste sesión y tienes permiso, y cada apertura queda en la auditoría. El soporte en PDF sigue igual. El Excel sale más rápido y liviano.
 - **Excel con fotos (derivaciones, supervisión y CCTV):** ya no falla cuando el rango tiene muchas fotos.
+- **Componentes y nodos:** crear un componente con nodos ya no falla ni lo deja creado a medias (al reintentar decía «Ya existe un componente con ese nombre»).
 
 ## v2.3
 

@@ -32,7 +32,7 @@ class ReporteController
         'Caso', 'Estado', 'Entidad', 'Requerimiento', 'Comuna', 'Nodo', 'Se le pasó a', 'Descripción', 'Ubicación', 'Punto crítico',
         'Cédula de quien atendió', 'Quién atendió', 'Cargo', 'Atendido', 'Tiempo de respuesta', 'Justificación', 'Cerrado',
         'Soporte', 'Evidencia 1', 'Evidencia 2', 'Evidencia 3',
-        'Registró', 'Registrado', 'Cerró', 'Motivo del cierre sin enlace', 'Anuló', 'Anulado', 'Motivo de anulación',
+        'Registró', 'Registrado', 'Cerró', 'Motivo del cierre sin enlace', 'Anuló', 'Anulado', 'Motivo de anulación', '¿Se hizo la derivación?',
     ];
 
     public const ESTADOS = [
@@ -236,7 +236,7 @@ class ReporteController
             $c->atendido_at?->format('d/m/Y H:i'), $c->estado === CasoCctv::ANULADO ? null : $c->tiempoLegible(), $c->justificacion, $c->cerrado_at?->format('d/m/Y H:i'),
             $archivo('soporte', $c->soporte), $archivo('evidencia1', $c->evidencia1), $archivo('evidencia2', $c->evidencia2), $archivo('evidencia3', $c->evidencia3),
             $c->creador?->name, $c->created_at?->format('d/m/Y H:i'), $c->cerrador?->name, $c->motivo_cierre_sin_enlace,
-            $c->anulador?->name, $c->anulado_at?->format('d/m/Y H:i'), $c->motivo_anulacion,
+            $c->anulador?->name, $c->anulado_at?->format('d/m/Y H:i'), $c->motivo_anulacion, $c->derivacionLegible(),
         ];
     }
 
