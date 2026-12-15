@@ -19,7 +19,7 @@ class ReporteController
     private const ENCABEZADOS = [
         'Caso', 'Estado', 'Entidad', 'Requerimiento', 'Comuna', 'Nodo', 'Se le pasó a', 'Descripción', 'Ubicación', 'Punto crítico',
         'Cédula de quien atendió', 'Quién atendió', 'Cargo', 'Atendido', 'Tiempo de respuesta', 'Justificación', 'Cerrado',
-        'Soporte', 'Evidencia 1', 'Evidencia 2', 'Evidencia 3',
+        'Soporte', 'Evidencia 1', 'Evidencia 2', 'Evidencia 3', '¿Se hizo la derivación?',
     ];
 
     public function __construct(private AlmacenamientoDocumentos $almacenamiento) {}
@@ -91,7 +91,7 @@ class ReporteController
             $c->codigo(), ucfirst($c->estado), $c->entidadLegible(), $c->requerido_at->format('d/m/Y H:i'), $c->nombreComuna(),
             $c->nodo?->nombre ?? 'Sin nodo', $c->asignado?->nombre ?? 'Sin asignar', $c->descripcion, $c->ubicacion, $c->puntoLegible(), $c->cedula, $c->nombre, $c->cargo,
             $c->atendido_at?->format('d/m/Y H:i'), $c->tiempoLegible(), $c->justificacion, $c->cerrado_at?->format('d/m/Y H:i'),
-            $foto($c->soporte), $foto($c->evidencia1), $foto($c->evidencia2), $foto($c->evidencia3),
+            $foto($c->soporte), $foto($c->evidencia1), $foto($c->evidencia2), $foto($c->evidencia3), $c->derivacionLegible(),
         ];
     }
 

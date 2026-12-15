@@ -242,6 +242,7 @@ class SeguridadCctvController extends Controller
                     'nodo_id' => $nodoId,
                     'enlace_turno_id' => $enlace->id,
                     'justificacion' => $datos['justificacion'] ?? null,
+                    'derivacion_realizada' => $datos['derivacion_realizada'] === 'si',
                     'atendido_at' => $ahora,
                     'tiempo_respuesta_min' => CasoCctv::minutosEntre($caso->requerido_at, $ahora),
                     'estado' => CasoCctv::ATENDIDO,

@@ -156,10 +156,18 @@ class CasoController extends Controller
             unset($datos['requerido_at']);
         }
 
+        // Solo en Atendido; vacío = no cambia (PA-15).
+        $derivacion = $caso->estado === CasoCctv::ATENDIDO ? ($datos['derivacion_realizada'] ?? null) : null;
+        unset($datos['derivacion_realizada']);
+        if ($derivacion !== null && $derivacion !== '') {
+            $datos['derivacion_realizada'] = $derivacion === 'si';
+        }
+
+        $derivacionAntes = $caso->derivacionLegible();
         $caso->fill($datos);
         $cambios = collect($caso->getDirty())->map(fn (mixed $nuevo, string $campo): array => [
-            'antes' => $caso->getOriginal($campo),
-            'despues' => $nuevo,
+            'antes' => $campo === 'derivacion_realizada' ? $derivacionAntes : $caso->getOriginal($campo),
+            'despues' => $campo === 'derivacion_realizada' ? $caso->derivacionLegible() : $nuevo,
         ])->all();
 
         DB::transaction(function () use ($caso, $cambios, $motivo, $horaCambiada, $peticion): void {

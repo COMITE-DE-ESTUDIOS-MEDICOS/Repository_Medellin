@@ -106,7 +106,7 @@ class AsignacionTest extends TestCase
     private function atender(string $cedula)
     {
         return $this->post(route('cctv.atender', ['token' => $this->token]), [
-            'cedula' => $cedula, 'numero' => '1', 'evidencia1' => $this->archivoJpg('uno.jpg'),
+            'cedula' => $cedula, 'numero' => '1', 'evidencia1' => $this->archivoJpg('uno.jpg'), 'derivacion_realizada' => 'si',
         ]);
     }
 
@@ -203,7 +203,7 @@ class AsignacionTest extends TestCase
         $this->assertSame($this->nodoAna->id, $sinNodo->fresh()->nodo_id);
 
         $this->post(route('cctv.atender', ['token' => $this->token]), [
-            'cedula' => '1017000222', 'numero' => '2', 'evidencia1' => $this->archivoJpg('dos.jpg'),
+            'cedula' => '1017000222', 'numero' => '2', 'evidencia1' => $this->archivoJpg('dos.jpg'), 'derivacion_realizada' => 'si',
         ])->assertSessionHasNoErrors();
         $this->assertSame($this->nodoJose->id, $conNodo->fresh()->nodo_id);
 
@@ -211,7 +211,7 @@ class AsignacionTest extends TestCase
         $this->ana->update(['nodo_id' => null]);
         $tercero = $this->caso(['numero' => 3]);
         $this->post(route('cctv.atender', ['token' => $this->token]), [
-            'cedula' => '1017000222', 'numero' => '3', 'evidencia1' => $this->archivoJpg('tres.jpg'),
+            'cedula' => '1017000222', 'numero' => '3', 'evidencia1' => $this->archivoJpg('tres.jpg'), 'derivacion_realizada' => 'si',
         ])->assertSessionHasErrors('nodo_id');
         $this->assertSame(CasoCctv::ABIERTO, $tercero->fresh()->estado);
     }

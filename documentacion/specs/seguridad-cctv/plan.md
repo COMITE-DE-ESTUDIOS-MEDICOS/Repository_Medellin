@@ -139,3 +139,63 @@ Nada cambia en `config/repositorio.php` ni en `Componente::REGLAS`. Se reutiliza
 | El limitador `caso-consulta` lo comparten `/d` y `/c` (misma clave por cédula) | Aceptado: el cupo combinado es más estricto, no más laxo |
 | Las rutas existen antes que sus controladores (entre CCTV-01 y el resto) | Mismo día; no se despliega hasta que pase CCTV-10 |
 | Retención de imágenes de cámaras (PA-10, Ley 1581) | Sin cambio: queda con el plazo de las fotos de turnos |
+
+---
+
+# v1.5: pregunta «¿Se hizo la derivación?» (CCTV-18 a CCTV-24)
+
+Spec §12, PA-13 a PA-18 aprobadas por Edwar (2026-12-15), CA-38 a CA-42. Sale de `main` (v1.3); la
+v1.4 (CCTV-17) y la v2.4 llegan a `main` antes y se traen al final (CCTV-24).
+
+## Decisiones
+
+- **Una columna** `derivacion_realizada` (boolean, nulo) en `casos_cctv`. Nulo = «—» (casos
+  anteriores y Abierto); `true` = Sí; `false` = No. Migración reversible (`dropColumn`), sin tocar datos.
+- **Un solo método** `CasoCctv::derivacionLegible()` devuelve «Sí», «No» o «—»; lo usan la ficha
+  y el Excel. Cast `boolean`; entra en `$fillable`.
+- **Factory sin cambios** (nulo por defecto = «—»). No hay seeder ni datos de demostración de CCTV.
+- **Validación:** en el enlace y en «Cerrar sin enlace», `['required', 'in:si,no']` (el formulario
+  envía `si`/`no`, no `1`/`0`, para que un valor vacío no pase por booleano). El servidor convierte
+  con `=== 'si'`. En «Corregir», `['nullable', 'in:si,no']`.
+- **«Corregir»:** el campo solo se lee si el caso está Atendido (`update` ya exige Abierto o
+  Atendido; en Abierto se ignora aunque llegue). No se puede dejar vacía una respuesta ya dada
+  (Sí/No se pueden intercambiar, no volver a «—»); un caso atendido sin respuesta se corrige en
+  otros campos sin contestarla (el campo es opcional y vacío = no cambia). Se audita antes y
+  después con el mismo mecanismo de los demás campos, mostrando «Sí/No/—».
+- **No cambia:** «Cerrar caso» (`cerrar`), la Policy, rutas, `AccionAuditoria`, el reporte en
+  pantalla ni la hoja «Resumen». Nada nuevo en `config/` ni `Componente::REGLAS`.
+- **Excel mínimo:** una cadena más en `ENCABEZADOS` y un valor más al final del arreglo de
+  `fila()`, **después de «Motivo de anulación»**. El ZIP usa el mismo Excel. Sin más cambios
+  en `ReporteController`, para que el choque con la v2.4 sea de una línea.
+- Pruebas nuevas en un archivo propio `tests/Feature/SeguridadCctv/PreguntaDerivacionTest.php`;
+  `ExcelTest` no se toca salvo que una aserción de columnas se rompa.
+
+## Archivos
+
+| Qué | Archivos |
+|---|---|
+| Datos | `database/migrations/2026_12_15_000001_casos_cctv_derivacion_realizada.php`, `app/Models/CasoCctv.php` |
+| Enlace | `app/Http/Requests/Publico/AtenderCasoCctvRequest.php`, `Publico/SeguridadCctvController::atender`, `resources/views/publico/seguridad-cctv.blade.php` (select al inicio de «Evidencias»; `'derivacion_realizada' => 2` en `$pasoDe`; `old()`) |
+| Oficina | `Admin/SeguridadCctv/FichaController::cerrarSinEnlace` (error bag `cierreSinEnlace`), `admin/seguridad-cctv/show.blade.php` (select en el formulario y dato en la ficha), `GuardarCasoCctvRequest`, `CasoController::update`, `edit.blade.php`/`_campos` |
+| Excel | `Admin/SeguridadCctv/ReporteController` (encabezado y `fila()`) |
+| Docs | `documentacion/docs/context/domain.md` (RN-67), `manual/_contenido.blade.php`, `CHANGELOG.md` («Sin publicar») |
+
+## Pruebas existentes que se rompen por el campo obligatorio
+
+Envían un POST a `cctv.atender` o PATCH a `cerrar-sin-enlace` sin el campo; se les agrega
+`'derivacion_realizada' => 'si'` en su helper (una línea cada una):
+
+- `EnlaceTest` (helper de atender, línea ~77), `NodoEnEnlaceYAvisoTest` (~65), `QaV13Test` (~82).
+- `AsignacionTest` (helper ~108 y envíos directos ~205 y ~213).
+- `CerrarSinEnlaceTest` (helper `cerrar` ~62 y atención ~170).
+- `ExcelTest`: revisar si compara la lista de encabezados o el número de columnas.
+- Sin impacto: `CasoCctvFactory` (la columna es nula), `EvidenciasDesdeLaFicha/*` y `ModulosPorComponenteTest` (no atienden).
+
+## Riesgos
+
+| Riesgo | Qué se hace |
+|---|---|
+| Choque con la v2.4 en `ReporteController`, `ExcelTest`, spec, tasks, manual y CHANGELOG | Cambio del Excel de dos líneas al final de cada arreglo; CCTV-24 trae `main`, resuelve una sola vez y verifica que la columna siga última |
+| Columna booleana en MySQL (`tinyint`) frente a SQLite | `->boolean()->nullable()`; el cast da `null/true/false`; sin consultas por esta columna |
+| Un envío a mano con `1`, `true` o vacío | `in:si,no` lo rechaza; hay prueba de CA-38 |
+| «Corregir» en Cerrado o Anulado | La Policy `update` ya lo bloquea; además el controlador solo guarda el campo si el estado es Atendido |

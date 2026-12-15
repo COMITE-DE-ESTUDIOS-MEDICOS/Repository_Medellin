@@ -71,3 +71,26 @@ Nadie fuera de CCTV-01 toca `routes/`, `Componente.php`, `User.php`, `EnlaceTurn
 
 Los de la spec (C-01 a C-07). Del plan: ocultar el grupo de custodia de CCTV de la pantalla
 de grupos si se desalinea de la casilla.
+
+---
+
+# v1.5: pregunta «¿Se hizo la derivación?» (spec §12)
+
+Plan: sección «v1.5» de [plan.md](plan.md). Pruebas nuevas en
+`tests/Feature/SeguridadCctv/PreguntaDerivacionTest.php` (`test_doc33_ca38_…` a `ca42`). La
+CCTV-17 es la v1.4 y vive en `develop`; aquí se numera desde la 18.
+
+| Tarea | Qué | CA | Quién | Estado |
+|---|---|---|---|---|
+| CCTV-18 | **Datos.** Migración `derivacion_realizada` (boolean, nulo, reversible) en `casos_cctv`; `CasoCctv`: `$fillable`, cast `boolean`, `derivacionLegible()` («Sí»/«No»/«—»). Archivos: migración, `app/Models/CasoCctv.php`. Va primero | CA-40 (el texto) | backend | Hecha (2026-12-15) |
+| CCTV-19 | **Servidor.** `AtenderCasoCctvRequest` (obligatoria, `in:si,no`) y `Publico\SeguridadCctvController::atender` (la guarda); `FichaController::cerrarSinEnlace` (obligatoria, error bag `cierreSinEnlace`, la guarda); `GuardarCasoCctvRequest` y `CasoController::update` (solo en Atendido, auditada antes/después; vacío = no cambia; en Abierto/Cerrado/Anulado se ignora). `cerrar` no cambia. Ajusta las pruebas existentes listadas en el plan. Archivos: los cuatro de `app/Http`, `CasoCctv` no | CA-38, CA-39, CA-41, CA-42 | backend | Hecha (2026-12-15) |
+| CCTV-20 | **Pantallas** (en paralelo con 19: no comparten archivos). `publico/seguridad-cctv.blade.php` (select Sí/No al inicio de «Evidencias», clave en `$pasoDe` paso 2, `old()`); `admin/seguridad-cctv/show.blade.php` (select en «Cerrar sin enlace» con su error del bag `cierreSinEnlace`, y la fila «¿Se hizo la derivación?» en la ficha con `derivacionLegible()`); `edit.blade.php` o `_campos` (select solo si el caso está Atendido, con la opción «—» si no hay respuesta). Textos claros, variables de color | CA-38, CA-40, CA-41, CA-42 (lo visible) | frontend | Hecha (2026-12-15) |
+| CCTV-21 | **Excel.** `ReporteController`: «¿Se hizo la derivación?» como último elemento de `ENCABEZADOS` y de `fila()`, después de «Motivo de anulación», con `derivacionLegible()`. Nada más en ese archivo. Después, la prueba de CA-40 en el archivo nuevo | CA-40 | backend | Hecha (2026-12-15) |
+| CCTV-22 | **Pruebas y documentación.** `PreguntaDerivacionTest` con CA-38 a CA-42 (CA-38: sin elegir y con valores `1`/vacío/otro se rechaza y no guarda; CA-39: Sí y No guardan, no crean caso de Derivaciones; CA-40: ficha y Excel; CA-41: cierra sin enlace la exige y «Cerrar caso» deja «—»; CA-42: Corregir en Atendido audita antes/después, en Abierto/Cerrado/Anulado no, y un caso atendido sin respuesta se corrige en otro campo sin contestarla). Docs: `domain.md` (RN-67, texto de la spec), manual, `CHANGELOG.md` en «Sin publicar». Archivos: el de pruebas, `domain.md`, `manual/_contenido.blade.php`, `CHANGELOG.md` | CA-38 a CA-42 | backend (pruebas), frontend (manual y changelog) | Hecha (2026-12-15) |
+| CCTV-23 | **qa.** Revisa contra la spec §12 y CA-38 a CA-42 con los archivos cambiados; suite completa; `npm run build`. Va antes del commit | CA-38 a CA-42 | qa | Hecha (2026-12-15) |
+| CCTV-24 | **Traer `main`** (después de que la v2.4 llegue): resolver los choques una sola vez en `ReporteController`, `ExcelTest`, spec, tasks, manual y CHANGELOG; la columna nueva queda **última, después de «Motivo de anulación»**, en `ENCABEZADOS` y `fila()` (el ZIP usa el mismo Excel); renumerar si hace falta. Suite completa y `ExcelTest` en verde. Estado de CA-38 a CA-42 en la spec (con permiso de Edwar) | CA-40 | backend | Pendiente |
+
+## Orden y paralelo
+
+18 → (19 ‖ 20) → 21 → 22 → 23 → commit → 24. Solo 19 y 20 van en paralelo (backend toca
+`app/Http`, frontend las vistas). 21 espera a 18; 22 espera a 19, 20 y 21.
