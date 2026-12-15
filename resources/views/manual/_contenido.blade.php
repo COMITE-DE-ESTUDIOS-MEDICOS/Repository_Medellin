@@ -424,9 +424,10 @@
 
     <h3>5. Reporte</h3>
     <ul>
-        <li><span class="ruta">Atención territorial → Seguridad CCTV → Reporte</span>: se elige el rango de fechas del requerimiento (por defecto, el mes en curso). Los casos anulados no cuentan.</li>
+        <li><span class="ruta">Atención territorial → Seguridad CCTV → Reporte</span>: se elige el rango de fechas del requerimiento (por defecto, el mes en curso) y, si se quiere, se filtra por estado, entidad, comuna, nodo o se busca por número de caso («CCTV-12»), cédula, nombre o texto. Las cifras, el Excel y el ZIP salen con los mismos filtros. Las cifras nunca cuentan los anulados; para verlos en el Excel, elige el estado «Anulados».</li>
         <li>Muestra los casos abiertos, atendidos y cerrados con su total; el tiempo de respuesta (promedio, mediana, mínimo y máximo); y la cantidad de casos y el tiempo promedio por entidad y por comuna.</li>
-        <li><strong>Descargar Excel:</strong> encabezado negro y las fotos dentro de sus celdas. La hoja «Casos» trae una fila por caso y la hoja «Resumen», las cifras de la pantalla.</li>
+        <li><strong>Descargar Excel:</strong> la hoja «Casos» trae una fila por caso, con quién lo registró, quién lo cerró o lo anuló y por qué; la hoja «Resumen», las cifras de la pantalla y los filtros usados. El soporte y las evidencias van como enlace «Ver imagen»: abre la imagen en Documenta solo si iniciaste sesión y puedes ver imágenes, y cada apertura queda en la auditoría. Quien no puede ver imágenes ve «Con archivo».</li>
+        <li><strong>Excel + imágenes (ZIP)</strong> (responsable de Seguridad CCTV, Coordinación y Administración): el Excel y una carpeta por caso («CCTV-007 2026-12-03») con su soporte y sus evidencias. En ese Excel cada imagen se ve en pequeño y su «Ver imagen» abre la imagen de la carpeta, sin internet: descomprime el ZIP antes de abrir el Excel. Con muchas imágenes tarda unos minutos: espera a que empiece la descarga. Si el rango pesa demasiado, la pantalla lo dice: acorta las fechas o filtra y descarga por partes.</li>
     </ul>
 </section>
 
