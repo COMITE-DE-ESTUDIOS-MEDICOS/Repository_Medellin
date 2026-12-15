@@ -10,7 +10,8 @@ use ZipArchive;
  * para un enlace, ['imagen' => bytes JPEG, 'ancho' => px, 'alto' => px] para
  * una foto incrustada (ver miniatura()), ['archivo' => ruta, 'ancho', 'alto'] para
  * una foto que ya está en disco (AlmacenamientoDocumentos::miniatura()), o ['alerta' => valor] para
- * resaltarla en rojo.
+ * resaltarla en rojo. Una foto con 'url' y 'texto' lleva además el enlace, debajo de la foto.
+ * La 'url' puede ser relativa al Excel (p. ej. «CCTV-007 2026-12-03/soporte.jpg» dentro de un ZIP).
  *
  * Una hoja puede llevar listas desplegables: un tercer elemento con
  * [índice de columna => fórmula], p. ej. [0 => '"Sí,No"'] o
@@ -143,7 +144,9 @@ class Xlsx
                 $imagenes[] = $valor + ['columna' => $columna, 'fila' => $fila];
                 $anchoColumna[$columna] = max($anchoColumna[$columna] ?? 0, $valor['ancho']);
 
-                return '';
+                if (! isset($valor['url'])) {
+                    return '';
+                }
             }
 
             if (is_array($valor)) {
@@ -176,8 +179,9 @@ class Xlsx
                 $celdas .= $celda($valor, $i, $numero, $numero === 1 ? 1 : 0);
             }
 
-            // Una fila con fotos crece a lo alto de la más alta (puntos = px × 0,75).
-            $alto = max([0, ...array_column(array_slice($imagenes, $antes), 'alto')]);
+            // Una fila con fotos crece a lo alto de la más alta (puntos = px × 0,75); con enlace,
+            // 20 px más para el texto, que queda abajo de la foto.
+            $alto = max([0, ...array_map(fn (array $i): int => $i['alto'] + (isset($i['url']) ? 20 : 0), array_slice($imagenes, $antes))]);
             $filasXml .= $alto
                 ? "<row r=\"{$numero}\" ht=\"".round(($alto + 8) * 0.75, 1).'" customHeight="1">'.$celdas.'</row>'
                 : "<row r=\"{$numero}\">{$celdas}</row>";

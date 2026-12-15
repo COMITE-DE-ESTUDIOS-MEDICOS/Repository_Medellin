@@ -24,8 +24,6 @@ Cada viñeta, corta y para quien no programa.
 - **Pedir cambio de contraseña** (Coordinación en adelante, en Administración → Usuarios): cuando le entregas una contraseña temporal a alguien, esta opción hace que tenga que cambiarla al entrar. Queda en la auditoría.
 - **Ayuda en el ingreso:** la pantalla de ingreso dice a quién pedir ayuda si es tu primera vez o no recuerdas tu contraseña.
 - **Contraseña de emergencia (superadministrador):** ahora pide la contraseña actual, mínimo 12 caracteres, no puede ser igual a la actual y limita los intentos. Al cambiarla se cierran las demás sesiones abiertas. Solo la puede cambiar el superadministrador.
-- **Excel de derivaciones:** las fotos ahora van como enlace «Ver foto». El enlace abre la foto en Documenta, solo si iniciaste sesión y tienes permiso, y cada apertura queda en la auditoría. El soporte en PDF sigue igual. El Excel sale más rápido y liviano.
-- **Excel con fotos (derivaciones, supervisión y CCTV):** ya no falla cuando el rango tiene muchas fotos.
 - **Auditoría:** ya no da error al mostrar la corrección de un caso de Seguridad CCTV; los cambios se leen «antes → después».
 
 Usuarios HC (se publica cuando el superadministrador encienda el módulo):
@@ -49,6 +47,15 @@ Ingresos y egresos (se publica cuando el superadministrador encienda el módulo,
 - **Egreso por fallecimiento:** deja a la persona como «Fallecida» en su ficha. Si se quiere reabrir o anular, el sistema pregunta «¿La persona está viva?».
 - **Corregir, reabrir y anular** (corregir: Edición en adelante; reabrir y anular: Coordinación en adelante): todo con motivo y sin borrar nada. Cada cambio queda en el historial de la estadía con el dato anterior, el nuevo, quién y cuándo. Una estadía anulada no cuenta y solo se ve con el filtro «Anuladas».
 - **Ver estadía** (Edición en adelante): muestra el ingreso, el egreso, quién los registró y el historial completo. Cada vez que se abre, queda registrado en la auditoría.
+
+## v2.4
+
+- **Reporte de Seguridad CCTV con filtros:** además de las fechas, se filtra por estado, entidad, comuna, nodo o se busca por número de caso, cédula, nombre o texto. Las cifras, el Excel y el ZIP salen con los mismos filtros.
+- **Excel de Seguridad CCTV:** las imágenes ahora van como enlace «Ver imagen» (abre en Documenta, solo si iniciaste sesión y tienes permiso, y queda en la auditoría), así que el archivo pesa mucho menos. Trae también quién registró, cerró o anuló cada caso y por qué.
+- **Excel + imágenes (ZIP) en Seguridad CCTV** (responsable, Coordinación y Administración): el Excel y una carpeta por caso con su soporte y sus evidencias. En ese Excel cada imagen se ve en pequeño y «Ver imagen» abre la del ZIP, sin internet. Si el rango pesa demasiado, te pide acortarlo en vez de fallar.
+- **Excel de derivaciones:** las fotos ahora van como enlace «Ver foto». El enlace abre la foto en Documenta, solo si iniciaste sesión y tienes permiso, y cada apertura queda en la auditoría. El soporte en PDF sigue igual. El Excel sale más rápido y liviano.
+- **Excel con fotos (derivaciones, supervisión y CCTV):** ya no falla cuando el rango tiene muchas fotos.
+- **Componentes y nodos:** crear un componente con nodos ya no falla ni lo deja creado a medias (al reintentar decía «Ya existe un componente con ese nombre»).
 
 ## v2.3
 
