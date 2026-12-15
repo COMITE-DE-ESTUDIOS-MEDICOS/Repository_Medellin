@@ -37,7 +37,7 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
     use InteractsWithSchemas;
     use InteractsWithTable {
         updatedTableSearch as protected guardarBusquedaDeFilament;
-        updatedTableFilters as protected guardarFiltrosDeFilament;
+        handleTableFilterUpdates as protected guardarFiltrosDeFilament;
         bootedInteractsWithTable as protected arrancarTablaDeFilament;
         getTableSessionKey as protected llaveDeSesionDeFilament;
     }
@@ -51,6 +51,12 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
         IdentidadUsuarioHc::DOCUMENTO => 'Coincide con un documento anterior',
         IdentidadUsuarioHc::FICHA => 'Coincide con un número de ficha anterior',
     ];
+
+    /** UHC-20: lo que dice la columna de quien no tiene estadía activa (nunca tuvo, egresada o anulada). */
+    public const INACTIVO = 'Inactivo';
+
+    /** UHC-20: las opciones del filtro «Estado»; sin valor es «Todos». */
+    public const ESTADOS = ['activos' => 'Activos', 'inactivos' => 'Inactivos'];
 
     /**
      * La ruta ya lo exige; esto cubre también cada clic de la tabla, que es una
@@ -66,9 +72,10 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
     {
         return $table
             // UsuarioHc lleva DependenciaScope y no ComponenteScope: toda la dependencia, nunca otra.
-            // componenteRegistro ya salta el de componente (plan D1); sin eso, las
-            // fichas de otro componente saldrían sin componente (CA-02).
-            ->query(UsuarioHc::query()->with(['componenteRegistro', 'estadiasValidas']))
+            // Las estadías válidas (activas o egresadas, de cualquier componente) sirven a la columna
+            // «Componente o estado» (UHC-20) y a «Registrar ingreso» (UHC-22); de otro componente solo
+            // sale el nombre (plan DOC-27 D1). Una consulta más, que no crece con las filas.
+            ->query(UsuarioHc::query()->with(['estadiasValidas.componente:id,nombre']))
             // Las identidades anteriores solo hacen falta para la marca, y solo con búsqueda.
             ->modifyQueryUsing(fn (Builder $query) => $query->when($this->hasTableSearch(), fn (Builder $q) => $q->with('identidades')))
             ->searchable()
@@ -95,9 +102,13 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
                 TextColumn::make('numero_ficha')
                     ->label('Ficha')
                     ->placeholder('Sin ficha'),
-                // Con DOC-26 sola, el componente de registro (spec §1). UHC-20 lo cambia por «componente o estado».
-                TextColumn::make('componenteRegistro.nombre')
-                    ->label('Componente'),
+                // UHC-20: el componente donde tiene la estadía activa; si no, «Inactivo». No depende del estado vital.
+                // El nombre sale de estadiasValidas.componente (salto de ComponenteScope, plan DOC-27 D1), ya cargado.
+                TextColumn::make('componente_o_estado')
+                    ->label('Componente o estado')
+                    ->state(fn (UsuarioHc $record) => $this->componenteOEstado($record))
+                    ->badge()
+                    ->color(fn (?string $state) => $state === self::INACTIVO ? 'gray' : 'info'),
                 TextColumn::make('estado_vital')
                     ->label('Estado vital')
                     ->badge()
@@ -105,9 +116,32 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
                     ->color(fn (?string $state) => $state === UsuarioHc::FALLECIDA ? 'gray' : 'success'),
             ])
             ->filters([
-                SelectFilter::make('componente_registro_id')
+                // Los dos filtros miran la estadía activa, en cualquier componente de la dependencia. Sin valor = Todos.
+                SelectFilter::make('estado_ingreso')
+                    ->label('Estado')
+                    ->options(self::ESTADOS)
+                    ->placeholder('Todos')
+                    ->query(function (Builder $query, array $data) {
+                        $valor = $data['value'] ?? null;
+
+                        return match (is_string($valor) ? $valor : null) {
+                            'activos' => $query->whereIn('usuarios_hc.id', self::conEstadiaActiva()),
+                            'inactivos' => $query->whereNotIn('usuarios_hc.id', self::conEstadiaActiva()),
+                            default => $query,
+                        };
+                    }),
+                SelectFilter::make('componente_activo_id')
                     ->label('Componente')
-                    ->options(fn () => self::componentesConElModulo()),
+                    ->options(fn () => self::componentesConElModulo())
+                    ->query(function (Builder $query, array $data) {
+                        $valor = $data['value'] ?? null;
+
+                        if (! is_scalar($valor) || ! array_key_exists((int) $valor, self::componentesConElModulo())) {
+                            return $query;
+                        }
+
+                        return $query->whereIn('usuarios_hc.id', self::conEstadiaActiva()->where('componente_id', (int) $valor));
+                    }),
             ])
             ->recordActions([
                 // Las rutas llegan con UHC-11 (ver) y UHC-12 (editar): mientras no
@@ -151,6 +185,18 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
             ])
             ->emptyStateHeading(fn () => $this->hasTableSearch() ? 'Nadie coincide con la búsqueda' : 'Todavía no hay personas registradas')
             ->emptyStateDescription(fn () => $this->hasTableSearch() ? 'Prueba con otra parte del nombre o del alias, el documento sin puntos o el número de ficha.' : null);
+    }
+
+    /** Subconsulta: personas con estadía activa en cualquier componente (DependenciaScope sigue puesto). */
+    private static function conEstadiaActiva(): Builder
+    {
+        return Estadia::entreComponentes()->where('estado', Estadia::ACTIVA)->select('usuario_hc_id');
+    }
+
+    /** El componente de la estadía activa, de las ya cargadas con la lista; «Inactivo» si no hay. */
+    private function componenteOEstado(UsuarioHc $persona): string
+    {
+        return $persona->estadiasValidas->firstWhere('estado', Estadia::ACTIVA)?->componente?->nombre ?? self::INACTIVO;
     }
 
     /** El permiso se calcula una sola vez por petición, no por fila. */
@@ -214,12 +260,20 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
         $this->guardarBusquedaDeFilament();
     }
 
-    /** La búsqueda que vuelve de la sesión no pasa por updatedTableSearch: también se recorta aquí. */
+    /**
+     * Lo que vuelve de la sesión no pasa por updatedTableSearch ni por handleTableFilterUpdates:
+     * la búsqueda se recorta y los filtros se sanean aquí. Sin esto, un componente que perdió el
+     * módulo después de guardarse dejaba la lista sin filtrar con el filtro puesto (QA UHC-20).
+     */
     public function bootedInteractsWithTable(): void
     {
         $this->arrancarTablaDeFilament();
 
         $this->recortarBusqueda();
+
+        if ($this->sanearFiltros() && $this->getTable()->persistsFiltersInSession()) {
+            session()->put($this->getTableFiltersSessionKey(), $this->tableFilters);
+        }
     }
 
     private function recortarBusqueda(): void
@@ -239,19 +293,42 @@ class Listado extends Component implements HasActions, HasSchemas, HasTable
     }
 
     /**
-     * El filtro de componente solo acepta un id de los que ofrece; otro valor
-     * (un arreglo, un id de otra dependencia o de Calle) se quita antes de
-     * guardarlo en la sesión o pintar la tabla. Sin esto, un arreglo daba 500.
+     * Todo cambio de filtros pasa por aquí antes de guardarse en la sesión: cambiar un valor,
+     * «Aplicar» (los filtros de Filament esperan ese botón), quitar uno o restablecerlos.
      */
-    public function updatedTableFilters(): void
+    protected function handleTableFilterUpdates(): void
     {
-        $valor = data_get($this->tableFilters, 'componente_registro_id.value');
-
-        if (filled($valor) && ! (is_scalar($valor) && array_key_exists((int) $valor, self::componentesConElModulo()))) {
-            data_set($this->tableFilters, 'componente_registro_id.value', null);
-        }
+        $this->sanearFiltros();
 
         $this->guardarFiltrosDeFilament();
+    }
+
+    /**
+     * Cada filtro solo acepta lo que ofrece: otro valor (un arreglo, un texto, un componente de otra
+     * dependencia, de Calle o que ya no tiene el módulo) se quita, en los filtros aplicados y en los
+     * que esperan «Aplicar». Sin esto, un arreglo daba 500 (QA UHC-06). Dice si quitó algo.
+     */
+    private function sanearFiltros(): bool
+    {
+        $quito = false;
+
+        foreach (['tableFilters', 'tableDeferredFilters'] as $propiedad) {
+            $componente = data_get($this->{$propiedad}, 'componente_activo_id.value');
+
+            if (filled($componente) && ! (is_scalar($componente) && array_key_exists((int) $componente, self::componentesConElModulo()))) {
+                data_set($this->{$propiedad}, 'componente_activo_id.value', null);
+                $quito = true;
+            }
+
+            $estado = data_get($this->{$propiedad}, 'estado_ingreso.value');
+
+            if (filled($estado) && ! (is_string($estado) && array_key_exists($estado, self::ESTADOS))) {
+                data_set($this->{$propiedad}, 'estado_ingreso.value', null);
+                $quito = true;
+            }
+        }
+
+        return $quito;
     }
 
     /** Búsqueda y filtros guardados por dependencia: un componente de otra no queda filtrando aquí. */

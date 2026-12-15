@@ -77,7 +77,7 @@ class UsuariosHcListadoCasosTest extends TestCase
 
         // Un cliente manipulado manda un arreglo donde va un id: no debe ser un 500.
         Livewire::test(Listado::class)
-            ->set('tableFilters.componente_registro_id.value', ['x' => 'y'])
+            ->set('tableFilters.componente_activo_id.value', ['x' => 'y'])
             ->assertOk();
     }
 
@@ -196,13 +196,13 @@ class UsuariosHcListadoCasosTest extends TestCase
         $this->parado($this->usuarioEn(RolDependencia::Lectura, $this->dependencia, $this->basica), $this->dependencia, $this->basica);
 
         $lista = Livewire::test(Listado::class)
-            ->filterTable('componente_registro_id', $otroComponente->id)
+            ->filterTable('componente_activo_id', $otroComponente->id)
             ->assertCanSeeTableRecords([$dentro])
             ->assertCountTableRecords(1)
             ->assertDontSee('Fuera')
             ->assertDontSee('Ajena');
 
-        $this->assertNull(data_get($lista->get('tableFilters'), 'componente_registro_id.value'));
+        $this->assertNull(data_get($lista->get('tableFilters'), 'componente_activo_id.value'));
     }
 
     /** Guarda: sin rol en la dependencia, el boot() corta la lista aunque el componente tenga el módulo. */

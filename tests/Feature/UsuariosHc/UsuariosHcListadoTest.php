@@ -6,6 +6,7 @@ use App\Enums\RolDependencia;
 use App\Livewire\UsuariosHc\Listado;
 use App\Models\Componente;
 use App\Models\Dependencia;
+use App\Models\Estadia;
 use App\Models\IdentidadUsuarioHc;
 use App\Models\User;
 use App\Models\UsuarioHc;
@@ -123,9 +124,9 @@ class UsuariosHcListadoTest extends TestCase
         Livewire::test(Listado::class)
             ->assertCanSeeTableRecords([$deBasica, $deEstabilizacion])
             ->assertCanNotSeeTableRecords([$ajena])
-            // Con su componente de registro, aunque sea el otro (salto de ComponenteScope en la relación).
-            ->assertTableColumnStateSet('componenteRegistro.nombre', 'Estabilización', $deEstabilizacion)
-            ->assertTableColumnStateSet('componenteRegistro.nombre', 'Básica', $deBasica)
+            // Sin estadía activa, «Inactivo» (UHC-20: ya no se muestra el componente de registro).
+            ->assertTableColumnStateSet('componente_o_estado', 'Inactivo', $deEstabilizacion)
+            ->assertTableColumnStateSet('componente_o_estado', 'Inactivo', $deBasica)
             ->assertDontSee('Ajena')
             // Ni buscándola por su documento.
             ->searchTable($ajena->numero_documento)
@@ -270,6 +271,8 @@ class UsuariosHcListadoTest extends TestCase
     {
         $deBasica = UsuarioHc::factory()->en($this->basica)->create();
         $deEstabilizacion = UsuarioHc::factory()->en($this->estabilizacion)->create();
+        // UHC-20: el filtro mira dónde está activa, no dónde se registró.
+        Estadia::factory()->en($this->estabilizacion)->activa()->create(['usuario_hc_id' => $deEstabilizacion->id]);
 
         $this->parado($this->usuarioCon(RolDependencia::Lectura, $this->dependencia, $this->basica), $this->basica);
 
@@ -280,7 +283,7 @@ class UsuariosHcListadoTest extends TestCase
         );
 
         Livewire::test(Listado::class)
-            ->filterTable('componente_registro_id', $this->estabilizacion->id)
+            ->filterTable('componente_activo_id', $this->estabilizacion->id)
             ->assertCanSeeTableRecords([$deEstabilizacion])
             ->assertCanNotSeeTableRecords([$deBasica]);
     }
@@ -288,18 +291,19 @@ class UsuariosHcListadoTest extends TestCase
     public function test_doc26_uhc06_busqueda_y_filtros_se_conservan_y_la_pagina_va_en_la_direccion(): void
     {
         $deBasica = UsuarioHc::factory()->en($this->basica)->create(['primer_nombre' => 'Sofía']);
+        Estadia::factory()->en($this->basica)->activa()->create(['usuario_hc_id' => $deBasica->id]);
         UsuarioHc::factory()->en($this->estabilizacion)->create(['primer_nombre' => 'Sofía']);
 
         $this->parado($this->usuarioCon(RolDependencia::Lectura, $this->dependencia, $this->basica), $this->basica);
 
         Livewire::test(Listado::class)
             ->searchTable('sofia')
-            ->filterTable('componente_registro_id', $this->basica->id);
+            ->filterTable('componente_activo_id', $this->basica->id);
 
         // Al volver a la lista (otra carga), siguen puestas.
         $otraVez = Livewire::test(Listado::class)->assertCanSeeTableRecords([$deBasica])->assertCountTableRecords(1);
         $this->assertSame('sofia', $otraVez->get('tableSearch'));
-        $this->assertEquals($this->basica->id, $otraVez->get('tableFilters.componente_registro_id.value'));
+        $this->assertEquals($this->basica->id, $otraVez->get('tableFilters.componente_activo_id.value'));
 
         // La página es la de Livewire, en la dirección (?page=2).
         $this->assertSame('page', $otraVez->instance()->getTablePaginationPageName());

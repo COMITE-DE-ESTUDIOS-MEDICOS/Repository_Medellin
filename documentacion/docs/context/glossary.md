@@ -6,7 +6,7 @@
 |---|---|
 | **Dependencia** | Unidad del Comité que usa Documenta con sus propios datos (Inclusión Social; Salud Mental, inactiva). Nada se ve entre dependencias |
 | **Componente** | Programa dentro de una dependencia: Calle, Básica, Estabilización. Tiene sus reglas de turno, cargos y catálogo, y desde DOC-25 **sus módulos**: cada usuario pertenece a uno y ve solo sus módulos y sus datos (`componentes`, RN-01, RN-49) |
-| **Módulo** | Parte de Documenta que un componente usa o no: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV, y los de Habitante de Calle (Usuarios HC, Ingresos y egresos). Calle nace con los cuatro primeros; Básica y Estabilización nacen sin ninguno y el superadministrador les enciende **Usuarios HC** (DOC-26). Los decide solo el superadministrador (`componentes.modulos`, `Componente::MODULOS`, RN-49, DOC-25) |
+| **Módulo** | Parte de Documenta que un componente usa o no: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV, y los de Habitante de Calle (Usuarios HC, Ingresos y egresos). Calle nace con los cuatro primeros; Básica y Estabilización nacen sin ninguno y el superadministrador les enciende **Usuarios HC** (DOC-26) e **Ingresos y egresos** (DOC-27, un módulo aparte; `ingresos_egresos`). Los decide solo el superadministrador (`componentes.modulos`, `Componente::MODULOS`, RN-49, DOC-25) |
 | **Nodo** | Equipo o zona de un componente (Nodo 1…). Puede tener centro y radio para saber si una marca quedó lejos (`nodos`) |
 | **Punto crítico** | Lugar de la calle que se cubre en un turno (Parque Bolívar, Terminal del Norte…), con enlace al mapa (`puntos_criticos`) |
 | **Persona de campo** | Quien trabaja en la calle y se identifica solo con su cédula; no tiene cuenta (`colaboradores`) |
@@ -19,6 +19,14 @@
 | **Causa de fallecimiento** | Texto libre (hasta 500 caracteres; «No se conoce» si no se sabe) que se pide al marcar «Fallecida» desde la ficha. Es un dato de salud: la ven quienes ven la caracterización, no Lectura. Volver a «viva» la quita (v1.3, por ratificar por Edwar; RN-55, RN-56) |
 | **Componente de registro** | El componente donde se creó la ficha (para el coordinador líder, el que tenía elegido). No cambia al editarla (`componente_registro_id`, RN-52) |
 | **Identidad anterior** | Nombre, documento o número de ficha que se corrigió. Sigue sirviendo para buscar y lleva a la ficha vigente (`usuario_hc_identidades`, RN-53) |
+| **Sede** | Lugar de un componente donde se recibe a los Usuarios HC (Centro 24 Horas, Buenos Aires…). Tiene nombre, estado (activa o inactiva) y capacidad. No es un nodo ni se borra: se desactiva, y solo si no tiene personas dentro. La maneja solo el superadministrador (`sedes`, RN-59, DOC-27) |
+| **Capacidad** | Número de cupos de una sede, de 1 a 99.999, con la fecha desde la que vale. Cada cambio pide motivo y conserva los anteriores. Al alcanzarla o pasarla se avisa, pero se deja guardar (`sede_capacidades`, RN-59) |
+| **Estadía** | El periodo que un Usuario HC pasa en una sede, de su ingreso a su egreso. Estados: activa, egresada y anulada. Una persona tiene a lo más una activa en toda la dependencia (`estadias`, RN-57) |
+| **Ingreso** | Cuando la persona llega a una sede; abre la estadía. Su fecha y hora las escribe quien registra, al minuto y sin sugerencia (RN-57, RN-58) |
+| **Egreso** | Cuando la persona sale de la sede, con su motivo (evasión, reintegro familiar, derivación, traslado de sede, fallecimiento…); cierra la estadía. Derivar o trasladar no crea el ingreso en el destino: lo registra quien recibe (RN-57, RN-61) |
+| **Reabrir** | Anular el egreso de una estadía: vuelve a Activa y el egreso queda completo en el historial. Pide motivo y solo Coordinación en adelante; se bloquea si la persona ya tiene otra activa, si habría un cruce o si la sede está inactiva. En el documento de origen se llama «Anular egreso» (RN-60) |
+| **Anular** (una estadía) | Invalidar la estadía entera, activa o egresada, con motivo y sin borrar nada: no cuenta en días ni da acceso a la caracterización, y solo se ve con el filtro «Anuladas». Solo Coordinación en adelante (RN-60) |
+| **Días de estadía** | Días calendario en que la persona estuvo dentro algún momento, contando el de entrada y el de salida (o hasta hoy si sigue activa), en hora de Colombia. Entrar el 3 a las 11:50 p. m. y salir el 4 a las 12:10 a. m. son 2 días (`Estadia::diasDeEstadia`, RN-58) |
 | **Líder** | Usuario con rol Edición que gestiona turnos y derivaciones de su componente o nodo |
 | **Documento** | Ficha de un archivo del repositorio; el archivo físico está en sus versiones |
 | **Versión** | Cada carga física de un documento. Nunca se sobrescribe (`documento_versiones`) |
