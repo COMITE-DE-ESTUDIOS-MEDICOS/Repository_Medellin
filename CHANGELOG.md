@@ -35,6 +35,7 @@ Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 - **Excel + imágenes (ZIP) en Seguridad CCTV** (responsable, Coordinación y Administración): el Excel y una carpeta por caso con su soporte y sus evidencias. En ese Excel cada imagen se ve en pequeño y «Ver imagen» abre la del ZIP, sin internet. Si el rango pesa demasiado, te pide acortarlo en vez de fallar.
 - **Excel de derivaciones:** las fotos ahora van como enlace «Ver foto». El enlace abre la foto en Documenta, solo si iniciaste sesión y tienes permiso, y cada apertura queda en la auditoría. El soporte en PDF sigue igual. El Excel sale más rápido y liviano.
 - **Excel con fotos (derivaciones, supervisión y CCTV):** ya no falla cuando el rango tiene muchas fotos.
+- **Componentes y nodos:** crear un componente con nodos ya no falla ni lo deja creado a medias (al reintentar decía «Ya existe un componente con ese nombre»).
 
 ## v2.3
 
