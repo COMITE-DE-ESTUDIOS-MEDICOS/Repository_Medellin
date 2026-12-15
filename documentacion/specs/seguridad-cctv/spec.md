@@ -4,12 +4,12 @@
 |---|---|
 | Historia | DOC-33 |
 | Tipo | Historia de usuario · módulo nuevo · cambia RN-01, RN-43, RN-48 y RN-49 · propone RN-67 y RN-68 · v1.1 cambia RN-67 · v1.2 cambia RN-67 y RN-68 · v1.5 cambia RN-67 |
-| Estado | **Aprobada** |
-| Versión | 1.5 (la v1.4, reporte de trazabilidad, llega por su propia rama) |
+| Estado | **Aprobada** (v1.4, Edwar, 2026-12-14: reporte de trazabilidad con filtros, Excel con enlaces y ZIP con las imágenes; v1.5, Edwar, 2026-12-15: pregunta «¿Se hizo la derivación?») |
+| Versión | 1.5 |
 | Fuentes | Pedido de Edwar, 2026-11-27, y sus decisiones del mismo día (quién cierra, quién registra, tiempos, evidencias; v1.1: asignación opcional por cédula y nodo del que atiende) |
 | Base | DOC-20 (casos de derivación), DOC-23 (comuna), DOC-24 (soporte opcional), DOC-25 (módulos por componente) |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1); 2026-11-30 (v1.2); 2026-12-02 (v1.3); 2026-12-15 (v1.5) |
+| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1); 2026-11-30 (v1.2); 2026-12-02 (v1.3); 2026-12-14 (v1.4); 2026-12-15 (v1.5) |
 
 ## Problema
 
@@ -84,7 +84,7 @@ La persona de campo abre el enlace en el celular y:
 3. **Ve el caso que va a atender:** la descripción, la ubicación, la comuna y el soporte (si
    hay). Nada más: ni quién lo registró, ni a quién se le pasó, ni la entidad.
 4. Al comienzo del paso de evidencias, antes de las fotos, responde **«¿Se hizo la derivación?»**
-   (obligatoria, **Sí** o **No**; v1.5, ver punto 12).
+   (obligatoria, **Sí** o **No**; v1.5, ver punto 13).
 5. Sube las **evidencias**: la **#1 obligatoria**, la #2 y la #3 opcionales. Cada una es una
    foto con el sello de fecha, hora y ubicación tomada en el momento, o una imagen del
    dispositivo (el mismo campo de derivaciones, RN-13).
@@ -233,7 +233,41 @@ Pedido de Edwar, 2026-12-02, para que Freddy registre casos desde el 3 de diciem
   usuarios del componente del registro y al coordinador líder, así que Básica no ve lo de Calle
   ni al revés. Llega a producción con DOC-25; el aviso nuevo sigue la misma regla.
 
-### 12. Pregunta «¿Se hizo la derivación?» (v1.5)
+### 12. Reporte de trazabilidad: filtros, Excel con enlaces y ZIP con las imágenes (v1.4)
+
+Pedido de Edwar (2026-12-14): que el reporte de Seguridad CCTV funcione como el de derivaciones.
+Cambia la parte del Excel de §10 y agrega filtros y un ZIP.
+
+- **Filtros** en la pantalla «Reporte», los mismos para las cifras, el Excel y el ZIP:
+  fechas del requerimiento (por defecto, el mes en curso), estado (Abiertos, Atendidos, Cerrados
+  o Anulados; sin elegir, todos menos los anulados), entidad, comuna (o «Sin comuna»), nodo y una
+  búsqueda por código («CCTV-12» o «12»), cédula o nombre de quien atendió, descripción,
+  ubicación o la entidad o el punto crítico escritos con «Otra/Otro». Las cifras de la pantalla y
+  de la hoja «Resumen» nunca cuentan los anulados (§10), aunque el filtro los pida.
+- **Excel con enlaces, sin fotos dentro.** Las columnas de soporte y evidencias llevan un enlace
+  «Ver imagen» a Documenta: abre solo con sesión y con el permiso de CA-19, y cada apertura queda
+  en la auditoría («Abrió una imagen de un caso de Seguridad CCTV»). A quien no puede ver
+  imágenes la celda le dice «Con archivo», sin enlace. Ya no se incrustan miniaturas: era lo que
+  hacía pesado el archivo.
+- **Columnas de trazabilidad**, al final para no mover las de siempre: quién lo registró y
+  cuándo, quién lo cerró, el motivo del cierre sin enlace (C-08), y quién lo anuló, cuándo y por
+  qué.
+- **«Excel + imágenes (ZIP)»**, solo para quien puede ver imágenes (CA-19): el Excel y una
+  carpeta por caso («CCTV-007 2026-12-03») con el soporte y las evidencias que tenga, con su
+  extensión. En el Excel del ZIP cada imagen se ve como miniatura en su celda y su «Ver imagen»
+  abre la imagen de la carpeta del caso (enlace relativo: funciona sin internet ni sesión, con el
+  ZIP descomprimido); el Excel suelto sigue con el enlace a Documenta. Para que un rango grande
+  salga completo:
+  - se cuenta antes cuánto pesan y cuántos archivos son; si pasan del tope
+    (`config('repositorio.zip_reportes')`: 1.024 MB y 3.000 archivos por defecto), no se arma:
+    la pantalla dice cuánto pesa el rango y pide acortar las fechas o filtrar;
+  - las imágenes se guardan sin volver a comprimirlas y se leen del disco al cerrar el ZIP, sin
+    cargarlas todas en memoria; el servidor tiene hasta 5 minutos para armarlo;
+  - una imagen que falta en el disco no detiene la descarga: se salta.
+  - cada descarga del ZIP queda en la auditoría con los filtros, la cantidad de casos y de
+    archivos.
+
+### 13. Pregunta «¿Se hizo la derivación?» (v1.5)
 
 Pedido de Edwar, 2026-12-15, a pedido de un usuario.
 
@@ -313,6 +347,11 @@ PA-13 a PA-18 (v1.5), aprobadas por Edwar como estaban propuestas (2026-12-15).
 | CA-30 | (v1.3) Al escribir la cédula de una persona de campo válida con nodo, «Nodo que atiende» vacío se llena con su nodo; si ya tenía uno elegido no se cambia | Construido (CCTV-15) · `PuntoCriticoYNodoPorCedulaTest` |
 | CA-31 | (v1.3) En el enlace, si el caso no tiene nodo y la persona que atiende tampoco, se pide elegir un nodo activo del componente y sin él no se guarda; si alguno tiene nodo, no se pregunta y el caso queda con el del caso o el de la persona | `NodoEnEnlaceYAvisoTest::test_ca31_*` |
 | CA-32 | (v1.3) Al atender por el enlace llega un aviso a los responsables de Seguridad CCTV y a la Coordinación del componente del caso (y al coordinador líder), no a otros componentes, con enlace a la ficha, en la pestaña «Seguridad CCTV» de Notificaciones | `NodoEnEnlaceYAvisoTest::test_ca32_*` |
+| CA-33 | (v1.4) Los filtros (fechas, estado, entidad, comuna o «Sin comuna», nodo y búsqueda por código, cédula, nombre o texto) cambian la lista de la hoja «Casos» y la del ZIP; sin estado, no salen anulados; con «Anulados», solo ellos; las cifras nunca cuentan anulados | Construido · `ReporteTrazabilidadTest` |
+| CA-34 | (v1.4) En el Excel, el soporte y las evidencias son un enlace «Ver imagen» a la ruta de la ficha, que pide sesión y permiso (CA-19) y deja auditoría; sin permiso, la celda dice «Con archivo» y no hay enlace; el Excel no trae imágenes incrustadas | Construido · `ExcelTest`, `ReporteTrazabilidadTest` |
+| CA-35 | (v1.4) La hoja «Casos» trae, al final, quién registró y cuándo, quién cerró, el motivo del cierre sin enlace, y quién anuló, cuándo y por qué | Construido · `ReporteTrazabilidadTest` |
+| CA-36 | (v1.4) El ZIP trae el Excel y una carpeta por caso con sus archivos; en ese Excel, cada imagen es una miniatura con el enlace «Ver imagen» a su archivo dentro del ZIP; lo descargan el responsable, Coordinación y Administración; Edición sin la casilla y Lectura reciben prohibido; cada descarga deja auditoría | Construido · `ReporteTrazabilidadTest` |
+| CA-37 | (v1.4) Si el rango pasa del tope de MB o de archivos, no se arma el ZIP: se vuelve al reporte con el mensaje de cuánto pesa y que se acorte el rango | Construido · `ReporteTrazabilidadTest` |
 | CA-38 | (v1.5) En el enlace, el paso «Evidencias» muestra al comienzo «¿Se hizo la derivación?» con Sí y No; sin elegir no se envía, y un envío directo al servidor sin respuesta o con otro valor se rechaza y no guarda nada | Por construir · `test_doc33_ca38_…` |
 | CA-39 | (v1.5) Con Sí o con No, la atención se guarda y no se pide nada más; la respuesta queda en el caso y no crea ni enlaza un caso de Derivaciones | Por construir · `test_doc33_ca39_…` |
 | CA-40 | (v1.5) La ficha muestra Sí, No o «—» (casos sin respuesta); en el Excel la columna «¿Se hizo la derivación?» es la última de la hoja «Casos» | Por construir · `test_doc33_ca40_…` |
@@ -390,7 +429,7 @@ CCTV; para derivaciones nada cambia).
 | C-04 | Comentarios en la ficha, como en los casos de derivación (DOC-23) |
 | C-05 | Reabrir un caso cerrado, con motivo |
 | C-06 | ~~Cierre a mano en contingencia por el superadministrador~~ → entra en v1.2 como «Cerrar sin enlace», para responsable, Coordinación y Administración |
-| C-08 | (v1.2) Columna «Cerrado sin enlace» y su motivo en el Excel |
+| C-08 | ~~(v1.2) Columna «Cerrado sin enlace» y su motivo en el Excel~~ → entra en v1.4 (§12) |
 | C-07 | Gráficas en el reporte (por mes, por entidad) |
 | C-09 | (v1.5) Contar en el reporte cuántos casos tuvieron derivación; pedir motivo con «No»; que «Cerrar caso» exija la respuesta |
 
@@ -402,5 +441,6 @@ CCTV; para derivaciones nada cambia).
 | 1.0 | 2026-11-27 | Aprobada por Edwar. PA-04 cambia: el enlace muestra el caso (excepción RN-48, se agregan CA-18 y la propuesta de cambio a RN-48; se retira C-03). PA-09: imágenes solo para responsables, Coordinación y Administración (CA-19). PA-01 y PA-03 confirmadas; las demás PA con su respuesta por defecto |
 | 1.1 | 2026-11-27 | Aprobada por Edwar. Persona asignada y nodo opcionales; asignación por cédula; con asignada solo ella atiende («Este caso está asignado a otra persona»); sin asignada, cualquiera en turno; sin nodo toma el de quien atiende; «Corregir» quita o cambia la asignación. Cambian PA-02, PA-03, PA-05, CA-05 y RN-67; nuevas PA-12 (propuesta, no bloquea) y CA-20 a CA-25. Se construye en CCTV-13 (incluye el manual) |
 | 1.3 | 2026-12-02 | Aprobada por Edwar. Pedido de Edwar para la salida a producción: punto crítico con «Otro», nodo de la persona al asignar por cédula, nodo obligatorio en el enlace cuando falta, aviso «Seguridad CCTV» por la campana. Nuevas CA-29 a CA-32; PA-12 cambia para el enlace |
-| 1.5 | 2026-12-15 | Aprobada por Edwar, con PA-13 a PA-18 como estaban propuestas. Sale de `main` (v1.3); la v1.4 (reporte de trazabilidad, hasta CA-37, PA-12 y C-08) llega por su propia rama, de ahí el salto de numeración (CA-38, PA-13). Pedido de Edwar: pregunta obligatoria «¿Se hizo la derivación?» (Sí/No) al atender por el enlace y al cerrar sin enlace; se ve en la ficha y al final de la hoja «Casos». Nuevas PA-13 a PA-18, CA-38 a CA-42, C-09; cambia RN-67 |
+| 1.4 | 2026-12-14 | Aprobada por Edwar (2026-12-14). Pedido de Edwar: reporte de trazabilidad como el de derivaciones (§12): filtros, Excel con enlaces en vez de fotos incrustadas, columnas de trazabilidad (entra C-08) y «Excel + imágenes (ZIP)» con tope de peso. Nuevas CA-33 a CA-37. Ajuste del mismo día, al probarla: el Excel del ZIP trae la miniatura y el enlace a la imagen del ZIP (CA-36) |
+| 1.5 | 2026-12-15 | Aprobada por Edwar, con PA-13 a PA-18 como estaban propuestas. Pedido de Edwar: pregunta obligatoria «¿Se hizo la derivación?» (Sí/No) al atender por el enlace y al cerrar sin enlace; se ve en la ficha y al final de la hoja «Casos». Nuevas PA-13 a PA-18, CA-38 a CA-42, C-09; cambia RN-67 |
 | 1.2 | 2026-11-30 | Aprobada por Edwar, con las recomendaciones (Excel en C-08). Pedido de Edwar: el responsable (Freddy) puede pasar un caso abierto a otra persona (ya existe con «Corregir») o cerrarlo él mismo. Nuevo «Cerrar sin enlace» para un caso Abierto: hora de respuesta, quién lo atendió opcional por cédula, motivo obligatorio; pasa directo a Cerrado y las evidencias se completan desde las tarjetas (DOC-34). Cambian RN-67, RN-68 y la tabla de estados; nuevas CA-26 a CA-28; C-06 entra; nuevo C-08 |

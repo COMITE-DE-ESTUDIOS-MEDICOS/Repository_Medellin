@@ -10,7 +10,6 @@ use App\Models\Derivacion;
 use App\Models\Documento;
 use App\Models\User;
 use App\Services\AlmacenamientoDocumentos;
-use App\Support\Xlsx;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -68,11 +67,6 @@ class LoQueNoCambiaTest extends TestCase
         $servicio->guardarVersion($documento, UploadedFile::fake()->createWithContent('dos.png', $this->png(120)), 'Cambiada');
 
         return $documento;
-    }
-
-    private function miniatura(int $lado): string
-    {
-        return Xlsx::miniatura($this->png($lado))['imagen'];
     }
 
     public function test_doc34_ca12_solo_el_superadministrador_cierra_a_mano_por_contingencia(): void
@@ -143,11 +137,20 @@ class LoQueNoCambiaTest extends TestCase
         $respuesta = $this->actingAs($admin)->get(route('admin.turnos.cctv.archivo', [$caso, 'evidencia1']))->assertOk();
         $this->assertSame($this->png(120), $respuesta->streamedContent());
 
-        // El Excel.
+        // El Excel (DOC-33 v1.4): enlace a esa misma imagen, sin miniatura incrustada.
         $excel = $this->actingAs($admin)->get(route('admin.turnos.cctv.exportar'))->assertOk();
         $zip = new ZipArchive;
         $zip->open($excel->baseResponse->getFile()->getPathname());
-        $this->assertSame($this->miniatura(120), $zip->getFromName('xl/media/hoja1-image1.jpeg'));
+        $this->assertStringContainsString(e(route('admin.turnos.cctv.archivo', [$caso, 'evidencia1'])), $zip->getFromName('xl/worksheets/sheet1.xml'));
+        $this->assertFalse($zip->getFromName('xl/media/hoja1-image1.jpeg'));
+        $zip->close();
+
+        // El ZIP del reporte: la carpeta del caso trae la versión 2.
+        $imagenes = $this->actingAs($admin)->get(route('admin.turnos.cctv.imagenes'))->assertOk();
+        $zip->open($imagenes->baseResponse->getFile()->getPathname());
+        $nombre = collect(range(0, $zip->numFiles - 1))->map(fn ($i) => $zip->getNameIndex($i))->first(fn ($n) => str_contains($n, 'CCTV-007') && str_contains($n, '/evidencia1.'));
+        $this->assertNotNull($nombre);
+        $this->assertSame($this->png(120), $zip->getFromName($nombre));
         $zip->close();
 
         $this->assertSame([1, 2], $documento->versiones()->reorder('numero')->pluck('numero')->all());

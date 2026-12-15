@@ -131,6 +131,8 @@ Route::middleware("can:modulo,'seguridad_cctv'")->prefix('cctv')->name('cctv.')-
     Route::post('persona', [CasoCctvController::class, 'persona'])->middleware('throttle:60,1')->name('persona');
     Route::get('reporte', [ReporteCctvController::class, 'index'])->name('reporte');
     Route::get('exportar', [ReporteCctvController::class, 'exportar'])->name('exportar');
+    // DOC-33 v1.4: el mismo Excel y una carpeta por caso con sus imágenes.
+    Route::get('imagenes', [ReporteCctvController::class, 'imagenes'])->name('imagenes');
     Route::get('{caso}', [FichaCctvController::class, 'show'])->name('show');
     Route::get('{caso}/editar', [CasoCctvController::class, 'edit'])->name('edit');
     Route::put('{caso}', [CasoCctvController::class, 'update'])->name('update');

@@ -144,7 +144,7 @@ Nada cambia en `config/repositorio.php` ni en `Componente::REGLAS`. Se reutiliza
 
 # v1.5: pregunta «¿Se hizo la derivación?» (CCTV-18 a CCTV-24)
 
-Spec §12, PA-13 a PA-18 aprobadas por Edwar (2026-12-15), CA-38 a CA-42. Sale de `main` (v1.3); la
+Spec §13, PA-13 a PA-18 aprobadas por Edwar (2026-12-15), CA-38 a CA-42. Sale de `main` (v1.3); la
 v1.4 (CCTV-17) y la v2.4 llegan a `main` antes y se traen al final (CCTV-24).
 
 ## Decisiones

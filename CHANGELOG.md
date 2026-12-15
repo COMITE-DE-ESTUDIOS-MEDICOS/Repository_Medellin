@@ -18,10 +18,6 @@ Cada viñeta, corta y para quien no programa.
 
 ## Sin publicar
 
-- **Seguridad CCTV, «¿Se hizo la derivación?»:** al atender un caso por el enlace, y al cerrarlo sin enlace, ahora hay que responder Sí o No. Es solo un dato: no crea ninguna derivación. Se ve en la ficha del caso y en la última columna de la hoja «Casos» del Excel; los casos anteriores salen con «—». Mientras el caso está Atendido, «Corregir» permite cambiar la respuesta.
-- **Excel de derivaciones:** las fotos ahora van como enlace «Ver foto». El enlace abre la foto en Documenta, solo si iniciaste sesión y tienes permiso, y cada apertura queda en la auditoría. El soporte en PDF sigue igual. El Excel sale más rápido y liviano.
-- **Excel con fotos (derivaciones, supervisión y CCTV):** ya no falla cuando el rango tiene muchas fotos.
-
 Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 
 - **Causa de fallecimiento en Usuarios HC:** al marcar a una persona como «Fallecida» en «Corregir» ahora se escribe la causa (si no se conoce, «No se conoce»). Se ve en la ficha solo para quienes pueden ver la caracterización (no para Lectura), no sale en la lista ni en Ingresos y egresos, y si se cambia queda en el historial.
@@ -31,6 +27,19 @@ Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 - **Foto de la persona:** se toma con la cámara o se elige de la galería, sin sello ni ubicación. No sale en la lista: se ve dentro de la ficha, al corregirla, y cada vez queda registrado quién la vio. Cambiarla conserva la anterior.
 - **Corregir una ficha** (Edición en adelante del componente donde se creó, y Administración en cualquiera): cada corrección pide su motivo y queda en el historial con el dato anterior, quién y cuándo. Si otra persona cambió la ficha mientras se editaba, el sistema avisa y no pisa su cambio.
 - **Caracterización** (salud y situación social: EPS, sustancias, discapacidad, tiempo en calle y más): todo es opcional. Cambiar o quitar un dato que ya estaba pide motivo; llenar uno vacío, no. La ven solo Edición en adelante del componente que creó la ficha, y Administración. Lectura y el otro componente ven la identificación, no la caracterización.
+
+## v2.5
+
+- **Seguridad CCTV, «¿Se hizo la derivación?»:** al atender un caso por el enlace, y al cerrarlo sin enlace, ahora hay que responder Sí o No. Es solo un dato: no crea ninguna derivación. Se ve en la ficha del caso y en la última columna de la hoja «Casos» del Excel; los casos anteriores salen con «—». Mientras el caso está Atendido, «Corregir» permite cambiar la respuesta.
+
+## v2.4
+
+- **Reporte de Seguridad CCTV con filtros:** además de las fechas, se filtra por estado, entidad, comuna, nodo o se busca por número de caso, cédula, nombre o texto. Las cifras, el Excel y el ZIP salen con los mismos filtros.
+- **Excel de Seguridad CCTV:** las imágenes ahora van como enlace «Ver imagen» (abre en Documenta, solo si iniciaste sesión y tienes permiso, y queda en la auditoría), así que el archivo pesa mucho menos. Trae también quién registró, cerró o anuló cada caso y por qué.
+- **Excel + imágenes (ZIP) en Seguridad CCTV** (responsable, Coordinación y Administración): el Excel y una carpeta por caso con su soporte y sus evidencias. En ese Excel cada imagen se ve en pequeño y «Ver imagen» abre la del ZIP, sin internet. Si el rango pesa demasiado, te pide acortarlo en vez de fallar.
+- **Excel de derivaciones:** las fotos ahora van como enlace «Ver foto». El enlace abre la foto en Documenta, solo si iniciaste sesión y tienes permiso, y cada apertura queda en la auditoría. El soporte en PDF sigue igual. El Excel sale más rápido y liviano.
+- **Excel con fotos (derivaciones, supervisión y CCTV):** ya no falla cuando el rango tiene muchas fotos.
+- **Componentes y nodos:** crear un componente con nodos ya no falla ni lo deja creado a medias (al reintentar decía «Ya existe un componente con ese nombre»).
 
 ## v2.3
 

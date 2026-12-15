@@ -250,7 +250,10 @@
         }
 
         const esOtraPestana = enlace.target === '_blank';
-        const esDescarga = enlace.hasAttribute('download');
+        // data-descarga: un enlace que responde con un archivo pero que, si falla,
+        // vuelve a una página (el ZIP del reporte CCTV); con «download» esa página
+        // se bajaría como archivo.
+        const esDescarga = enlace.hasAttribute('download') || enlace.hasAttribute('data-descarga');
         const esAncla = enlace.getAttribute('href').startsWith('#');
         const esOtroOrigen = enlace.origin !== window.location.origin;
         const tieneModificador = evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey || evento.button !== 0;

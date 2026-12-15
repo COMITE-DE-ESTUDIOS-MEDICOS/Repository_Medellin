@@ -263,11 +263,13 @@ persona de campo del componente. La asignación es opcional, se hace por cédula
 la quita o la cambia con «Corregir»; con otra cédula, el enlace responde «Este caso está
 asignado a otra persona» sin decir a quién. El nodo también es opcional: un caso sin nodo
 toma, al atenderse, el nodo de quien lo atiende (DOC-33 v1.1). Las imágenes del caso las ven solo
-los responsables, Coordinación y Administración. Los mismos que cierran completan, desde la
+los responsables, Coordinación y Administración, también desde el reporte: en el Excel como
+enlace «Ver imagen» que pide sesión y queda en la auditoría (a los demás, «Con archivo»), y en
+el «Excel + imágenes (ZIP)», que solo ellos descargan, con tope de peso (DOC-33 v1.4). Los mismos que cierran completan, desde la
 ficha, las evidencias vacías de un caso Atendido o Cerrado, sin reemplazar ninguna y sin
 cambiar el caso (DOC-34). Quien atiende por el enlace, y quien cierra sin enlace, responde si se
 hizo la derivación (Sí o No); es solo un dato del caso Seguridad CCTV (DOC-33 v1.5).
-*Origen:* DOC-33 (v1.1: asignación opcional, 2026-11-27; v1.5: pregunta de derivación, 2026-12-15), DOC-34 · *Código:* `CasoCctvPolicy`, `users.responsable_cctv`.
+*Origen:* DOC-33 (v1.1: asignación opcional, 2026-11-27; v1.4: reporte, 2026-12-14; v1.5: pregunta de derivación, 2026-12-15), DOC-34 · *Código:* `CasoCctvPolicy`, `users.responsable_cctv`, `SeguridadCctv\ReporteController`, `ZipEvidencias`.
 
 **RN-68. Seguridad CCTV: tiempo sin meta.** La fecha y hora del requerimiento la escribe
 quien registra (no futura); la hora de respuesta es la del servidor al enviar la atención.
