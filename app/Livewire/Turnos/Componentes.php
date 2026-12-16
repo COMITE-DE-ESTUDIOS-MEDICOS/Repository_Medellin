@@ -371,6 +371,11 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
             $componente->forceFill(['modulos' => array_values((array) $data['modulos'])]);
         }
 
+        // Solo al crear: editar no cambia quién lo creó.
+        if (! $componente->exists) {
+            $componente->creado_por = auth()->id();
+        }
+
         $componente->save();
 
         return $componente;

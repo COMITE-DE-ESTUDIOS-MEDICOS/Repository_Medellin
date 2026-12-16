@@ -53,6 +53,8 @@ enum AccionAuditoria: string
     case CasoAtendido = 'caso.atendido';
     case CasoCorregidoContingencia = 'caso.contingencia';
     case ComponenteGuardado = 'componente.guardado';
+    case ComponenteEstado = 'componente.estado';
+    case ComponenteEliminado = 'componente.eliminado';
     case NodoGuardado = 'nodo.guardado';
     case NovedadRevisada = 'turno.novedad_revisada';
     case DocumentoAbierto = 'documento.abierto';
@@ -142,6 +144,8 @@ enum AccionAuditoria: string
             self::CasoAtendido => 'Atendió un caso de derivación',
             self::CasoCorregidoContingencia => 'Corrigió horas o cierre de un caso (contingencia)',
             self::ComponenteGuardado => 'Creó o cambió un componente',
+            self::ComponenteEstado => 'Activó o desactivó un componente',
+            self::ComponenteEliminado => 'Eliminó un componente',
             self::NodoGuardado => 'Creó o cambió un nodo',
             self::NovedadRevisada => 'Aprobó o rechazó una novedad de turno',
             self::DocumentoAbierto => 'Abrió un documento custodiado',

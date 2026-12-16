@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Calle, Básica, Estabilización… Una fila, no una rama del código: lo que
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Componente extends Model
 {
     use HasFactory;
+    use SoftDeletes; // DOC-37: solo se elimina uno creado por error, vacío y desactivado
 
     protected $table = 'componentes';
 
@@ -185,6 +187,11 @@ class Componente extends Model
         $normal = fn ($c) => mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) $c)));
 
         return $cargo !== null && in_array($normal($cargo), array_map($normal, (array) $this->regla('cargos_supervision', [])), true);
+    }
+
+    public function creadoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creado_por');
     }
 
     public function dependencia(): BelongsTo
