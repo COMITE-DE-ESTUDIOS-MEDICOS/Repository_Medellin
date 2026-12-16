@@ -48,6 +48,7 @@ class CasoCctv extends Model
         'creado_por', 'actualizado_por', 'colaborador_id', 'cedula', 'nombre', 'cargo', 'enlace_turno_id',
         'atendido_at', 'tiempo_respuesta_min', 'justificacion', 'cerrado_por', 'cerrado_at',
         'anulado_por', 'anulado_at', 'motivo_anulacion', 'motivo_cierre_sin_enlace',
+        'derivacion_realizada',
     ];
 
     protected function casts(): array
@@ -60,6 +61,7 @@ class CasoCctv extends Model
             'atendido_at' => 'datetime',
             'cerrado_at' => 'datetime',
             'anulado_at' => 'datetime',
+            'derivacion_realizada' => 'boolean',
         ];
     }
 
@@ -79,6 +81,16 @@ class CasoCctv extends Model
         $nombre = self::ENTIDADES[$this->entidad] ?? $this->entidad;
 
         return $this->entidad === 'otras' && filled($this->entidad_otra) ? "{$nombre}: {$this->entidad_otra}" : $nombre;
+    }
+
+    /** «Sí», «No» o «—» (sin respuesta). */
+    public function derivacionLegible(): string
+    {
+        return match ($this->derivacion_realizada) {
+            true => 'Sí',
+            false => 'No',
+            default => '—',
+        };
     }
 
     public function nombreComuna(): string

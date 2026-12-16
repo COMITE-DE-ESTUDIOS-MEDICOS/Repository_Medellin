@@ -62,6 +62,7 @@ class CerrarSinEnlaceTest extends TestCase
         return $this->actingAs($usuario)->patch(route('admin.turnos.cctv.cerrar-sin-enlace', $caso), $datos + [
             'atendido_at' => now()->subMinutes(5)->format('Y-m-d\TH:i'),
             'motivo_cierre_sin_enlace' => self::MOTIVO,
+            'derivacion_realizada' => 'si',
         ]);
     }
 
@@ -168,7 +169,7 @@ class CerrarSinEnlaceTest extends TestCase
         $caso = $this->caso(['numero' => 7]);
         $this->cerrar($responsable, $caso)->assertSessionHasNoErrors();
         $this->post(route('cctv.atender', ['token' => $token]), [
-            'cedula' => '1017000111', 'numero' => '7', 'evidencia1' => $this->archivoJpg('uno.jpg'),
+            'cedula' => '1017000111', 'numero' => '7', 'evidencia1' => $this->archivoJpg('uno.jpg'), 'derivacion_realizada' => 'si',
         ])->assertSessionHasErrors('numero');
         $this->assertNull($caso->fresh()->enlace_turno_id);
 

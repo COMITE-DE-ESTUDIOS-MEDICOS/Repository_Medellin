@@ -29,6 +29,7 @@ class AtenderCasoCctvRequest extends FormRequest
             // El servidor decide si hace falta y de qué componente es (controlador).
             'nodo_id' => ['nullable', 'integer'],
             'justificacion' => ['nullable', 'string', 'max:5000'],
+            'derivacion_realizada' => ['required', 'in:si,no'],
             'evidencia1' => ['required', ...$imagen],
             'evidencia2' => ['nullable', ...$imagen],
             'evidencia3' => ['nullable', ...$imagen],
@@ -41,6 +42,8 @@ class AtenderCasoCctvRequest extends FormRequest
         return [
             'cedula.regex' => 'La identificación solo lleva números y letras, sin puntos ni espacios.',
             'evidencia1.required' => 'Falta la evidencia #1.',
+            'derivacion_realizada.required' => 'Responde si se hizo la derivación.',
+            'derivacion_realizada.in' => 'Responde si se hizo la derivación.',
         ];
     }
 
@@ -49,6 +52,7 @@ class AtenderCasoCctvRequest extends FormRequest
     {
         return [
             'cedula' => 'identificación', 'numero' => 'número del caso', 'justificacion' => 'justificación',
+            'derivacion_realizada' => '¿se hizo la derivación?',
             'evidencia1' => 'evidencia #1', 'evidencia2' => 'evidencia #2', 'evidencia3' => 'evidencia #3',
         ];
     }
