@@ -30,7 +30,8 @@ Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 
 ## v2.6
 
-- **Auditoría:** la página ya no falla al mostrar la corrección de un caso de Seguridad CCTV. Cada cambio se lee completo: cómo estaba el dato y cómo quedó.
+- Auditoría: la página ya no falla al mostrar la corrección de un caso de Seguridad CCTV. Cada cambio se lee completo: cómo estaba el dato y cómo quedó.
+- También llegaron, sin aviso: en Seguridad CCTV, el reporte con filtros, el Excel con enlaces a las imágenes y la descarga en ZIP con las imágenes; y la pregunta «¿Se hizo la derivación?», que ahora hay que responder Sí o No al atender un caso o al cerrarlo sin enlace.
 
 ## v2.5
 
