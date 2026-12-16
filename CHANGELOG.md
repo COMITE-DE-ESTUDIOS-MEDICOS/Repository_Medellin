@@ -40,6 +40,11 @@ Ingresos y egresos (se publica cuando el superadministrador encienda el módulo,
 - **Corregir, reabrir y anular** (corregir: Edición en adelante; reabrir y anular: Coordinación en adelante): todo con motivo y sin borrar nada. Cada cambio queda en el historial de la estadía con el dato anterior, el nuevo, quién y cuándo. Una estadía anulada no cuenta y solo se ve con el filtro «Anuladas».
 - **Ver estadía** (Edición en adelante): muestra el ingreso, el egreso, quién los registró y el historial completo. Cada vez que se abre, queda registrado en la auditoría.
 
+## v2.6
+
+- Auditoría: la página ya no falla al mostrar la corrección de un caso de Seguridad CCTV. Cada cambio se lee completo: cómo estaba el dato y cómo quedó.
+- También llegaron, sin aviso: en Seguridad CCTV, el reporte con filtros, el Excel con enlaces a las imágenes y la descarga en ZIP con las imágenes; y la pregunta «¿Se hizo la derivación?», que ahora hay que responder Sí o No al atender un caso o al cerrarlo sin enlace.
+
 ## v2.5
 
 - **Seguridad CCTV, «¿Se hizo la derivación?»:** al atender un caso por el enlace, y al cerrarlo sin enlace, ahora hay que responder Sí o No. Es solo un dato: no crea ninguna derivación. Se ve en la ficha del caso y en la última columna de la hoja «Casos» del Excel; los casos anteriores salen con «—». Mientras el caso está Atendido, «Corregir» permite cambiar la respuesta.
