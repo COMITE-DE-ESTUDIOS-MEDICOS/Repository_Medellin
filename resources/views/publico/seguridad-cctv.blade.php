@@ -10,7 +10,7 @@
     $tituloSeccion = 'text-base font-semibold text-[var(--text)]';
 
     // Con errores del servidor, se abre el primer paso que tiene uno.
-    $pasoDe = ['cedula' => 0, 'numero' => 1, 'nodo_id' => 1, 'justificacion' => 2, 'evidencia1' => 2, 'evidencia2' => 2, 'evidencia3' => 2];
+    $pasoDe = ['cedula' => 0, 'numero' => 1, 'nodo_id' => 1, 'justificacion' => 2, 'derivacion_realizada' => 2, 'evidencia1' => 2, 'evidencia2' => 2, 'evidencia3' => 2];
     $pasoInicial = collect($errors->keys())->map(fn ($clave) => $pasoDe[$clave] ?? 0)->min() ?? 0;
 @endphp
 
@@ -105,6 +105,16 @@
     </section>
 
     <section data-paso data-titulo="Evidencias" class="{{ $seccion }}">
+        <div>
+            <label for="derivacion_realizada" class="{{ $etiqueta }}">¿Se hizo la derivación? *</label>
+            <select id="derivacion_realizada" name="derivacion_realizada" required class="liquid-input mt-1.5 w-full py-2.5 text-base sm:text-sm">
+                <option value="">Elige una respuesta…</option>
+                <option value="si" @selected(old('derivacion_realizada') === 'si')>Sí</option>
+                <option value="no" @selected(old('derivacion_realizada') === 'no')>No</option>
+            </select>
+            @error('derivacion_realizada')<p class="mt-1 text-xs text-[var(--danger)]">{{ $message }}</p>@enderror
+        </div>
+
         <div>
             <h2 class="{{ $tituloSeccion }}">Evidencias fotográficas</h2>
             <p class="{{ $ayuda }}">Se les estampa la hora y el lugar. Tómalas en el sitio. La #1 es obligatoria.</p>

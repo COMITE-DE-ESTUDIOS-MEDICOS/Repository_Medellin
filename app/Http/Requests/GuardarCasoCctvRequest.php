@@ -108,6 +108,7 @@ class GuardarCasoCctvRequest extends FormRequest
         return $reglas + [
             'motivo' => ['nullable', 'string', 'max:1000'],
             'justificacion' => ['nullable', 'string', 'max:5000'],
+            'derivacion_realizada' => ['nullable', 'in:si,no'],
         ];
     }
 
@@ -122,6 +123,7 @@ class GuardarCasoCctvRequest extends FormRequest
             'punto_critico.exists' => 'Elige un punto crítico activo de la lista o «Otro».',
             'punto_critico_otro.required_if' => 'Escribe cuál es el punto crítico.',
             'nodo_id.exists' => 'Elige un nodo activo de la lista.',
+            'derivacion_realizada.in' => 'Responde si se hizo la derivación.',
         ];
     }
 
@@ -138,6 +140,7 @@ class GuardarCasoCctvRequest extends FormRequest
             'descripcion' => 'descripción del caso',
             'ubicacion' => 'ubicación',
             'comuna' => 'comuna',
+            'derivacion_realizada' => '¿se hizo la derivación?',
             'soporte' => 'soporte del requerimiento',
         ];
     }

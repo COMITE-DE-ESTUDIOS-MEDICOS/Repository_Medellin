@@ -167,6 +167,8 @@ class ReporteTrazabilidadTest extends TestCase
         $this->assertStringNotContainsString('/archivo/', $interno->getFromName('xl/worksheets/sheet1.xml'));
         // Y la miniatura va incrustada en la hoja.
         $this->assertNotFalse($interno->getFromName('xl/media/hoja1-image1.jpeg'));
+        // v1.5: la pregunta de la derivación es la última columna también en el Excel del ZIP.
+        $this->assertMatchesRegularExpression('/<t[^>]*>¿Se hizo la derivación\?<\/t><\/is><\/c><\/row>/', $interno->getFromName('xl/worksheets/sheet1.xml'));
 
         $interno->close();
         @unlink($excel);

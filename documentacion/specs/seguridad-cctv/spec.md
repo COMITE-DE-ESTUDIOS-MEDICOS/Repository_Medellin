@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | Historia | DOC-33 |
-| Tipo | Historia de usuario · módulo nuevo · cambia RN-01, RN-43, RN-48 y RN-49 · propone RN-67 y RN-68 · v1.1 cambia RN-67 · v1.2 cambia RN-67 y RN-68 |
-| Estado | **Aprobada** (v1.4, Edwar, 2026-12-14): reporte de trazabilidad con filtros, Excel con enlaces y ZIP con las imágenes |
-| Versión | 1.4 |
+| Tipo | Historia de usuario · módulo nuevo · cambia RN-01, RN-43, RN-48 y RN-49 · propone RN-67 y RN-68 · v1.1 cambia RN-67 · v1.2 cambia RN-67 y RN-68 · v1.5 cambia RN-67 |
+| Estado | **Aprobada** (v1.4, Edwar, 2026-12-14: reporte de trazabilidad con filtros, Excel con enlaces y ZIP con las imágenes; v1.5, Edwar, 2026-12-15: pregunta «¿Se hizo la derivación?») |
+| Versión | 1.5 |
 | Fuentes | Pedido de Edwar, 2026-11-27, y sus decisiones del mismo día (quién cierra, quién registra, tiempos, evidencias; v1.1: asignación opcional por cédula y nodo del que atiende) |
 | Base | DOC-20 (casos de derivación), DOC-23 (comuna), DOC-24 (soporte opcional), DOC-25 (módulos por componente) |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1); 2026-11-30 (v1.2); 2026-12-02 (v1.3); 2026-12-14 (v1.4) |
+| Aprobó (Dueño de Producto) | Edwar, 2026-11-27 (v1.0 y v1.1); 2026-11-30 (v1.2); 2026-12-02 (v1.3); 2026-12-14 (v1.4); 2026-12-15 (v1.5) |
 
 ## Problema
 
@@ -83,11 +83,13 @@ La persona de campo abre el enlace en el celular y:
 2. Escribe el **número del caso**: solo los dígitos, el «CCTV-» ya está puesto.
 3. **Ve el caso que va a atender:** la descripción, la ubicación, la comuna y el soporte (si
    hay). Nada más: ni quién lo registró, ni a quién se le pasó, ni la entidad.
-4. Sube las **evidencias**: la **#1 obligatoria**, la #2 y la #3 opcionales. Cada una es una
+4. Al comienzo del paso de evidencias, antes de las fotos, responde **«¿Se hizo la derivación?»**
+   (obligatoria, **Sí** o **No**; v1.5, ver punto 13).
+5. Sube las **evidencias**: la **#1 obligatoria**, la #2 y la #3 opcionales. Cada una es una
    foto con el sello de fecha, hora y ubicación tomada en el momento, o una imagen del
    dispositivo (el mismo campo de derivaciones, RN-13).
-5. Si quiere, escribe la **justificación en caso de no cumplir** (opcional).
-6. Pulsa **Enviar atención**.
+6. Si quiere, escribe la **justificación en caso de no cumplir** (opcional).
+7. Pulsa **Enviar atención**.
 
 - **Ver el caso es la misma excepción de derivaciones (RN-48):** solo después de la cédula
   activa y en turno y del número exacto de un caso **Abierto** del mismo componente. La
@@ -137,6 +139,7 @@ La persona de campo abre el enlace en el celular y:
   | Quién lo atendió | No | Persona de campo activa del componente, **por cédula** (la misma búsqueda del registro); viene puesta la asignada si hay. No tiene que estar en turno. Vacío: «Atendido desde la oficina» |
   | Motivo | Sí | Por qué se cierra sin el enlace, hasta 1000 caracteres |
   | Justificación en caso de no cumplir | No | Como en el enlace |
+  | ¿Se hizo la derivación? (v1.5) | Sí | Sí o No, como en el enlace |
 
   El caso pasa **directo a Cerrado**: queda la hora de respuesta, el tiempo de respuesta
   (cuenta en el reporte como los demás), quién lo atendió (si se dio), el nodo (el del caso
@@ -148,7 +151,8 @@ La persona de campo abre el enlace en el celular y:
 - **Corregir:** mientras el caso no esté cerrado ni anulado, quienes registran corrigen los
   datos del registro y la justificación. Cambiar la fecha y hora del requerimiento exige
   **motivo**, no puede quedar futura ni después de la hora de respuesta, y recalcula el tiempo.
-  La hora de respuesta y las evidencias no se cambian. **La persona asignada se puede quitar
+  La hora de respuesta y las evidencias no se cambian. **En un caso Atendido también se
+  corrige la respuesta a «¿Se hizo la derivación?» (v1.5, PA-15).** **La persona asignada se puede quitar
   (dejar vacía) o cambiar por otra cédula**, con la misma búsqueda del registro; el nodo
   también se puede quitar o cambiar. Cada corrección queda en la auditoría con
   el valor anterior y el nuevo.
@@ -173,7 +177,7 @@ La persona de campo abre el enlace en el celular y:
   asignar»; sin nodo, «Sin nodo». Un caso sin nodo no sale al filtrar por un nodo hasta que
   se atiende y toma el de quien lo atendió.
 - **Ficha:** todos los campos; quién lo registró y cuándo; quién lo atendió (cédula, nombre,
-  cargo) y cuándo; quién lo cerró o anuló y cuándo; el soporte y las evidencias, que se abren
+  cargo) y cuándo; **si se hizo la derivación (Sí, No o «—»; v1.5)**; quién lo cerró o anuló y cuándo; el soporte y las evidencias, que se abren
   por un control con permiso y auditoría (RN-06).
 - **Las imágenes** (soporte y evidencias) dentro de la aplicación las ven **solo** los
   responsables de Seguridad CCTV y Coordinación y Administración del componente: quedan en la
@@ -193,7 +197,8 @@ el mes en curso). Los anulados no cuentan.
 - **Por comuna:** cantidad de casos de cada comuna, con su tiempo promedio.
 
 **Excel**, como el de derivaciones (encabezado negro, fotos dentro de sus celdas): una hoja
-«Casos» con una fila por caso del rango y todas las columnas de la ficha, y una hoja «Resumen»
+«Casos» con una fila por caso del rango y todas las columnas de la ficha (v1.5: la columna
+**«¿Se hizo la derivación?»** va siempre la última de la hoja, con Sí, No o «—»), y una hoja «Resumen»
 con las cifras de la pantalla.
 
 **Nodo en el reporte (v1.1):** el reporte no agrupa por nodo (cuenta por estado, entidad y
@@ -262,9 +267,28 @@ Cambia la parte del Excel de §10 y agrega filtros y un ZIP.
   - cada descarga del ZIP queda en la auditoría con los filtros, la cantidad de casos y de
     archivos.
 
+### 13. Pregunta «¿Se hizo la derivación?» (v1.5)
+
+Pedido de Edwar, 2026-12-15, a pedido de un usuario.
+
+- **En el enlace**, al comienzo del paso «Evidencias» y antes de las fotos, hay una pregunta
+  **obligatoria** con una lista de dos opciones: **Sí** y **No**. Sin respuesta no se envía
+  la atención, ni con un envío directo al servidor.
+- Con **«No» no se pide nada más**; con «Sí» tampoco: es solo un dato.
+- **No crea ni enlaza un caso del módulo Derivaciones.** Es únicamente un dato del caso Seguridad CCTV.
+- **Se ve** en la ficha del caso y en una columna nueva, la última de la hoja «Casos» del Excel.
+- **«Cerrar sin enlace»** (oficina) también la pregunta, para que los casos cerrados la tengan.
+- **Casos anteriores:** los ya atendidos o cerrados antes de este cambio quedan sin respuesta y
+  se ven como «—». «Cerrar caso» (el de un caso Atendido) no la pregunta: un caso atendido
+  antes del cambio y cerrado después sigue en «—» (PA-16).
+- «Corregir» permite cambiar la respuesta mientras el caso esté Atendido (PA-15); en Abierto
+  no hay respuesta, y Cerrado o Anulado no se corrigen. Cada cambio queda auditado.
+- No cambia el reporte en pantalla ni el «Resumen».
+
 ## Preguntas abiertas
 
 Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian en v1.1.
+PA-13 a PA-18 (v1.5), aprobadas por Edwar como estaban propuestas (2026-12-15).
 
 | PA | Pregunta | Respuesta | Bloquea |
 |---|---|---|---|
@@ -280,6 +304,12 @@ Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian 
 | PA-10 | ¿Cuánto tiempo se guardan las imágenes de cámaras? (constitución V, Ley 1581) | El mismo plazo que se defina para las fotos de turnos (PA-10 del dominio) | No |
 | PA-11 | ¿Se avisa por la campana al atender un caso? | No en esta versión; la lista filtra «Atendido» (ver C-01) | No |
 | PA-12 | (v1.1) Si el caso no tiene nodo y quien lo atiende tampoco tiene nodo en su registro, ¿qué pasa? | **Propuesta:** se atiende igual y el caso queda «Sin nodo»; la oficina puede ponerlo con «Corregir» mientras no esté cerrado. Pendiente de confirmar por Edwar | No |
+| PA-13 | (v1.5) ¿La pregunta «¿Se hizo la derivación?» es obligatoria en el enlace? ¿Y los casos ya atendidos? | Obligatoria en el enlace (Sí o No, sin respuesta no se guarda). Los casos ya atendidos quedan sin respuesta y se ven como «—» | No |
+| PA-14 | (v1.5) Con «No», ¿se pide algo más (motivo)? | No, nada más | No |
+| PA-15 | (v1.5) ¿«Corregir» puede cambiar la respuesta de un caso Atendido si se marcó mal? | Sí, mientras esté Atendido (no en Cerrado ni Anulado), con auditoría. Es lo más coherente: la justificación, otro dato de la atención, ya se corrige así | No |
+| PA-16 | (v1.5) Un caso atendido antes del cambio y cerrado después con «Cerrar caso», ¿queda en «—»? | Sí. Contradice en parte «todos los casos cerrados la tengan» (PA-17); la oficina puede llenarla con «Corregir» antes de cerrar | No |
+| PA-17 | (v1.5) ¿«Cerrar sin enlace» también la pregunta? | Sí, obligatoria, para que los casos cerrados sin enlace la tengan | No |
+| PA-18 | (v1.5) ¿Dónde se ve la respuesta? | En la ficha y en una columna nueva al final de la hoja «Casos» del Excel (siempre la última) | No |
 
 ## Criterios de aceptación
 
@@ -322,6 +352,11 @@ Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian 
 | CA-35 | (v1.4) La hoja «Casos» trae, al final, quién registró y cuándo, quién cerró, el motivo del cierre sin enlace, y quién anuló, cuándo y por qué | Construido · `ReporteTrazabilidadTest` |
 | CA-36 | (v1.4) El ZIP trae el Excel y una carpeta por caso con sus archivos; en ese Excel, cada imagen es una miniatura con el enlace «Ver imagen» a su archivo dentro del ZIP; lo descargan el responsable, Coordinación y Administración; Edición sin la casilla y Lectura reciben prohibido; cada descarga deja auditoría | Construido · `ReporteTrazabilidadTest` |
 | CA-37 | (v1.4) Si el rango pasa del tope de MB o de archivos, no se arma el ZIP: se vuelve al reporte con el mensaje de cuánto pesa y que se acorte el rango | Construido · `ReporteTrazabilidadTest` |
+| CA-38 | (v1.5) En el enlace, el paso «Evidencias» muestra al comienzo «¿Se hizo la derivación?» con Sí y No; sin elegir no se envía, y un envío directo al servidor sin respuesta o con otro valor se rechaza y no guarda nada | Por construir · `test_doc33_ca38_…` |
+| CA-39 | (v1.5) Con Sí o con No, la atención se guarda y no se pide nada más; la respuesta queda en el caso y no crea ni enlaza un caso de Derivaciones | Por construir · `test_doc33_ca39_…` |
+| CA-40 | (v1.5) La ficha muestra Sí, No o «—» (casos sin respuesta); en el Excel la columna «¿Se hizo la derivación?» es la última de la hoja «Casos» | Por construir · `test_doc33_ca40_…` |
+| CA-41 | (v1.5) «Cerrar sin enlace» exige la respuesta Sí o No; «Cerrar caso» no la pide y deja «—» en un caso atendido antes del cambio | Por construir · `test_doc33_ca41_…` |
+| CA-42 | (v1.5) «Corregir» cambia la respuesta en un caso Atendido y deja auditado el antes y el después; en Abierto, Cerrado o Anulado no | Por construir · `test_doc33_ca42_…` |
 
 ## Reglas que cambian
 
@@ -353,6 +388,9 @@ Todas resueltas por Edwar al aprobar (2026-11-27). PA-02, PA-03 y PA-05 cambian 
   antes del requerimiento)».
 - **v1.2 cambia RN-67:** se agrega «Un caso Abierto lo pueden cerrar sin enlace, con motivo,
   quienes cierran (responsable, Coordinación y Administración)».
+- **v1.5 cambia RN-67:** se agrega «Quien atiende por el enlace, y quien cierra sin enlace,
+  responde si se hizo la derivación (Sí o No); es solo un dato del caso Seguridad CCTV».
+  RN-68 no cambia.
 - **Glosario:** «Caso CCTV», «Responsable de Seguridad CCTV» y el tipo de enlace «Seguridad
   CCTV» en «Enlace por cédula».
 - **Estados del dominio:** se agrega la tabla «Caso de Seguridad CCTV» (punto 8).
@@ -393,6 +431,7 @@ CCTV; para derivaciones nada cambia).
 | C-06 | ~~Cierre a mano en contingencia por el superadministrador~~ → entra en v1.2 como «Cerrar sin enlace», para responsable, Coordinación y Administración |
 | C-08 | ~~(v1.2) Columna «Cerrado sin enlace» y su motivo en el Excel~~ → entra en v1.4 (§12) |
 | C-07 | Gráficas en el reporte (por mes, por entidad) |
+| C-09 | (v1.5) Contar en el reporte cuántos casos tuvieron derivación; pedir motivo con «No»; que «Cerrar caso» exija la respuesta |
 
 ## Historial de cambios
 
@@ -403,4 +442,5 @@ CCTV; para derivaciones nada cambia).
 | 1.1 | 2026-11-27 | Aprobada por Edwar. Persona asignada y nodo opcionales; asignación por cédula; con asignada solo ella atiende («Este caso está asignado a otra persona»); sin asignada, cualquiera en turno; sin nodo toma el de quien atiende; «Corregir» quita o cambia la asignación. Cambian PA-02, PA-03, PA-05, CA-05 y RN-67; nuevas PA-12 (propuesta, no bloquea) y CA-20 a CA-25. Se construye en CCTV-13 (incluye el manual) |
 | 1.3 | 2026-12-02 | Aprobada por Edwar. Pedido de Edwar para la salida a producción: punto crítico con «Otro», nodo de la persona al asignar por cédula, nodo obligatorio en el enlace cuando falta, aviso «Seguridad CCTV» por la campana. Nuevas CA-29 a CA-32; PA-12 cambia para el enlace |
 | 1.4 | 2026-12-14 | Aprobada por Edwar (2026-12-14). Pedido de Edwar: reporte de trazabilidad como el de derivaciones (§12): filtros, Excel con enlaces en vez de fotos incrustadas, columnas de trazabilidad (entra C-08) y «Excel + imágenes (ZIP)» con tope de peso. Nuevas CA-33 a CA-37. Ajuste del mismo día, al probarla: el Excel del ZIP trae la miniatura y el enlace a la imagen del ZIP (CA-36) |
+| 1.5 | 2026-12-15 | Aprobada por Edwar, con PA-13 a PA-18 como estaban propuestas. Pedido de Edwar: pregunta obligatoria «¿Se hizo la derivación?» (Sí/No) al atender por el enlace y al cerrar sin enlace; se ve en la ficha y al final de la hoja «Casos». Nuevas PA-13 a PA-18, CA-38 a CA-42, C-09; cambia RN-67 |
 | 1.2 | 2026-11-30 | Aprobada por Edwar, con las recomendaciones (Excel en C-08). Pedido de Edwar: el responsable (Freddy) puede pasar un caso abierto a otra persona (ya existe con «Corregir») o cerrarlo él mismo. Nuevo «Cerrar sin enlace» para un caso Abierto: hora de respuesta, quién lo atendió opcional por cédula, motivo obligatorio; pasa directo a Cerrado y las evidencias se completan desde las tarjetas (DOC-34). Cambian RN-67, RN-68 y la tabla de estados; nuevas CA-26 a CA-28; C-06 entra; nuevo C-08 |

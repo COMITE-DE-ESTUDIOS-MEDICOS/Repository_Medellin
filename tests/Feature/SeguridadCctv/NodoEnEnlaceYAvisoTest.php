@@ -63,7 +63,7 @@ class NodoEnEnlaceYAvisoTest extends TestCase
     private function atender(array $datos = [])
     {
         return $this->post(route('cctv.atender', ['token' => $this->token]), $datos + [
-            'cedula' => '1017000111', 'numero' => '1', 'evidencia1' => $this->archivoJpg('uno.jpg'),
+            'cedula' => '1017000111', 'numero' => '1', 'evidencia1' => $this->archivoJpg('uno.jpg'), 'derivacion_realizada' => 'si',
         ]);
     }
 

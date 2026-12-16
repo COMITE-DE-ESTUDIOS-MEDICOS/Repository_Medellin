@@ -58,10 +58,13 @@ class FichaController
             'cedula' => ['nullable', 'string', 'max:20'],
             'motivo_cierre_sin_enlace' => ['required', 'string', 'max:1000'],
             'justificacion' => ['nullable', 'string', 'max:5000'],
+            'derivacion_realizada' => ['required', 'in:si,no'],
         ], [
             'atendido_at.before_or_equal' => 'La hora de respuesta no puede ser futura.',
             'atendido_at.after_or_equal' => 'La hora de respuesta no puede ser anterior al requerimiento.',
-        ], ['atendido_at' => 'hora de respuesta', 'cedula' => 'cédula', 'motivo_cierre_sin_enlace' => 'motivo']);
+            'derivacion_realizada.required' => 'Responde si se hizo la derivación.',
+            'derivacion_realizada.in' => 'Responde si se hizo la derivación.',
+        ], ['atendido_at' => 'hora de respuesta', 'cedula' => 'cédula', 'motivo_cierre_sin_enlace' => 'motivo', 'derivacion_realizada' => '¿se hizo la derivación?']);
 
         $cedula = User::normalizarDocumento($datos['cedula'] ?? null);
         $persona = $cedula === '' ? null : Colaborador::query()
@@ -88,6 +91,7 @@ class FichaController
                 'cargo' => $persona?->cargo,
                 'nodo_id' => $caso->nodo_id ?? $persona?->nodo_id,
                 'justificacion' => $datos['justificacion'] ?? null,
+                'derivacion_realizada' => $datos['derivacion_realizada'] === 'si',
                 'motivo_cierre_sin_enlace' => $datos['motivo_cierre_sin_enlace'],
                 'cerrado_por' => auth()->id(),
                 'cerrado_at' => now(),

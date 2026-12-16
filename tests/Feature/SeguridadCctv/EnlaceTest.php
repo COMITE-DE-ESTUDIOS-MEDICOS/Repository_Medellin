@@ -77,7 +77,7 @@ class EnlaceTest extends TestCase
         return $this->post(route('cctv.atender', ['token' => $this->token]), $datos + [
             'cedula' => '1.017.000.111',
             'numero' => '1',
-            'evidencia1' => $this->archivoJpg('uno.jpg'),
+            'evidencia1' => $this->archivoJpg('uno.jpg'), 'derivacion_realizada' => 'si',
         ]);
     }
 

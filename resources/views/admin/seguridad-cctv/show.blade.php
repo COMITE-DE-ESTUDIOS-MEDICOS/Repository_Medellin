@@ -70,6 +70,7 @@
                 <span class="font-semibold">{{ $caso->tiempoLegible() }}</span>
             </dd>
         </div>
+        <div class="{{ $fila }}"><dt class="{{ $dt }}">¿Se hizo la derivación?</dt><dd class="{{ $dd }}">{{ $caso->derivacionLegible() }}</dd></div>
         @if($caso->justificacion)
             <div class="{{ $fila }}"><dt class="{{ $dt }}">Justificación</dt><dd class="{{ $dd }}">{{ $caso->justificacion }}</dd></div>
         @endif
@@ -127,6 +128,16 @@
                         <textarea id="motivo_cierre" name="motivo_cierre_sin_enlace" rows="3" required maxlength="1000" class="liquid-input w-full text-sm">{{ old('motivo_cierre_sin_enlace') }}</textarea>
                         <p class="text-xs text-[var(--muted)]">Por qué se cierra sin el enlace.</p>
                         @error('motivo_cierre_sin_enlace', 'cierreSinEnlace')<p class="text-xs text-[var(--danger)]">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="derivacion_realizada" class="block text-sm font-medium text-[var(--text)]">¿Se hizo la derivación? *</label>
+                        <select id="derivacion_realizada" name="derivacion_realizada" required class="liquid-input w-full text-sm">
+                            <option value="">Elige una respuesta…</option>
+                            <option value="si" @selected(old('derivacion_realizada') === 'si')>Sí</option>
+                            <option value="no" @selected(old('derivacion_realizada') === 'no')>No</option>
+                        </select>
+                        @error('derivacion_realizada', 'cierreSinEnlace')<p class="text-xs text-[var(--danger)]">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
