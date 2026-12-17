@@ -275,7 +275,8 @@ reglas del suyo»; Administración: «lista todos los componentes»), estado vac
   llega apagado y apagarlo no borra; Coordinación marca los módulos al crear; después lo cambia solo
   el superadministrador; activar, desactivar, editar y eliminar, solo el superadministrador; el registro de auditoría dice qué módulos se encendieron y cuáles se apagaron) y
   **RN-72** (nodos opcionales), más la fila de la tabla de la línea 737 y la excepción de «eliminar un
-  componente vacío». **RN-51 y RN-01/08/12 no se tocan** (son de las entregas 3 y 4).
+  componente vacío». **RN-51 y RN-08/12 no se tocan** (son de las entregas 3 y 4).
+  De **RN-01** se adelanta solo la nota de la lista de componentes (Edwar, 2026-12-17); el resto, en la 3 y 4.
 - Manual: «Componentes y nodos» (quién crea, qué ve cada rol, activar, desactivar, eliminar, nodos
   opcionales, el aviso de Turnos y las preguntas «¿Estás seguro?»).
 - `CHANGELOG.md`, sección «Sin publicar», con viñetas cortas.

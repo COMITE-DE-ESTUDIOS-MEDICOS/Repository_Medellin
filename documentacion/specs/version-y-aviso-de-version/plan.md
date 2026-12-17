@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | **Por aprobar (Edwar)** |
+| Estado | **Aprobado (Edwar, 2026-12-17)** |
 | Spec | [spec.md](spec.md) v1.0, aprobada por Edwar el 2026-12-16 (opción B: el número sale del `CHANGELOG.md`) |
 | Tareas | [tasks.md](tasks.md), prefijo `VER` |
 | Plazo | Construido antes del PR de `eduDev` a `develop` (sábado 2026-12-19). `eduDev` llega a `main` el lunes 21 |

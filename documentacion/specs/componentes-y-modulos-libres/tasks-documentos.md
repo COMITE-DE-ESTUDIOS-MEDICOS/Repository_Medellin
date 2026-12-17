@@ -1,7 +1,7 @@
 # Tareas: Documentos por componente, entrega 3+4 (DOC-37)
 
-> **Estado: Por aprobar (Edwar).** Plan: [plan-documentos.md](plan-documentos.md). Spec v0.8.
-> Ninguna tarea empieza antes de esa aprobación.
+> **Estado: Aprobado (Edwar, 2026-12-17).** Plan: [plan-documentos.md](plan-documentos.md). Spec v0.8.
+> El llenado en Producción (CLI-34) es de noche, después de las 11 p. m.
 
 Prefijo `CLI`, después de CLI-18 ([tasks.md](tasks.md)). Pruebas en
 `tests/Feature/DocumentosPorComponente/`, con nombres `test_doc37_caNN_…`. Ninguna toca `spec.md`,

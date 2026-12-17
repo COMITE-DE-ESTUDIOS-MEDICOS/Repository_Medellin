@@ -1,7 +1,6 @@
 # Tareas: Número de versión y texto del aviso de versión (DOC-38)
 
-> **Estado: Por aprobar (Edwar).** Plan: [plan.md](plan.md). Spec v1.0, aprobada (2026-12-16).
-> Ninguna tarea empieza antes de esa aprobación.
+> **Estado: Aprobado (Edwar, 2026-12-17).** Plan: [plan.md](plan.md). Spec v1.0, aprobada (2026-12-16).
 
 Prefijo `VER`. Pruebas con nombres `test_doc38_caNN_…`. VER-01 a VER-04 deben estar listas antes del PR de
 `eduDev` a `develop` (sábado 2026-12-19). `qa` revisa antes de cada commit; ningún agente hace commit.
