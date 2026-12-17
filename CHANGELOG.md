@@ -24,7 +24,6 @@ Cada viñeta, corta y para quien no programa.
 - **Pedir cambio de contraseña** (Coordinación en adelante, en Administración → Usuarios): cuando le entregas una contraseña temporal a alguien, esta opción hace que tenga que cambiarla al entrar. Queda en la auditoría.
 - **Ayuda en el ingreso:** la pantalla de ingreso dice a quién pedir ayuda si es tu primera vez o no recuerdas tu contraseña.
 - **Contraseña de emergencia (superadministrador):** ahora pide la contraseña actual, mínimo 12 caracteres, no puede ser igual a la actual y limita los intentos. Al cambiarla se cierran las demás sesiones abiertas. Solo la puede cambiar el superadministrador.
-- **Auditoría:** ya no da error al mostrar la corrección de un caso de Seguridad CCTV; los cambios se leen «antes → después».
 
 Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 
@@ -47,6 +46,11 @@ Ingresos y egresos (se publica cuando el superadministrador encienda el módulo,
 - **Egreso por fallecimiento:** deja a la persona como «Fallecida» en su ficha. Si se quiere reabrir o anular, el sistema pregunta «¿La persona está viva?».
 - **Corregir, reabrir y anular** (corregir: Edición en adelante; reabrir y anular: Coordinación en adelante): todo con motivo y sin borrar nada. Cada cambio queda en el historial de la estadía con el dato anterior, el nuevo, quién y cuándo. Una estadía anulada no cuenta y solo se ve con el filtro «Anuladas».
 - **Ver estadía** (Edición en adelante): muestra el ingreso, el egreso, quién los registró y el historial completo. Cada vez que se abre, queda registrado en la auditoría.
+
+## v2.6
+
+- Auditoría: la página ya no falla al mostrar la corrección de un caso de Seguridad CCTV. Cada cambio se lee completo: cómo estaba el dato y cómo quedó.
+- También llegaron, sin aviso: en Seguridad CCTV, el reporte con filtros, el Excel con enlaces a las imágenes y la descarga en ZIP con las imágenes; y la pregunta «¿Se hizo la derivación?», que ahora hay que responder Sí o No al atender un caso o al cerrarlo sin enlace.
 
 ## v2.5
 
