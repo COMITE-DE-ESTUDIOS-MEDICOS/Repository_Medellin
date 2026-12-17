@@ -47,8 +47,7 @@ class SupervisionController extends Controller
         protected ContextoDependencia $contexto,
         protected Auditor $auditor,
         protected Marcador $marcador,
-    ) {
-    }
+    ) {}
 
     public function mostrar(string $token): Response
     {
@@ -146,7 +145,7 @@ class SupervisionController extends Controller
         $datos = $peticion->validate([
             'punto_critico_id' => ['nullable', 'required_without:punto_critico_otro', Rule::exists('puntos_criticos', 'id')->where('componente_id', $componente->id)],
             'punto_critico_otro' => ['nullable', 'string', 'max:255'],
-            'nodo_id' => ['required', Rule::exists('nodos', 'id')->where('componente_id', $componente->id)],
+            'nodo_id' => [$componente->usaNodos() ? 'required' : 'nullable', Rule::exists('nodos', 'id')->where('componente_id', $componente->id)],
             'fecha_visita' => ['required', 'date', 'before_or_equal:today'],
             'hora_visita' => ['required', 'date_format:H:i'],
             'dinamizador1' => ['required', 'string', 'max:20', 'different:cedula'],
@@ -240,7 +239,7 @@ class SupervisionController extends Controller
                     'dinamizador2_id' => ($dinamizadores['dinamizador2'] ?? null)?->id,
                     'punto_critico_id' => $datos['punto_critico_id'] ?? null,
                     'punto_critico_otro' => blank($datos['punto_critico_id'] ?? null) ? ($datos['punto_critico_otro'] ?? null) : null,
-                    'nodo_id' => $datos['nodo_id'],
+                    'nodo_id' => $datos['nodo_id'] ?? null,
                     'tipo_turno_id' => $datos['tipo_turno_id'],
                     'visita_at' => $visita,
                     'descripcion_punto' => $datos['descripcion_punto'],
