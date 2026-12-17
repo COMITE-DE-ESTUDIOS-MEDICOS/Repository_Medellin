@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Spec | [DOC-35](spec.md) (v0.3) |
+| Spec | [DOC-39](spec.md) (insumo de la v0.3, cuando se numeraba DOC-35; desde la v0.4 es DOC-39, porque DOC-35 ya es «Contraseña personalizada») |
 | Para | Edwar y el arquitecto, como insumo para aprobar la spec y escribir `plan.md` |
 | Hecho por | Brandon, con Claude, en su equipo local |
 | Código | Rama `brandondev`, commit `bb16b97` (sin cambios en el código de la aplicación) |
 | Motor | PostgreSQL 18.7 en Docker (`postgres:18`), base vacía. PHP 8.3.37 de Laragon con `pdo_pgsql` |
-| Datos | **Solo los de las pruebas y las fábricas.** No se usó ninguna copia de producción ni de pruebas (DOC-35 §5, PA-10) |
+| Datos | **Solo los de las pruebas y las fábricas.** No se usó ninguna copia de producción ni de pruebas (DOC-39 §5, PA-10) |
 
 ## Resumen
 

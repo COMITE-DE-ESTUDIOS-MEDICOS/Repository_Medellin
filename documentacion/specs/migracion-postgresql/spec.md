@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Historia | DOC-35 |
-| Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principio VII) y **cambios a DOC-32** (motor de la base de datos en AWS) |
+| Historia | DOC-39 (hasta la v0.3 se numeró DOC-35, que ya es «Contraseña personalizada») |
+| Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principio VII) y **cambios a DOC-32** (motor de la base de datos en AWS). **La migración no está aprobada:** hay un piloto local en curso y Edwar decide con su resultado (PA-01) |
 | Estado | **Borrador** |
-| Versión | 0.3 |
-| Fuentes | Decisión de Edwar de **migrar a PostgreSQL con AWS**, **comunicada por Brandon el 2026-12-17; Edwar la ratifica al aprobar esta spec**. No hay todavía evidencia escrita en `fuentes/` (PA-13). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/` |
-| Base | DOC-32 (infraestructura y migración a AWS, Borrador v0.6, en especial §3, §5, PA-10, PA-11, PA-24 y C-07) y la comparación `infraestructura/comparacion-aws-kvm8.md` |
+| Versión | 0.4 |
+| Fuentes | **Edwar, 2026-12-17, por escrito:** «Piloto local: Documenta en PostgreSQL 18» (`piloto-local.md`, en la rama `eduDev`, commit `26aa203`; no se copia a esta rama). Dice: «Queremos saber qué pasaría si migramos, incluso en los peores casos. Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. **Comunicado de palabra por Brandon** el mismo día: la intención de migrar a PostgreSQL con AWS «de inmediato» y la versión 18 (PA-13); prevalece lo escrito. Diagnóstico del 2026-12-17 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/`. De otras ramas (leídas en copia, sin traerlas): el flujo «Pruebas» de `chore/ci-runner-propio` y las dos migraciones que llegaron a `develop` el 2026-12-17 |
+| Base | DOC-32 (infraestructura y migración a AWS, Borrador v0.6, en especial §3, §5, PA-10, PA-11, PA-24 y C-07) y la comparación `infraestructura/comparacion-aws-kvm8.md`. Para §9: DOC-37 (Aprobada v0.8) y DOC-38 (Aprobada v1.0), en la rama `eduDev` |
 | Redactó | Claude |
 | Aprobó (Dueño de Producto) | Pendiente (Edwar) |
 
@@ -15,9 +15,15 @@
 
 El 2026-11-23 Edwar decidió mudar Documenta a AWS (región Ohio) en enero de 2027 con **EC2 y RDS
 para MySQL**, y dejar PostgreSQL para después de la mudanza (DOC-32, PA-10, PA-11 y PA-24). El
-2026-12-17 Brandon informó que Edwar aprobó **migrar a PostgreSQL con AWS**. Esta spec dice qué
-tiene que cumplir ese cambio de motor; el porqué de fondo lo da Edwar (la plantilla SDD y la
-comparación de AWS que trajo Edwar ya proponían PostgreSQL).
+2026-12-17 Brandon comunicó de palabra que Edwar quería **migrar a PostgreSQL con AWS**, de
+inmediato. Lo que Edwar escribió ese mismo día (`piloto-local.md`, rama `eduDev`) dice menos, y es
+lo que vale: «Queremos saber qué pasaría si migramos, incluso en los peores casos. **Este piloto no
+aprueba la migración ni su fecha**». Pidió un **piloto local**, contó que en AWS ya hay un RDS
+PostgreSQL y dejó escrito que el orden de la mudanza lo decide él con el resultado del piloto.
+
+Esta spec dice qué tendría que cumplir el cambio de motor **si se hace**, y recoge el resultado del
+piloto (al final) para que Edwar decida (PA-01). **No aprueba la migración ni le pone fecha.** La
+plantilla SDD y la comparación de AWS que trajo Edwar ya proponían PostgreSQL.
 
 Cambiar de motor no es solo copiar las tablas. Documenta depende, sin que esté escrito en ninguna
 parte, de cómo se comporta MySQL:
@@ -36,23 +42,25 @@ parte, de cómo se comporta MySQL:
   MySQL (constitución VII). Esa verificación ya no sirve para PostgreSQL.
 
 La constitución («Stack aprobado» y principio VII) y DOC-32 dicen MySQL. Esta spec **no los
-modifica**: propone sus cambios abajo y Edwar los aprueba junto con ella.
+modifica**: propone sus cambios abajo, y se aplican solo si Edwar decide migrar.
 
 ## Palabras que se usan en esta spec
 
 | Palabra | Qué es |
 |---|---|
-| **Motor (de base de datos)** | El programa que guarda los datos de Documenta. Hoy es MySQL; pasa a PostgreSQL |
+| **Motor (de base de datos)** | El programa que guarda los datos de Documenta. Hoy es MySQL; si Edwar decide migrar, pasa a PostgreSQL |
 | **PostgreSQL** | Otro motor de base de datos, gratuito, que AWS también administra en RDS |
-| **RDS** | La base de datos que AWS administra (respaldos, actualizaciones, encendida). Existe para MySQL y para PostgreSQL |
+| **RDS** | La base de datos que AWS administra (respaldos, actualizaciones, encendida). Existe para MySQL y para PostgreSQL. En AWS ya hay uno de PostgreSQL (Edwar, 2026-12-17) |
 | **SQLite** | Una base de datos pequeña, en memoria, donde corren hoy las pruebas automáticas porque es rápida. Deja pasar cosas que MySQL y PostgreSQL rechazan |
 | **Intercalación** | La regla con que el motor compara y ordena textos: si «José» y «jose» son iguales, si «Á» va con la «A» |
 | **Migraciones** | Los archivos del código que crean y cambian las tablas, uno por cambio. Hoy hay 65 |
 | **Copia de producción** | Una copia completa de la base de datos real, con datos personales |
+| **Piloto local** | La prueba que pidió Edwar el 2026-12-17: Documenta en PostgreSQL 18, en el equipo de Brandon, con datos de demostración, para saber qué pasaría si se migra. Nunca usa una copia de producción ni se conecta a AWS. **No es el ensayo** ni aprueba la migración |
 | **Ensayo** | Hacer toda la migración con una copia de producción, sin cambiar nada de lo que usa la gente, para encontrar problemas y medir cuánto dura |
 | **Corte** | El rato en que el sitio queda en mantenimiento mientras se pasan los datos |
 | **Vuelta atrás** | Los pasos para regresar a MySQL si algo falla |
-| **GitHub Actions** | El servicio que hoy despliega Documenta cuando se fusiona a `develop` o `main`. También puede correr las pruebas automáticas antes de fusionar |
+| **GitHub Actions** | El servicio que hoy despliega Documenta cuando se fusiona a `develop` o `main`. También puede correr las pruebas automáticas antes de fusionar, en un servidor propio (la rama `chore/ci-runner-propio` lo pone en el VPS) |
+| **PR** | La solicitud para fusionar una rama en otra (por ejemplo, de `develop` a `main`), donde se revisa antes de aceptarla |
 
 ## Comportamiento
 
@@ -68,11 +76,12 @@ modifica**: propone sus cambios abajo y Edwar los aprueba junto con ella.
 | Datos en formato JSON | Seis columnas: la configuración y los módulos del componente, los días de los tipos de turno, los días de descanso de las personas de campo, los roles de los avisos y los datos de la auditoría. Ninguna consulta busca dentro de esas seis: se leen enteras. **Pero sí se busca dentro de los avisos de la campana**, que la base guarda como texto y no como JSON: al atender una derivación se retiran sus recordatorios buscando el número de la derivación dentro del aviso (corregido en v0.3; el diagnóstico lo encontró) |
 | `enum` y datos binarios | **No hay.** Los estados y tipos se guardan como texto; los archivos están en el disco, no en la base |
 | Números «sin signo» | Unas treinta columnas de números están declaradas «sin signo». En MySQL eso impide guardar negativos y da el doble de rango; **PostgreSQL no tiene ese tipo**: acepta negativos y el tope se reduce a la mitad. Solo importa en seis columnas pequeñas (tiempo en calle en años, meses y semanas, minutos tarde de una marca y dos de orden), que pasan de 65 535 a 32 767. El tiempo en calle acepta hoy hasta 65 535 a propósito (DOC-26 CA-11) |
-| Borrado lógico | Solo las derivaciones (RN-35) |
+| Borrado lógico | En esta rama, solo las derivaciones (RN-35). **A `develop` llegó el 2026-12-17 el de los componentes** (DOC-37, CLI-02): el superadministrador elimina un componente desactivado y vacío, y queda guardado como eliminado, igual que una derivación |
 | Consultas escritas a mano | Unos 17 lugares |
 | Búsquedas con LIKE | Unas 30 en el código, más los buscadores de las tablas hechas con Filament |
-| Migraciones | 65 |
-| Pruebas en GitHub Actions | **Ninguna.** El único flujo (`deploy.yml`) compila y despliega. Las pruebas se corren a mano antes de fusionar, y la verificación contra MySQL también (por ejemplo, con `DB_CONNECTION=mysql` y `--filter`) |
+| Migraciones | 65 en esta rama. A `develop` llegaron dos más el 2026-12-17: la de «Contraseña personalizada» (DOC-35: un sí/no «debe cambiar la contraseña» en las cuentas) y la de DOC-37 (quién creó cada componente y su borrado lógico). El piloto las prueba (su sección 2) |
+| Pruebas en GitHub Actions | **Ninguna en las ramas fusionadas.** El único flujo (`deploy.yml`) compila y despliega. Las pruebas se corren a mano antes de fusionar, y la verificación contra MySQL también (por ejemplo, con `DB_CONNECTION=mysql` y `--filter`). La rama `chore/ci-runner-propio`, **sin fusionar**, agrega un flujo «Pruebas» que corre la suite en SQLite en memoria, **solo en los PR a `main` y a mano**, en un servidor propio en el VPS y dentro de Docker |
+| AWS | En AWS ya hay un RDS PostgreSQL (Edwar, 2026-12-17). Documenta no lo usa: todos sus ambientes siguen en MySQL. Su versión y para qué ambiente es no se conocen (PA-03) |
 | Otras aplicaciones | Documenta tiene **una sola conexión**, a su propia base. Las apps comparten las cuentas de Authentik por la API de Authentik (DOC-22), no la base de datos. Producción comparte el VPS con SISPAM (`docs/context/project.md`): no se sabe si comparten también el servidor de MySQL (PA-09) |
 
 ### 1. Lo que los usuarios no deben notar
@@ -119,7 +128,7 @@ MySQL a MySQL, y lo que dure se mide en el ensayo.
   | JSON | El mismo contenido (la configuración de cada componente, sus módulos, los días de turno y de descanso, los roles de los avisos y los datos de la auditoría) |
   | Coordenadas | Los mismos siete decimales |
   | Códigos de las direcciones | Iguales, para que no cambie ninguna dirección |
-  | Derivaciones eliminadas | Siguen eliminadas: no reaparecen en el reporte |
+  | Derivaciones y componentes eliminados | Siguen eliminados, con su fecha de eliminación: las derivaciones no reaparecen en el reporte, y los componentes (DOC-37) no reaparecen donde hoy no se ven, como el selector «Componente». Quién creó cada componente (DOC-37) también pasa igual, y queda vacío en los que no lo dicen |
 
 - **Los números siguen desde donde iban.** El primer documento, marcación, novedad, caso,
   supervisión, ficha, estadía o registro de auditoría que se cree después del corte recibe un
@@ -161,10 +170,12 @@ Cada vuelta atrás queda anotada (fecha, motivo, quién) en el historial de esta
 La copia de producción lleva cédulas, nombres, marcaciones con ubicación, casos y, con Usuarios HC,
 **datos de salud**. El ensayo respeta lo que ya dice DOC-32 (PA-15b y PA-16):
 
+- **el piloto local no usa copia de producción** (regla de Edwar, 2026-12-17): solo datos de
+  demostración y de las pruebas, en el equipo de Brandon;
 - la copia **solo va a lugares aprobados** (PA-10): nunca a un equipo personal, a otra nube ni a
   una IA o servicio externo de conversión;
-- **ninguna copia sale a AWS** antes de que esté en `fuentes/` el concepto jurídico de DOC-32
-  PA-16;
+- **ninguna copia sale a AWS**, tampoco al RDS PostgreSQL que ya existe, antes de que esté en
+  `fuentes/` el concepto jurídico de DOC-32 PA-16;
 - al terminar cada ensayo, las copias se borran y queda constancia (fecha y quién) en el historial;
 - las contraseñas de las bases solo viven en los servidores y en los secretos de GitHub.
 
@@ -212,27 +223,39 @@ arreglos para PostgreSQL no pueden romper producción antes del corte.
 
 ### 7. Pruebas
 
-Propuesta para el principio VII (PA-07):
+Edwar decidió por escrito el 2026-12-17 que **las pruebas en GitHub van solo en los PR a `main`**.
+Propuesta para el principio VII con esa decisión (PA-07):
 
 - En local las pruebas **siguen corriendo en SQLite** (rápidas).
-- **GitHub Actions corre la suite completa en PostgreSQL** (la misma versión de producción) en cada
-  PR hacia `develop` y `main`, y un fallo impide fusionar. Hoy no hay ningún flujo que corra
-  pruebas: es nuevo.
-- **Hasta el fin del periodo de vuelta atrás**, GitHub Actions corre la suite también en MySQL,
-  porque producción sigue ahí hasta el corte.
+- **En cada PR hacia `main`, GitHub Actions corre la suite completa en PostgreSQL** (la misma
+  versión de producción, PA-03), y un fallo impide fusionar.
+- **Dónde.** En las ramas fusionadas no hay ningún flujo que corra pruebas. La rama
+  `chore/ci-runner-propio`, sin fusionar, trae uno («Pruebas») que ya corre solo en los PR a
+  `main` y a mano, en un servidor propio en el VPS y dentro de Docker; hoy corre la suite en
+  SQLite. Es el lugar natural para sumar la suite en PostgreSQL 18 y, mientras dure la transición,
+  la de MySQL.
+- **Con una base de usar y tirar:** cada corrida crea su propia base, vacía, y la borra al
+  terminar. Nunca corre contra la base de pruebas, la de producción ni el RDS de AWS.
+- **Hasta el fin del periodo de vuelta atrás**, en los mismos PR a `main` corre la suite también
+  en MySQL (también de usar y tirar), porque producción sigue ahí hasta el corte.
+- **En los PR a `develop` no corre nada en GitHub**, como en la rama `chore/ci-runner-propio`: la
+  suite se corre en local antes de abrir el PR. Si hace falta sumar ahí la suite en PostgreSQL
+  cuando el servidor de pruebas pase a ese motor, lo decide Edwar en PA-15.
 - Las pruebas que hoy solo corren contra MySQL (por ejemplo, la del bloqueo al atender un caso de
   Seguridad CCTV) corren también contra PostgreSQL.
 - Si la técnica para ignorar tildes (PA-04) solo existe en PostgreSQL, sus pruebas corren solo en
-  PostgreSQL: por eso la suite en PostgreSQL es obligatoria y no una verificación a mano.
+  PostgreSQL: por eso la suite en PostgreSQL de los PR a `main` es obligatoria y no una
+  verificación a mano. Antes de llegar a `develop`, esas pruebas no las corre nadie si no se
+  corren en local en PostgreSQL (PA-15).
 
 ### 8. Ambientes
 
 | Ambiente | Hoy | Después |
 |---|---|---|
 | Local | Laragon con MySQL | PostgreSQL, **la misma versión** que producción (PA-03). Los datos locales no se copian: se rehacen con las migraciones, los datos de demostración y la simulación de turnos |
-| GitHub Actions | Solo despliega | Además, la suite en PostgreSQL (y en MySQL durante la transición) |
-| Pruebas (`develop`) | MySQL del servidor de pruebas | **PostgreSQL primero que producción** (propuesta: al menos dos semanas antes del corte), en AWS si se muda antes (DOC-32 PA-15b) |
-| Producción (`main`) | MySQL del VPS srv1915154 | **RDS para PostgreSQL**, en Ohio, sin puerta a internet y con la conexión cifrada (DOC-32 §3) |
+| GitHub Actions | Solo despliega (el flujo «Pruebas» está en una rama sin fusionar) | Además, **en los PR a `main`**, la suite en PostgreSQL (y en MySQL durante la transición), con bases de usar y tirar. En los PR a `develop`, según PA-15 |
+| Pruebas (`develop`) | MySQL del servidor de pruebas | **PostgreSQL primero que producción** (propuesta: al menos dos semanas antes del corte), en AWS si se muda antes (DOC-32 PA-15b). El orden lo decide Edwar con el piloto (PA-01) |
+| Producción (`main`) | MySQL del VPS srv1915154 | **RDS para PostgreSQL**, en Ohio, sin puerta a internet y con la conexión cifrada (DOC-32 §3). Si es el RDS PostgreSQL que ya existe u otro, PA-03 |
 
 **Otras aplicaciones.** En el código no hay rastro de que otra app lea la base de Documenta: tiene
 una sola conexión, a su base, y las apps comparten cuentas por Authentik, no la base (DOC-22). Pero
@@ -243,7 +266,26 @@ y se adapta y se prueba antes del corte (PA-09).
 ### 9. Lo que está en construcción
 
 DOC-26 (la verificación UHC-17, pendiente, de Edwar), DOC-27, DOC-33 (CCTV-10, pendiente) y DOC-34
-se verifican hoy contra MySQL. Con esta spec:
+se verifican hoy contra MySQL. Además vienen DOC-37 (entrega 1 en construcción) y DOC-38 (por
+construir), aprobadas por Edwar el 2026-12-15 y el 2026-12-16 y en la rama `eduDev`:
+
+- **DOC-37 (componentes libres) sí toca la base:**
+  - Entrega 1: quién creó cada componente y el **borrado lógico de componentes** (CLI-02). Su
+    migración llegó a `develop` el 2026-12-17 y la prueba el piloto (su sección 2). La copia de
+    datos los conserva como están (§3).
+  - Entrega 3+4: cada carpeta, documento, enlace de carga, recepción y grupo de custodia pasa a
+    decir de qué componente es, con un comando que llena lo que ya existe, cuenta antes y después y
+    deshace todo si no cuadra (DOC-37 §5.1). Entrega 2, aplazada: las tablas de módulos.
+  - Sus verificaciones «también contra MySQL» (DOC-37 CA-14, CA-23 y CA-25) y la de revertir cada
+    migración nueva sin perder datos (CA-26) se repiten en PostgreSQL.
+  - Los grupos de custodia pasan a ser de cada componente: sus nombres siguen sin admitir repetidos
+    que solo cambian en mayúsculas o tildes (PA-06). El nombre repetido de un componente ya no
+    depende del motor: se compara en una forma sin tildes ni mayúsculas.
+- **DOC-38 (número de versión y texto del aviso) no cambia la base:** no agrega tablas, columnas ni
+  migraciones, y todavía no tiene código. Sí lee de ella la versión de los avisos ya enviados, para
+  anunciar cada versión una sola vez; basta con que sus pruebas pasen también en PostgreSQL.
+
+Con esta spec:
 
 - **Todo lo que llegue a producción antes del corte se sigue verificando contra MySQL**, como hoy:
   producción es MySQL hasta el corte.
@@ -284,29 +326,33 @@ No es parte del comportamiento; es lo que el arquitecto debe mirar primero. El p
 | Columnas `unsigned` | `unsignedSmallInteger`: `usuario_hc_caracterizaciones.calle_anios/calle_meses/calle_semanas`, `marcaciones.minutos_tarde` y dos `orden`; `unsignedInteger` y `unsignedTinyInteger` en otras ~25 | PostgreSQL ignora el «sin signo»: `smallint` llega a 32 767 (65 535 en MySQL) y la validación de tiempo en calle deja pasar 65 535 → **error 500**; además ninguna columna rechaza negativos por su cuenta. `integer` (hasta 2 147 483 647) no tiene riesgo práctico |
 | Errores atrapados dentro de una transacción | General; por ejemplo `UsuarioHcController::repetido` | `SQLSTATE[25P02]`: después del primer error, todo falla hasta el `rollback`. Atrapar el error y seguir exige un punto de guardado (*savepoint*) o hacerlo fuera de la transacción. En el diagnóstico aparece en 3 pruebas que atrapan a propósito el error de una restricción y siguen consultando (`VersionadoTest`, dos de `UsuariosHcModeloTest`): **la restricción sí funcionó**; hay que adaptar la prueba, no la aplicación |
 | Migraciones | `database/migrations` (65) | **Corren de cero en PostgreSQL 18 sin cambios** (diagnóstico del 2026-12-17) |
-| Ya independiente del motor | Búsqueda de Usuarios HC (columnas normalizadas); comparaciones en PHP de duplicados de derivaciones, días de estadía y mediana de CCTV | Nada que hacer |
+| Migraciones nuevas en `develop` (2026-12-17), no en esta rama | `debe_cambiar_password_en_users` (DOC-35, «Contraseña personalizada»: un `boolean` con valor por defecto) y `componentes_creado_por_y_borrado` (DOC-37 CLI-02: `componentes.creado_por`, que apunta a `users`, y `softDeletes`) | Leídas, **sin correr**: solo agregan columnas comunes y nada propio de MySQL a la vista. `deleted_at` es otra columna `timestamp` (las que MySQL convierte según la zona). Las corre el piloto (su sección 2) |
+| Ya independiente del motor | Búsqueda de Usuarios HC (columnas normalizadas); comparaciones en PHP de duplicados de derivaciones, días de estadía y mediana de CCTV; nombre repetido de un componente (`Livewire\Turnos\Componentes` compara el `slug`, sin tildes ni mayúsculas) | Nada que hacer |
 
 ## Enmienda propuesta a la constitución
 
-Para aprobar por Edwar junto con esta spec. **No se ha modificado `constitution.md`.** Reemplaza la
-fila «Base de datos» que proponía DOC-32.
+Para aprobar por Edwar junto con esta spec, y **solo si decide migrar** (PA-01). **No se ha
+modificado `constitution.md`.** Reemplaza la fila «Base de datos» que proponía DOC-32.
 
 **Tabla «Stack aprobado», fila «Base de datos»:**
 
 | Capa | Tecnología | Diferencia con la plantilla SDD |
 |---|---|---|
-| Base de datos | **PostgreSQL**; en producción, **RDS para PostgreSQL en AWS**. Pruebas en SQLite en local y en PostgreSQL en GitHub Actions. MySQL hasta el corte de DOC-35 y su periodo de vuelta atrás | La plantilla dice PostgreSQL: ahora coincide |
+| Base de datos | **PostgreSQL**; en producción, **RDS para PostgreSQL en AWS**. Pruebas en SQLite en local y en PostgreSQL en GitHub Actions, en los PR a `main`. MySQL hasta el corte de DOC-39 y su periodo de vuelta atrás | La plantilla dice PostgreSQL: ahora coincide |
 
 **Principio VII**, la tercera viñeta pasa a decir:
 
 > - Las consultas con agrupación, uniones, JSON, bloqueos o búsquedas de texto **DEBEN** probarse
 >   contra PostgreSQL. La suite completa **DEBE** pasar en PostgreSQL en GitHub Actions antes de
->   fusionar a `develop` y a `main`; en local puede correr en SQLite.
+>   fusionar a `main`; en local puede correr en SQLite.
 
 y se agrega, **solo mientras dure la transición**:
 
-> - Hasta el corte de DOC-35 y el fin de su periodo de vuelta atrás, lo que se publique en
+> - Hasta el corte de DOC-39 y el fin de su periodo de vuelta atrás, lo que se publique en
 >   producción **DEBE** funcionar también en MySQL.
+
+Si en PA-15 Edwar decide sumar los PR a `develop`, la primera de estas viñetas dice «antes de
+fusionar a `develop` y a `main`».
 
 **Principio VIII**, solo si Edwar elige en PA-08 el punto de partida del esquema:
 
@@ -319,34 +365,37 @@ durante la transición y lo reemplaza al cerrarla (ver «Cambios propuestos a DO
 
 ## Cambios propuestos a DOC-32
 
-Para aprobar por Edwar junto con esta spec. **No se ha modificado `infraestructura/spec.md`.**
+Para aprobar por Edwar junto con esta spec. **No se ha modificado `infraestructura/spec.md`.** Los
+cambios que dicen PostgreSQL se aplican **solo si Edwar decide migrar** (PA-01); mientras tanto,
+DOC-32 sigue diciendo RDS para MySQL. Los que solo registran el piloto (PA-11 y «Decisiones») se
+pueden aplicar ya.
 
 | Dónde | Hoy dice | Propuesta |
 |---|---|---|
-| Glosario, «RDS» | La base de datos MySQL que AWS administra | La base de datos que AWS administra; en Documenta, **PostgreSQL** (DOC-35) |
-| §1a, extensiones | `intl`, `xmlreader`, `zip`, `gd`, `pdo_mysql` | Sin cambio en el servidor actual (sigue en MySQL hasta el corte), salvo que PA-01 de DOC-35 elija la opción (b) |
-| §2a, contenedores | En pruebas se usa la MySQL que ya tiene el servidor | La base de pruebas fuera de los contenedores: MySQL hasta que pruebas pase a PostgreSQL (DOC-35 §8). La imagen de PHP lleva `pdo_pgsql` y, durante la transición, también `pdo_mysql` |
+| Glosario, «RDS» | La base de datos MySQL que AWS administra | La base de datos que AWS administra; en Documenta, **PostgreSQL** (DOC-39) |
+| §1a, extensiones | `intl`, `xmlreader`, `zip`, `gd`, `pdo_mysql` | Sin cambio en el servidor actual (sigue en MySQL hasta el corte), salvo que Edwar elija en DOC-39 PA-01 cambiar el motor antes de AWS (opción b) |
+| §2a, contenedores | En pruebas se usa la MySQL que ya tiene el servidor | La base de pruebas fuera de los contenedores: MySQL hasta que pruebas pase a PostgreSQL (DOC-39 §8). La imagen de PHP lleva `pdo_pgsql` y, durante la transición, también `pdo_mysql` |
 | §2b, qué se vigila | MySQL y Redis encendidos | **PostgreSQL** (o MySQL mientras el ambiente siga en él) y Redis encendidos |
-| §3, tabla, «Base de datos» | RDS para MySQL | **RDS para PostgreSQL** |
-| §3, tabla, «Motor de base de datos» | Se mantiene MySQL; PostgreSQL después (PA-11) | **PostgreSQL, según DOC-35.** Cuándo cambia el motor: DOC-35 PA-01 |
-| §3, «Hay otra propuesta…» | La comparación usa PostgreSQL; esta spec MySQL | Coinciden en el motor; siguen difiriendo en EC2 o Fargate (DOC-35 PA-02) |
-| §3, «Base de datos» (lo que debe cumplir) | La versión de MySQL en RDS es la de hoy o una compatible | La copia, el conteo, los números que siguen y la versión los fija DOC-35 (§3, PA-03) |
-| §5, «¿Se migra de MySQL a PostgreSQL?» | Se evalúa después de la migración | **Pasa a DOC-35** |
-| Enmienda, fila «Base de datos» | MySQL; RDS para MySQL; PostgreSQL después | La de DOC-35 |
-| «Reglas que cambian» | VII si después se aprueba PostgreSQL | VII según DOC-35 |
-| PA-01 | Versión de MySQL de producción | Se mantiene: la copia la necesita (DOC-35 PA-12) |
-| PA-10 | Resuelta: EC2 + RDS para MySQL | EC2 con Docker + **RDS para PostgreSQL** (DOC-35 PA-02) |
-| PA-11 | No en la mudanza; se evalúa después | **Sí, PostgreSQL** (decisión comunicada el 2026-12-17); cuándo, DOC-35 PA-01 |
-| PA-24 | Resuelta: EC2 con MySQL | EC2 con **PostgreSQL**, salvo que Edwar elija Fargate (DOC-35 PA-02) |
-| CA-01 | … y las extensiones … `pdo_mysql` | Sin cambio (servidor actual), salvo opción (b) de DOC-35 PA-01 |
-| CA-10 | … y la MySQL fuera de los contenedores | … y **la base de datos** (MySQL o PostgreSQL, según DOC-35 §8) fuera de los contenedores |
+| §3, tabla, «Base de datos» | RDS para MySQL | **RDS para PostgreSQL** (en AWS ya hay uno: DOC-39 PA-03) |
+| §3, tabla, «Motor de base de datos» | Se mantiene MySQL; PostgreSQL después (PA-11) | **PostgreSQL, según DOC-39.** Si se cambia, cuándo y en qué orden: DOC-39 PA-01 |
+| §3, «Hay otra propuesta…» | La comparación usa PostgreSQL; esta spec MySQL | Coinciden en el motor; siguen difiriendo en EC2 o Fargate (DOC-39 PA-02) |
+| §3, «Base de datos» (lo que debe cumplir) | La versión de MySQL en RDS es la de hoy o una compatible | La copia, el conteo, los números que siguen y la versión los fija DOC-39 (§3, PA-03) |
+| §5, «¿Se migra de MySQL a PostgreSQL?» | Se evalúa después de la migración | **Pasa a DOC-39** |
+| Enmienda, fila «Base de datos» | MySQL; RDS para MySQL; PostgreSQL después | La de DOC-39 |
+| «Reglas que cambian» | VII si después se aprueba PostgreSQL | VII según DOC-39 |
+| PA-01 | Versión de MySQL de producción | Se mantiene: la copia la necesita (DOC-39 PA-12) |
+| PA-10 | Resuelta: EC2 + RDS para MySQL | EC2 con Docker + **RDS para PostgreSQL** (DOC-39 PA-02) |
+| PA-11 | No en la mudanza; se evalúa después | **Se evalúa con un piloto local** (Edwar, 2026-12-17, por escrito); si se migra, cuándo y en qué orden, DOC-39 PA-01 |
+| PA-24 | Resuelta: EC2 con MySQL | EC2 con **PostgreSQL**, salvo que Edwar elija Fargate (DOC-39 PA-02) |
+| CA-01 | … y las extensiones … `pdo_mysql` | Sin cambio (servidor actual), salvo la opción (b) de DOC-39 PA-01 |
+| CA-10 | … y la MySQL fuera de los contenedores | … y **la base de datos** (MySQL o PostgreSQL, según DOC-39 §8) fuera de los contenedores |
 | CA-12 | El `php.ini` con los valores de CA-01 | … con los valores de CA-01 **y `pdo_pgsql`** |
 | CA-16 | … MySQL, Redis … | … **PostgreSQL** (o MySQL mientras el ambiente siga en él), Redis … |
-| CA-22 | Ensayo: conteo, números, archivos | Igual, y además lo que pide DOC-35 CA-13 a CA-15 |
+| CA-22 | Ensayo: conteo, números, archivos | Igual, y además lo que pide DOC-39 CA-13 a CA-15 |
 | CA-26 | Restaurar un respaldo de la base | Un respaldo de **RDS para PostgreSQL** |
-| Decisiones | En AWS: EC2 con Docker y RDS para MySQL | Se agrega la del 2026-12-17 (PostgreSQL con AWS, comunicada por Brandon; Edwar la ratifica al aprobar DOC-35) |
-| Decisiones, «propuesto» | Mantener MySQL en la mudanza | Se retira |
-| C-07 | Evaluación de PostgreSQL | Se retira: es DOC-35 |
+| Decisiones | En AWS: EC2 con Docker y RDS para MySQL | Se agregan las escritas por Edwar el 2026-12-17 (piloto local; en AWS ya hay un RDS PostgreSQL; el orden de la mudanza lo decide él con el resultado del piloto) y la que tome en DOC-39 PA-01 |
+| Decisiones, «propuesto» | Mantener MySQL en la mudanza | Se retira si Edwar decide migrar |
+| C-07 | Evaluación de PostgreSQL | Se retira: es DOC-39 |
 
 Y en `infraestructura/comparacion-aws-kvm8.md`, la línea «Estado» («Edwar decidió EC2 con MySQL»)
 se actualiza al aprobar.
@@ -355,20 +404,21 @@ se actualiza al aprobar.
 
 | PA | Pregunta | Propuesta | Bloquea |
 |---|---|---|---|
-| PA-01 | **¿Cuándo se cambia el motor?** Edwar pide hacerlo **de inmediato** (comunicado por Brandon el 2026-12-17): falta saber si eso es empezar ya el trabajo para que el corte sea con la mudanza de enero, o pasar producción a PostgreSQL ya, antes de AWS (b). (a) La misma noche de la mudanza a AWS, con ensayo previo; parece ser lo que aprobó Edwar. (b) Antes, en el servidor actual. (c) Después de la mudanza. DOC-32 no lo quería la misma noche: «si algo falla no se sabe si fue la mudanza o el motor» | **(a), con condiciones** que atienden esa razón: (1) **pruebas pasa a PostgreSQL al menos dos semanas antes**, así el motor ya se probó cuando llega la noche; (2) **dos ensayos completos** con copia de producción, el segundo cronometrado y con el procedimiento final; (3) **una fecha de decisión una semana antes del corte**: si el segundo ensayo no cumplió CA-01 a CA-20, Edwar elige entre mudarse con RDS para MySQL y cambiar el motor después (c) o mover la fecha. (b) no se propone: obliga a instalar PostgreSQL en el VPS que comparte SISPAM, trabajo que se pierde en enero (DOC-32 no hace casi nada en el servidor actual), y suma un corte. (c) aísla los riesgos pero cuesta dos cortes, dos avisos y armar RDS dos veces | **Sí** |
+| PA-01 | **¿Se migra, y si es así, cuándo y en qué orden?** Edwar, por escrito el 2026-12-17: «Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. Lo comunicado de palabra ese día («de inmediato») queda acotado por lo escrito: **lo inmediato es el piloto**. **Contexto, no respuesta** (lo analizado en la v0.3): (a) **junto con AWS**, la misma noche de la mudanza: un solo corte y un solo aviso, pero DOC-32 no lo quería así («si algo falla no se sabe si fue la mudanza o el motor»); lo atenúan que pruebas pase antes a PostgreSQL (por ejemplo, dos semanas), dos ensayos completos con copia de producción y una fecha de decisión antes del corte. (b) **Motor primero, en el servidor actual:** obliga a instalar PostgreSQL en el VPS que comparte SISPAM, trabajo que se pierde con la mudanza, y suma un corte. (c) **Después de la mudanza:** aísla los riesgos, pero cuesta dos cortes, dos avisos y armar RDS dos veces. No queda escrito si «motor primero en pruebas» quiere decir solo adelantar el servidor de pruebas (cabe en a) o también producción antes de AWS (b): Edwar lo precisa al decidir | **Decide Edwar, con el resultado del piloto** (sección «Resultado del piloto local»). Esta spec no propone orden ni fecha. Sea cual sea, se cumplen §3 y §4: ensayo con copia de producción antes del corte, vuelta atrás escrita antes de abrir y aviso por la campana | **Sí** |
 | PA-02 | **¿EC2 con Docker y RDS para PostgreSQL** (solo cambia el motor) **o la propuesta completa de Fargate** de la comparación (contenedores administrados, PostgreSQL Multi-AZ, balanceador, WAF…)? | **EC2 con Docker y RDS para PostgreSQL**, salvo que Edwar diga otra cosa. Fargate cambia además el cron y obliga a sacar los archivos del disco (DOC-32 C-06) en la misma mudanza. El tamaño de RDS y si va en dos zonas lo deciden DOC-32 PA-01 y PA-18 | **Sí** |
-| PA-03 | **¿Qué versión de PostgreSQL y cómo queda el ambiente local?** La versión es **PostgreSQL 18** (comunicado por Brandon el 2026-12-17; Edwar la ratifica al aprobar esta spec). Falta el ambiente local | **PostgreSQL 18 en local, GitHub Actions, pruebas y producción**, la misma versión mayor en todos; antes del primer ensayo se confirma que RDS ofrece la 18 en Ohio (`us-east-2`) con soporte estándar. En local, PostgreSQL de Laragon o el contenedor de la configuración de Docker de DOC-32; lo eligen Edwar y José en el plan. Los datos locales no se copian (son de demostración). La MySQL local deja de hacer falta cuando la suite en MySQL corra en GitHub Actions | **Sí** |
+| PA-03 | **¿Qué versión de PostgreSQL y cómo queda el ambiente local?** El piloto de Edwar usa **PostgreSQL 18** (`piloto-local.md`); que sea la versión de todos los ambientes se comunicó de palabra (PA-13). **En AWS ya hay un RDS PostgreSQL**, del que esta spec no conoce la versión, la región ni para qué ambiente es; y el piloto prohíbe conectarse a él | **PostgreSQL 18 en local, GitHub Actions, pruebas y producción**, la misma versión mayor en todos. **La versión, la región y el uso del RDS que ya existe los informa Edwar (o quien lo creó) leyéndolos en la consola de AWS, sin conectarse a la base y sin compartir contraseñas.** Si no es la 18 o no está en Ohio (`us-east-2`), Edwar decide antes del primer ensayo si se cambia o si todos los ambientes usan la del RDS; mientras tanto, el piloto sigue en 18. Se confirma también que la versión elegida tiene soporte estándar en RDS. En local, PostgreSQL de Laragon o el contenedor de la configuración de Docker de DOC-32; lo eligen Edwar y José en el plan. Los datos locales no se copian (son de demostración). La MySQL local sirve, mientras pruebas siga en MySQL, para verificar a mano lo que va a `develop` (PA-15); deja de hacer falta al cerrar el periodo de vuelta atrás (C-03) | **Sí** |
 | PA-04 | **¿Cómo se ignoran las tildes en PostgreSQL?** Es un requisito de comportamiento (§1, CA-01) | La técnica la elige el plan. Hay tres familias: guardar una versión del texto sin tildes ni mayúsculas para buscar (lo que ya hace Usuarios HC, y se prueba también en SQLite); una función de PostgreSQL que quita las tildes al comparar; o una intercalación que no las distinga. Esta spec solo pide el resultado, que se pruebe en PostgreSQL y que una búsqueda no se vuelva notablemente más lenta | Sí (el plan) |
 | PA-05 | **La «ñ».** Hoy, con la intercalación de MySQL, «pena» encuentra «Peña» y «peña» encuentra «Pena». ¿Se conserva? ¿Y en el orden alfabético? | **En la búsqueda, igual que hoy** (se confirma en el ensayo con la intercalación real, PA-12). En el orden basta que la «ñ» quede junto a la «n» (regla del español), aunque algún empate cambie de lugar | Sí (el plan) |
 | PA-06 | **¿Lo que hoy es repetido sin mayúsculas ni tildes se sigue rechazando?** Sedes, grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno, y el correo, el documento y el alias de las cuentas (también al entrar por el formulario de emergencia con el correo en otras mayúsculas) | **Sí, igual que hoy**, con el mismo mensaje. El usuario de Authentik sigue comparándose tal cual (DOC-22). Las personas de campo y Usuarios HC ya comparan cédulas y documentos normalizados: sin cambio | Sí (el plan) |
-| PA-07 | **¿Cómo queda el principio VII?** (1) SQLite y verificación a mano contra PostgreSQL, como hoy con MySQL; (2) SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria; (3) todo en PostgreSQL, también en local | **(2)** (§7). Hoy ningún flujo corre las pruebas: hay que crearlo. Durante la transición, también en MySQL | **Sí** |
+| PA-07 | **¿Cómo queda el principio VII?** (1) SQLite y verificación a mano contra PostgreSQL, como hoy con MySQL; (2) SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria; (3) todo en PostgreSQL, también en local. **Edwar decidió por escrito el 2026-12-17 que las pruebas en GitHub van solo en los PR a `main`** | **(2), en los PR a `main`** (§7): la suite completa en PostgreSQL y, durante la transición, también en MySQL, cada una con una base de usar y tirar; un fallo impide fusionar. Se suma al flujo «Pruebas» de la rama `chore/ci-runner-propio` (sin fusionar), que ya corre solo en PR a `main` y a mano; hoy corre la suite en SQLite. Los PR a `develop`: PA-15 | **Sí** |
 | PA-08 | **Migraciones que no corran en PostgreSQL.** La constitución VIII prohíbe editar una migración ya desplegada | No se edita ninguna. Si alguna de las 65 no corre de cero en PostgreSQL, se arma un **punto de partida del esquema** para PostgreSQL (la foto de todas las tablas al día del corte, de la que arrancan los ambientes nuevos y las pruebas; las migraciones nuevas siguen desde ahí), con la viñeta del principio VIII propuesta arriba. Editar una migración desplegada solo como excepción escrita por Edwar. **Diagnóstico del 2026-12-17: las 65 corren de cero en PostgreSQL 18 sin cambios, así que hoy no hace falta el punto de partida**; se vuelve a comprobar con cada migración nueva (CA-16) | Sí (el plan) |
 | PA-09 | **¿Alguna otra app, reporte o persona lee directo la base de Documenta?** ¿SISPAM comparte el servidor de MySQL de producción? | En el código no hay rastro (§8). Edwar lo confirma; en el primer ensayo se listan las cuentas de MySQL de producción con acceso a la base de Documenta. Si aparece alguna, entra en esta spec. Si SISPAM comparte el servidor de MySQL, la vuelta atrás y la baja del servidor viejo (DOC-32 C-02) no tocan su base | **Sí (corte)** |
 | PA-10 | **¿Dónde y quién hace los ensayos con copia de producción?** (Ley 1581, DOC-32 PA-15b y PA-16) | **En la cuenta de AWS aprobada** (después de DOC-32 PA-16 y PA-18), **los hace Edwar** (tiene el acceso a producción). La conversión corre dentro de AWS o en el servidor actual, nunca en un equipo personal ni en un servicio externo. Las copias se borran al terminar cada ensayo, con constancia en el historial. Sin el concepto de PA-16 no hay ensayo con copia de producción, y sin ensayo no hay corte | **Sí** |
 | PA-11 | **¿Cuánto dura el periodo de vuelta atrás y cómo se vuelve después de abrir?** | El de DOC-32 PA-09 (dos semanas sin incidentes): la MySQL de origen intacta y sin escrituras de Documenta; el procedimiento para copiar de vuelta los datos nuevos de PostgreSQL a MySQL, escrito antes del corte y **ensayado una vez** (en el segundo ensayo). Al cerrarlo, una copia final de la MySQL se guarda como respaldo el tiempo de DOC-32 PA-23 y la base de Documenta en el servidor viejo se da de baja | **Sí (corte)** |
 | PA-12 | **Datos de producción que faltan:** zona horaria de la aplicación y del servidor de MySQL, intercalación de cada tabla, versión de MySQL (DOC-32 PA-01) y tamaño de la base y de sus tablas más grandes (auditoría, marcaciones, notificaciones) | Edwar los informa **sin compartir el `.env` ni contraseñas**. Con eso el plan elige cómo copiar y estima el corte; el ensayo lo confirma (CA-05, CA-13) | **Sí (ensayo)** |
-| PA-13 | La decisión del 2026-12-17 llegó por Brandon y no está en `fuentes/` | Edwar la ratifica al aprobar esta spec y se registra como decisión (D-NN) en `fuentes/` (esta spec no escribe en `fuentes/`) | No |
-| PA-14 | **¿Alcanza el calendario?** Hoy es 17/12; la mudanza es en la segunda quincena de enero (DOC-32 PA-19), con fiestas de por medio y DOC-26, DOC-27, DOC-33 y DOC-34 en construcción con las mismas personas | El plan estima el trabajo sin inventar cifras aquí; si no cabe, decide la fecha de decisión de PA-01 | No |
+| PA-13 | **Lo del 2026-12-17, ¿qué está escrito?** Ya hay evidencia escrita de Edwar: `piloto-local.md`, en la rama `eduDev` (commit `26aa203`). Pide el piloto, fija sus reglas y dice que no aprueba la migración ni su fecha. No está en `fuentes/`. Lo que solo se comunicó de palabra (migrar «de inmediato» y PostgreSQL 18 como versión de todos los ambientes) no lo escribió Edwar | **Prevalece lo escrito.** Lo comunicado de palabra no se toma como decisión hasta que Edwar lo escriba o lo ratifique al aprobar esta spec. Si Edwar quiere, `piloto-local.md` se registra como fuente (F-NN) o como decisión (D-NN) en `fuentes/` (esta spec no escribe en `fuentes/`) | No |
+| PA-14 | **¿Alcanza el calendario?** Hoy es 17/12. Edwar revisa el resultado del piloto la semana del 21 de diciembre, y el piloto no toca la entrega del lunes 21. La mudanza es en la segunda quincena de enero (DOC-32 PA-19), con fiestas de por medio y DOC-26, DOC-27, DOC-33, DOC-34, DOC-37 y DOC-38 en construcción con las mismas personas | El plan estima el trabajo sin inventar cifras aquí; Edwar lo tiene en cuenta al decidir PA-01 | No |
+| PA-15 | **¿La suite en PostgreSQL también debe correr en los PR a `develop`?** Edwar decidió que en GitHub van solo en los PR a `main`. Pero `develop` despliega solo al servidor de pruebas, y lo que falla solo en PostgreSQL (crear un caso, atender una derivación: §6) no lo ve SQLite: con pruebas ya en PostgreSQL, un PR a `develop` podría dejar ese servidor sin crear casos hasta que alguien lo note. Y si alguna prueba corre solo en PostgreSQL (PA-04), con SQLite en local nadie la corre antes de fusionar a `develop`, aunque la constitución VII pide que todas pasen antes de fusionar | **Mientras pruebas siga en MySQL, no**: basta lo que decidió Edwar y, como hoy con MySQL, verificar a mano contra PostgreSQL las consultas con agrupación, JSON, bloqueos o búsquedas (el flujo «Pruebas» se puede correr a mano sobre una rama). **Desde que pruebas pase a PostgreSQL, sí**: también en los PR a `develop`, solo la suite en PostgreSQL (la de MySQL sigue solo en los PR a `main`). Lo decide Edwar | Antes de que pruebas pase a PostgreSQL |
 
 ## Criterios de aceptación
 
@@ -398,20 +448,20 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-13 | Hubo al menos un ensayo completo (propuesta: dos) con copia de producción en el lugar de PA-10: conteo de filas tabla por tabla igual; muestra campo por campo igual (textos con tildes, «ñ» y emojis, fechas, horas, JSON, coordenadas); derivaciones eliminadas siguen eliminadas; duración del corte medida | Por construir (informe del ensayo, sin datos personales) |
+| CA-13 | Hubo al menos un ensayo completo (propuesta: dos) con copia de producción en el lugar de PA-10: conteo de filas tabla por tabla igual; muestra campo por campo igual (textos con tildes, «ñ» y emojis, fechas, horas, JSON, coordenadas); derivaciones y componentes eliminados siguen eliminados; duración del corte medida | Por construir (informe del ensayo, sin datos personales) |
 | CA-14 | Después de la copia, el primer registro nuevo de cada tabla principal (documento, versión, marcación, novedad, caso de derivación y de CCTV, supervisión, ficha, estadía, auditoría, aviso) se guarda sin error y con un número mayor que todos los copiados | Por construir (verificación en el ensayo) |
 | CA-15 | EPP recibidos, «¿Se cumplió?» y «¿Se hizo la derivación?» tienen, en PostgreSQL, el mismo número de Sí, de No y de sin respuesta que en MySQL | Por construir (verificación en el ensayo) |
 | CA-16 | Todas las migraciones corren de cero en un PostgreSQL vacío en GitHub Actions (o desde el punto de partida de PA-08), las reversibles se revierten, y después del corte desplegar no vuelve a correr ninguna ya aplicada | Por construir (verificación en GitHub Actions y en el ensayo) |
 | CA-17 | Los usuarios recibieron por la campana, al menos el día anterior, el aviso del mantenimiento y de volver a iniciar sesión; durante el corte la aplicación estuvo en mantenimiento con el cron apagado, y el corte duró lo medido en el ensayo o menos, dentro de la franja de DOC-32 PA-08 | Por construir (verificación) |
 | CA-18 | Desde el comienzo del corte y hasta el fin del periodo de vuelta atrás, la base MySQL de origen no recibió escrituras de Documenta: conteo de filas y última fecha de cambio iguales a las del cierre del corte | Por construir (verificación al abrir, a la semana y al cerrar el periodo) |
 | CA-19 | La vuelta atrás antes de abrir se ensayó (el servidor viejo reabrió con su MySQL y funcionó), y la de después de abrir (PA-11) estaba escrita antes del corte y ensayada una vez | Por construir (verificación en el ensayo) |
-| CA-20 | La copia de producción solo estuvo en los lugares de PA-10; nunca en un equipo personal ni pasó por una IA o servicio externo; las copias de cada ensayo se borraron y el historial lo dice (fecha y quién) | Por construir (verificación documental) |
+| CA-20 | La copia de producción solo estuvo en los lugares de PA-10; nunca en un equipo personal ni en el piloto local, ni pasó por una IA o servicio externo; las copias de cada ensayo se borraron y el historial lo dice (fecha y quién) | Por construir (verificación documental) |
 
 ### Pruebas
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-21 | En cada PR hacia `develop` y `main`, GitHub Actions corre la suite completa en PostgreSQL (versión de PA-03) y, hasta el fin del periodo de vuelta atrás, también en MySQL; un PR con una prueba rota no se puede fusionar | Por construir (verificación: un PR de ensayo con una prueba rota queda bloqueado) |
+| CA-21 | En cada PR hacia `main`, GitHub Actions corre la suite completa en PostgreSQL (versión de PA-03) y, hasta el fin del periodo de vuelta atrás, también en MySQL, cada una con una base creada para esa corrida y borrada al terminar; un PR con una prueba rota no se puede fusionar. En los PR a `develop`, lo que decida Edwar en PA-15 | Por construir (verificación: un PR de ensayo hacia `main` con una prueba rota queda bloqueado, y al terminar la corrida no queda ninguna base de ella) |
 | CA-22 | La suite completa pasa en SQLite y en PostgreSQL; las pruebas que hoy se saltan fuera de MySQL (el bloqueo al atender un caso de Seguridad CCTV) corren en PostgreSQL | Por construir (verificación) |
 
 ### Ambientes
@@ -419,7 +469,7 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 | CA | Criterio | Prueba |
 |---|---|---|
 | CA-23 | Una persona arma Documenta de cero en PostgreSQL en su equipo siguiendo `docs/INICIO.md` actualizado; los datos de demostración y la simulación de turnos funcionan | Por construir (verificación) |
-| CA-24 | Pruebas (`develop`) corrió en PostgreSQL el tiempo de PA-01 antes del corte de producción, sin incidentes del motor | Por construir (verificación) |
+| CA-24 | Pruebas (`develop`) corrió en PostgreSQL antes que producción, el tiempo que fije Edwar al decidir PA-01 (propuesta en §8: al menos dos semanas), sin incidentes del motor | Por construir (verificación) |
 | CA-25 | Producción corre en RDS para PostgreSQL, con la versión de PA-03, sin puerta a internet y con la conexión cifrada | Por construir (verificación, con DOC-32 CA-24) |
 | CA-26 | Queda escrito (PA-09) que ninguna otra app, reporte o persona lee la base de Documenta directo, o la que lo hace se adaptó y se probó antes del corte | Por construir (verificación documental) |
 
@@ -427,7 +477,7 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-27 | Antes del corte, las verificaciones contra MySQL de DOC-26 (UHC-17), DOC-27, DOC-33 (CCTV-10, CCTV-11) y DOC-34 se repitieron en PostgreSQL, con su resultado en el `tasks.md` de cada una | Por construir (verificación) |
+| CA-27 | Antes del corte, las verificaciones contra MySQL de DOC-26 (UHC-17), DOC-27, DOC-33 (CCTV-10, CCTV-11), DOC-34 y DOC-37 (CA-14, CA-23 y CA-25, y revertir cada migración nueva, CA-26) se repitieron en PostgreSQL, con su resultado en el `tasks.md` de cada una; las migraciones de DOC-37 corren de cero en PostgreSQL y los componentes eliminados siguen eliminados después de la copia. DOC-38, que no cambia la base, pasa sus pruebas en PostgreSQL | Por construir (verificación) |
 | CA-28 | Hasta el corte, lo que se publica en producción sigue funcionando en MySQL: la suite en MySQL de CA-21 pasa en cada PR a `main` | Por construir (verificación) |
 
 ### Monitoreo
@@ -440,15 +490,17 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 
 - **Reglas de negocio `RN-NN`:** ninguna. La spec exige que todo se comporte igual que hoy.
 - **Constitución:** la enmienda de arriba (fila «Base de datos», principio VII y, según PA-08, una
-  viñeta del VIII). Lo decide Edwar.
+  viñeta del VIII), solo si Edwar decide migrar. Lo decide Edwar.
 - **DOC-32:** los cambios de la tabla de arriba. Lo decide Edwar.
 
-**Documentación a corregir** (al aprobarse; no se editó nada):
+**Documentación a corregir** (si Edwar decide migrar; no se editó nada):
 
 - **`CLAUDE.md`:** «MySQL en local y en los servidores; las pruebas corren en SQLite»; la lección
   «SQLite deja pasar consultas que MySQL rechaza» (pasa a PostgreSQL y suma los bloqueos y el
   `Rule::exists(...)->where('col', false)`, que en PostgreSQL da error en vez de no encontrar); el
-  checklist de producción (`pdo_mysql` → `pdo_pgsql`).
+  checklist de producción (`pdo_mysql` → `pdo_pgsql`); y, cuando se fusione
+  `chore/ci-runner-propio`, su sección «GitHub Actions» (la suite en PostgreSQL y en MySQL en los
+  PR a `main`).
 - **`docs/INICIO.md`:** stack, «Crear la base de datos» (comando de MySQL y `pdo_mysql`). Ya de paso:
   dice «No se usa `SoftDeletes`», y las derivaciones sí lo usan (RN-35).
 - **`.claude/agents/arquitecto.md`, `backend.md` y `qa.md`:** dicen verificar contra MySQL.
@@ -461,25 +513,36 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 
 - **Constitución, «Stack aprobado» y principio VII:** dicen MySQL. Esta spec propone la enmienda y
   no modifica `constitution.md`. Edwar la aprueba.
+- **Lo comunicado de palabra frente a lo escrito (resuelta en la v0.4):** Brandon comunicó el
+  2026-12-17 «migrar a PostgreSQL con AWS, de inmediato»; Edwar escribió ese mismo día «Este piloto
+  no aprueba la migración ni su fecha». Prevalece lo escrito: esta spec ya no da la migración por
+  decidida (PA-01, PA-13).
 - **DOC-32 (Borrador v0.6):** Edwar decidió el 2026-11-23 RDS para MySQL y PostgreSQL después
-  (PA-10, PA-11, PA-24). La decisión nueva **llegó por Brandon, no directamente de Edwar**, y no
-  está en `fuentes/`: vale cuando Edwar la ratifique al aprobar esta spec (PA-13).
+  (PA-10, PA-11, PA-24), y DOC-32 lo sigue diciendo. Edwar escribe ahora que en AWS ya hay un RDS
+  PostgreSQL: no se sabe si hay también uno de MySQL ni para qué ambiente es el de PostgreSQL
+  (PA-03). Que exista dice que ya hay cuenta de AWS; a nombre de quién y con qué presupuesto sigue
+  en DOC-32 PA-18, y llevar datos personales allí sigue esperando el concepto jurídico de DOC-32
+  PA-16 (§5). Esta spec no da esas preguntas por resueltas.
 - **Constitución VIII («nunca se edita una migración ya desplegada»):** si alguna migración no
   corre en PostgreSQL, choca con esta regla. PA-08 propone cómo cumplirla.
 - **Constitución VII («todas las pruebas pasan antes de fusionar»):** hoy no lo verifica ninguna
-  máquina; con esta spec, GitHub Actions lo hace.
+  máquina; con esta spec, GitHub Actions lo hace en los PR a `main`. En los PR a `develop` sigue
+  dependiendo de correr la suite en local, y las pruebas que solo corran en PostgreSQL no las corre
+  SQLite (PA-15).
 - **La razón de DOC-32 para no cambiar el motor la misma noche** sigue en pie si no se prueba antes.
-  PA-01 la atiende con pruebas en PostgreSQL primero, dos ensayos y una fecha de decisión.
+  Es una de las cosas que Edwar pesa en PA-01 con el resultado del piloto.
 - **Dos motores a la vez durante semanas:** todo cambio debe funcionar en SQLite, MySQL y
-  PostgreSQL hasta el corte. Es más trabajo para cada tarea de DOC-26, DOC-27, DOC-33 y DOC-34.
+  PostgreSQL hasta el corte. Es más trabajo para cada tarea de DOC-26, DOC-27, DOC-33, DOC-34,
+  DOC-37 y DOC-38.
 - **Calendario:** fiestas de fin de año, cuatro funcionalidades en construcción y la mudanza en
   enero (PA-14).
 - **SISPAM en el mismo VPS de producción** (`docs/context/project.md`): DOC-32 no lo menciona. La
   vuelta atrás y la baja del servidor viejo (DOC-32 C-02) deben tenerlo en cuenta (PA-09).
-- **Lo que hoy fallaría en PostgreSQL** (ver «Lo encontrado en el código»): crear casos de
-  derivación y de Seguridad CCTV, la carga masiva, desactivar una sede, la analítica de supervisión
-  y el mensaje de ficha repetida en Usuarios HC. Ninguna prueba lo detecta hoy porque corren en
-  SQLite.
+- **Lo que hoy fallaría en PostgreSQL** (ver «Lo encontrado en el código» y «Resultado del piloto
+  local»): crear casos de derivación y de Seguridad CCTV, la carga masiva, desactivar una sede,
+  atender una derivación, la analítica de supervisión, el mensaje de ficha repetida en Usuarios HC,
+  un tiempo en calle de 65 535 y una dirección mal escrita. Ninguna prueba lo detecta hoy porque
+  corren en SQLite.
 
 ## Decisiones
 
@@ -488,22 +551,44 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 - Documenta se muda a AWS, región Ohio (`us-east-2`), probablemente en enero de 2027.
 - En AWS: EC2 con Docker y RDS para MySQL; PostgreSQL se evaluaría después de la mudanza.
 
-**Edwar, 2026-12-17 (comunicada por Brandon el 2026-12-17; Edwar la ratifica al aprobar esta
-spec):**
+**Edwar, 2026-12-17, por escrito** (`piloto-local.md`, rama `eduDev`, commit `26aa203`; prevalece
+sobre lo comunicado de palabra ese mismo día):
 
-- **Migrar a PostgreSQL con AWS.**
-- **De inmediato**: Edwar pide que la migración se haga ya. Qué significa para la fecha del corte
-  lo decide PA-01.
-- **PostgreSQL 18** (PA-03).
+- **Piloto local, ya:** «Queremos saber qué pasaría si migramos, incluso en los peores casos».
+  **«Este piloto no aprueba la migración ni su fecha»**, y no toca la entrega del lunes 21.
+- **Reglas del piloto:**
+  - todo en el equipo de Brandon, con PostgreSQL 18 en Docker y datos de demostración; **nunca con
+    una copia de producción**;
+  - en la rama `ensayo/postgresql`, sacada de `develop`, que no se fusiona ni lleva PR;
+  - sin usar «Desplegar» en GitHub con esa rama (reemplazaría el sitio de pruebas);
+  - **sin conectarse al RDS de AWS**;
+  - sin arreglar el código todavía: un cambio mínimo para seguir probando queda solo en la rama de
+    ensayo, anotado.
+- **En AWS ya hay un RDS PostgreSQL** (PA-03).
+- **El orden de la mudanza** (motor primero en pruebas, o junto con AWS) **lo decide Edwar con el
+  resultado del piloto** (PA-01).
+- **Las pruebas en GitHub van solo en los PR a `main`** (§7, PA-07; `develop`, PA-15).
+- El resultado del piloto se entrega en la tabla «Resultado del piloto local», al final de esta
+  spec, incluido lo que no se alcance a probar, y se revisa la semana del 21 de diciembre.
+- Esta spec pasa a ser **DOC-39**: DOC-35 ya es «Contraseña personalizada».
+
+**Comunicado de palabra por Brandon, 2026-12-17** (Edwar no lo escribió; no son decisiones
+mientras no las escriba o las ratifique al aprobar esta spec, PA-13):
+
+- Migrar a PostgreSQL con AWS, **de inmediato**. Lo escrito el mismo día lo acota: lo inmediato es
+  el piloto; la migración y su fecha, según su resultado (PA-01).
+- PostgreSQL 18 en todos los ambientes. El piloto de Edwar usa esa versión; la del RDS que ya
+  existe se confirma en PA-03.
 
 **Propuesto y pendiente de Edwar** (no son decisiones todavía):
 
-- El motor cambia la misma noche de la mudanza, con pruebas en PostgreSQL primero, dos ensayos y
-  fecha de decisión (PA-01).
+- Si se migra, cuándo y en qué orden: **sin propuesta**; lo decide Edwar con el resultado del
+  piloto (PA-01).
 - EC2 con Docker y RDS para PostgreSQL, no Fargate (PA-02).
 - Misma versión de PostgreSQL en todos los ambientes (PA-03).
 - Búsqueda y repetidos como hoy, sin distinguir mayúsculas ni tildes (PA-05, PA-06).
-- SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria (PA-07).
+- SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria en los PR a
+  `main` (PA-07); en los PR a `develop`, desde que pruebas pase a PostgreSQL (PA-15).
 - No editar migraciones desplegadas; punto de partida del esquema si hace falta (PA-08).
 - Ensayos en la cuenta de AWS aprobada, por Edwar, con borrado de las copias (PA-10).
 
@@ -516,10 +601,57 @@ spec):**
 | C-03 | Al cerrar el periodo de vuelta atrás: quitar la suite en MySQL de GitHub Actions, `pdo_mysql` de la imagen de PHP y las menciones a MySQL que queden en la documentación |
 | C-04 | Revisar si la auditoría y la configuración de los componentes ganan algo con el tipo JSON propio de PostgreSQL, si algún día se busca dentro de ellas |
 
+## Resultado del piloto local
+
+Es la entrega que pide Edwar en `piloto-local.md` (rama `eduDev`, 2026-12-17), y la revisa la
+semana del 21 de diciembre. El piloto se hace en el equipo de Brandon, con PostgreSQL 18 en Docker
+y datos de demostración, **nunca con una copia de producción** y sin conectarse al RDS de AWS.
+**No aprueba la migración ni su fecha.**
+
+Las primeras filas, hasta la de la prueba que se salta, salen del diagnóstico del 2026-12-17
+([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)), hecho antes del piloto sobre esta rama
+(`brandondev`, commit `bb16b97`), con una base vacía y los datos de las pruebas automáticas. Hay
+una fila por cada causa de las 50 pruebas que fallan solo en PostgreSQL. Las filas de la sección 2
+en adelante salen de la rama de ensayo, y cada una dice su rama y su commit. «Error del servidor» es
+la página de error que ve la persona en vez de lo que esperaba.
+
+| Qué probé | Qué pasó | ¿Se pierden datos? | Cómo se arregla o se evita | ¿Impide migrar? |
+|---|---|---|---|---|
+| Las 65 migraciones, de cero, en un PostgreSQL 18 vacío | Corren todas sin errores y crean las mismas 53 tablas. También en PostgreSQL 17 | No: no había datos que perder | Nada que arreglar. Se repite con cada migración nueva (CA-16); las dos que llegaron a `develop` el 2026-12-17 ya se probaron (filas de la sección 2, más abajo) | No |
+| La suite completa (1326 pruebas) en PostgreSQL 18, frente a la misma en SQLite | 1276 pasan igual que en SQLite. **50 fallan solo en PostgreSQL**, por 8 causas (filas siguientes). 3 fallan también en SQLite, por cómo está armado el equipo y no por el motor. 1 se salta (última fila) | Ver cada causa | Ver cada causa | Ver cada causa |
+| Causa 1 · Crear un caso de derivación o de Seguridad CCTV, la carga masiva de casos y desactivar una sede (25 pruebas: 5 directas y 20 en cadena, porque el caso no llega a existir) | **Error del servidor.** Para numerar el caso, o para contar las personas dentro de la sede, se bloquea y se cuenta a la vez, y PostgreSQL no lo acepta. No se crea ningún caso ni se desactiva la sede | No se daña nada de lo guardado. El caso que se intentaba crear no queda guardado: lo escrito se pierde, y repetirlo da el mismo error | Cambiar cómo se numera y cómo se cuentan las personas dentro, sin perder «el código nunca se repite» (RN-29) ni «no se desactiva una sede con personas dentro», también con dos personas a la vez (§6, CA-09) | **Sí, hasta arreglarlo** |
+| Causa 2 · La página de supervisión y su analítica (7 pruebas) | **Error del servidor**: la cuenta de casos escalados compara un sí/no con un número, y PostgreSQL no lo acepta | No: es una consulta; no guarda ni borra nada. Pero la página no abre | Comparar el sí/no como sí/no; mismas cifras que en MySQL (§6, CA-08) | **Sí, hasta arreglarlo** |
+| Causa 3 · Atender un caso de derivación (9 pruebas: 5 directas y 4 en cadena). Es el fallo confirmado del retiro de los avisos de la campana (`DerivacionPendiente`) | **Error del servidor.** Al atender, se buscan los avisos del caso dentro de su contenido, que la base guarda como texto y no como JSON; PostgreSQL no busca así dentro de un texto, y lo que sigue en la misma operación también falla | No se daña nada de lo guardado. Que la atención no quede a medias (el caso, sus fotos y la hora de cierre) no se midió: se comprueba en el recorrido a mano (piloto, sección 3) | Buscar el caso en sus avisos de una forma que sirva en los dos motores (§6, CA-30) | **Sí, hasta arreglarlo** |
+| Causa 4 · Tiempo en calle de 65 535 en la caracterización de Usuarios HC (1 prueba) | **Error del servidor** en vez de guardarse: las columnas «sin signo» llegan solo a 32 767 en PostgreSQL y la pantalla deja pasar hasta 65 535 | No se daña nada de lo guardado; esa ficha no se guarda. Si alguna fila copiada pasara de 32 767, la copia no la aceptaría: se revisa al copiar (piloto, secciones 4 y 5) | Que la pantalla y la base acepten lo mismo: hasta 65 535 y nada negativo (§6, CA-31) | **Sí, hasta arreglarlo** (pasa solo con un valor fuera de lo común, pero la persona ve un error) |
+| Causa 5 · Una dirección o una cédula mal formada: documentos, estadías y la cédula de Seguridad CCTV (3 pruebas) | **Error del servidor** en vez de «No encontrado» | No | Que un valor mal formado responda «No encontrado» (§6, CA-07) | **Sí, hasta arreglarlo** |
+| Causa 6 · Crear una ficha de Usuarios HC con un documento repetido (1 prueba) | La base sí rechaza el repetido, pero la persona ve un **error del servidor** en vez del mensaje de documento repetido: PostgreSQL avisa con otro código | No: la ficha repetida no se guarda, como debe ser | Reconocer el aviso de dato repetido de los dos motores, sin seguir trabajando en una operación que ya falló (§6, CA-10) | **Sí, hasta arreglarlo** |
+| Causa 7 · Tres pruebas que provocan a propósito el error de una regla de la base y siguen consultando (versiones de documentos y Usuarios HC) | Falla la prueba, no la aplicación: **la regla de la base sí funcionó**. En PostgreSQL, después de un error, la operación no deja seguir hasta deshacerla | No | Adaptar las tres pruebas. En la aplicación, el diagnóstico solo lo vio dentro de las causas 3 y 6 | No |
+| Causa 8 · Buscar personas de campo por nombre (1 prueba) | «restrepo» ya no encuentra «María Restrepo»: la búsqueda distingue mayúsculas. **Las tildes y la «ñ» no se midieron**: ninguna prueba las busca | No se pierde nada, pero la persona no encuentra lo que existe | Que todas las búsquedas ignoren mayúsculas y tildes como hoy (PA-04, PA-05, CA-01) | **Sí, hasta arreglarlo** |
+| La prueba del bloqueo al atender un caso de Seguridad CCTV | Se salta: está escrita para correr solo en MySQL. En PostgreSQL ese bloqueo **no se probó** | No se sabe | Habilitarla también en PostgreSQL (CA-22) | No se sabe hasta correrla |
+| Sección 2 · Las dos migraciones que llegaron a `develop` el 2026-12-17 (la de «Contraseña personalizada», DOC-35, y la de componentes, DOC-37), sobre una base que ya tenía las 65 y filas guardadas: dos cuentas y un componente creados antes. Rama `ensayo/postgresql` (sacada de `develop`, commit `047f609`), PostgreSQL 18.7 | Se aplican sin error. Las cuentas que ya existían quedan **sin obligación de cambiar la contraseña**: nadie queda obligado de golpe, como pide DOC-35. Los componentes que ya existían quedan sin autor y sin borrar. Si se borrara la cuenta que creó un componente, el componente quedaría sin autor, igual que en MySQL | No | Nada que arreglar | No |
+| Sección 2 · Las 67 migraciones (las 65 y las dos nuevas), de cero en una base vacía, y después revertirlas todas. Misma rama y motor | Corren en 5,2 s y crean 53 tablas. Se revierten todas sin error (queda solo el registro de migraciones) y vuelven a correr sin error | No | Nada que arreglar | No |
+| Sección 2 · La suite completa de `develop` (1437 pruebas, 111 más que en el diagnóstico), corrida sola en PostgreSQL 18.7. Misma rama | **Las mismas 50 pruebas fallan solo en PostgreSQL, por las mismas 8 causas; ninguna nueva.** Lo construido de «Contraseña personalizada» (DOC-35) y de la entrega 1 de DOC-37 no agrega fallas propias de PostgreSQL. En SQLite fallan 2, las mismas que ya fallaban en `main` (`EnvioPublicoTest::test_un_exe_renombrado_a_pdf_se_rechaza` y `CargarTest::test_doc34_ca07…`): no dependen del motor. 1 se salta, la de MySQL de siempre | Ver cada causa | Las de cada causa, arriba. **Ojo:** correr dos suites a la vez en la misma carpeta da fallas falsas, porque comparten la carpeta de archivos de prueba; así aparecieron 3 fallas que desaparecieron al correrlas solas. Cada suite se corre sola | Ver cada causa |
+| Datos de demostración en PostgreSQL, para el recorrido: los cuatro que hay (`DatabaseSeeder`, `DemoTurnosSeeder`, `DemoUsuariosHcSeeder` y `DemoIngresosEgresosSeeder`). Misma rama | Corren sin error, en 2,1 s, 37 s, 3,6 s y 2,0 s | No | Nada que arreglar | No |
+| Sección 3, primera parte · Abrir pantallas, sin guardar nada, con la cuenta de administración local. Son 43, en todos los componentes de demostración: documentos, carpetas, tipos, custodia, enlaces, avisos, usuarios, auditoría, campana, perfil, manual, componentes, personas de campo, tipos de turno, puntos críticos, marcaciones y su Excel, «En turno», novedades y su Excel, derivaciones (lista, crear y Excel), Seguridad CCTV (lista, nuevo, reporte y Excel), Usuarios HC (lista y nueva) e Ingresos y egresos (lista y cierres). Misma rama | **Todas abren, menos Supervisión y su Excel**: error del servidor, por la causa 2. Ningún componente de demostración trae encendido Seguridad CCTV, tampoco en MySQL: se le encendió a «DEMO · Calle» solo en la base de ensayo, para poder abrirlo | No: no se guardó nada | Supervisión: arreglar la causa 2. Guardar (crear casos, atender, la carga masiva, desactivar sedes) falla por las causas 1 y 3, como dicen sus filas. **El recorrido a mano de Brandon sigue pendiente** | **Sí, hasta arreglar la causa 2** |
+
+Las demás filas (el recorrido a mano de la sección 3, la copia de los datos de demostración de
+MySQL a PostgreSQL de la sección 4 y los diez «¿qué pasa si…?» de la sección 5) se agregan a medida
+que se prueban. **Lo que no se alcance a probar también se agrega**, con «No se probó» en «Qué
+pasó».
+
+**Arreglos en la rama de ensayo.** El 2026-12-17 Brandon pidió que Documenta quede funcionando
+completo en PostgreSQL en su equipo. Los arreglos se hacen **solo en la rama `ensayo/postgresql`**,
+según la regla de Edwar («No arregles el código todavía. Si necesitas un cambio mínimo para seguir
+probando, déjalo solo en la rama de ensayo y anótalo»), y cada uno queda anotado en
+`ensayo-cambios.md`, en esa rama. Cuando estén, sus resultados entran a esta tabla. No llegan a
+`develop` ni a `main` sin la decisión de Edwar.
+
 ## Historial de cambios
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.4 | 2026-12-17 | Más tarde el mismo día: «Resultado del piloto local» suma lo medido en la rama `ensayo/postgresql` (commit `047f609`, PostgreSQL 18.7): la sección 2 (las dos migraciones nuevas, las 67 de cero y revertidas, la suite de `develop` con las mismas 50 fallas y ninguna nueva), los datos de demostración y la primera parte de la sección 3 (43 pantallas abiertas sin guardar; falla Supervisión, causa 2). Nota de los arreglos en la rama de ensayo |
+| 0.4 | 2026-12-17 | Ajustes que pidió Edwar por escrito en `piloto-local.md` (rama `eduDev`, sección 1). **El número pasa de DOC-35 a DOC-39** (DOC-35 ya es «Contraseña personalizada»), también en el diagnóstico y en el índice. «Fuentes» y PA-01: en AWS ya hay un RDS PostgreSQL y el orden de la mudanza lo decide Edwar con el resultado del piloto; PA-01 deja de proponer la opción (a) y PA-03 pide la versión del RDS sin conectarse a él. Las pruebas en GitHub, solo en los PR a `main` (§7, §8, PA-07, CA-21 y enmienda al VII), con la rama `chore/ci-runner-propio` como contexto; nueva PA-15 para los PR a `develop`. DOC-37 y DOC-38 en §9 y CA-27; el borrado lógico de componentes (DOC-37) en §0, §3 y CA-13. **Prevalece lo escrito sobre lo comunicado de palabra:** la migración y su fecha no están aprobadas («Problema», «Decisiones», PA-01, PA-13). Nuevas decisiones de Edwar del 2026-12-17 y nueva sección «Resultado del piloto local», con lo ya medido en el diagnóstico |
 | 0.3 | 2026-12-17 | Diagnóstico en PostgreSQL 18 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)): las 65 migraciones corren sin cambios (PA-08); 50 pruebas fallan solo en PostgreSQL. Se corrige §0 (sí se busca dentro de los avisos de la campana) y se agregan los números «sin signo» y los errores dentro de una transacción (§0, §6, «Lo encontrado en el código»); nuevos CA-30 y CA-31 |
 | 0.2 | 2026-12-17 | Quien comunicó la decisión es Brandon (no Geancarlo). Edwar pide la migración **de inmediato**: queda en «Decisiones» y en PA-01. La versión es **PostgreSQL 18** (PA-03) |
 | 0.1 | 2026-12-17 | Borrador. Parte de la decisión de migrar a PostgreSQL con AWS, comunicada por Brandon el 2026-12-17 (Edwar la ratifica al aprobar esta spec), de DOC-32 §5 y de la lectura del código. Propone la enmienda a la constitución (Stack, VII y, según PA-08, VIII) y los cambios a DOC-32, sin modificarlos |
