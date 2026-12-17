@@ -76,13 +76,21 @@ class Derivacion extends Model
     public static function reglas(int $componenteId): array
     {
         return [
-            'nodo_id' => ['required', Rule::exists('nodos', 'id')->where('componente_id', $componenteId)->where('activo', true)],
+            'nodo_id' => self::reglaNodo($componenteId),
             'fecha_requerimiento' => ['required', 'date', 'before_or_equal:today'],
             'hora_requerimiento' => ['required', 'date_format:H:i'],
             'entidad' => ['required', 'string', 'max:255'],
             'descripcion' => ['required', 'string', 'max:5000'],
             'ubicacion' => ['required', 'string', 'max:500'],
         ];
+    }
+
+    /** DOC-37 (CA-18/19): el nodo es obligatorio solo si el componente tiene uno activo; sin nodos, `exclude` lo saca de lo validado (queda null). */
+    public static function reglaNodo(int $componenteId): array
+    {
+        return Componente::withoutGlobalScopes()->findOrFail($componenteId)->usaNodos()
+            ? ['required', Rule::exists('nodos', 'id')->where('componente_id', $componenteId)->where('activo', 1)]
+            : ['exclude'];
     }
 
     /** Corregir la hora de una ya solucionada. */

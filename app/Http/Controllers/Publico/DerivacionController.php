@@ -25,7 +25,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -221,7 +220,7 @@ class DerivacionController extends Controller
         $imagen = ['required', 'image', 'mimetypes:'.implode(',', config('repositorio.formatos.imagenes.mimetypes')), 'max:'.config('repositorio.tamano_maximo_kb')];
 
         $datos = $peticion->validate([
-            'nodo_id' => ['required', Rule::exists('nodos', 'id')->where('componente_id', $enlace->componente_id)->where('activo', 1)],
+            'nodo_id' => Derivacion::reglaNodo($enlace->componente_id),
             'gestion_realizada' => ['required', 'string', 'min:10', 'max:2000'],
             'cumplio_requerimiento' => ['required', 'boolean'],
             'observacion' => ['required_if:cumplio_requerimiento,0', 'nullable', 'string', 'max:5000'],
@@ -272,7 +271,7 @@ class DerivacionController extends Controller
                     'nombre' => $colaborador->nombre,
                     'cargo' => $colaborador->cargo,
                     'enlace_turno_id' => $enlace->id,
-                    'nodo_id' => (int) $datos['nodo_id'],
+                    'nodo_id' => $datos['nodo_id'] ?? null,
                     'cumplio_requerimiento' => (bool) $datos['cumplio_requerimiento'],
                     'observacion' => $datos['observacion'] ?? null,
                     'gestion_realizada' => $datos['gestion_realizada'],

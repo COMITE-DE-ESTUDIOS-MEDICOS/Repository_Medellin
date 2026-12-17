@@ -128,6 +128,7 @@ class DerivacionController extends Controller
             'contingencia' => $contingencia,
             'colaboradores' => $contingencia ? Colaborador::activos()->where('componente_id', $derivacion->componente_id)->orderBy('nombre')->get() : collect(),
             'nodosActivos' => $contingencia ? $derivacion->componente->nodos()->activos()->orderBy('nombre')->get() : collect(),
+            'usaNodos' => $derivacion->componente->usaNodos(),
         ]);
     }
 
@@ -138,6 +139,7 @@ class DerivacionController extends Controller
         return view('admin.turnos.derivaciones.edit', [
             'derivacion' => $derivacion,
             'nodos' => $derivacion->componente->nodos()->activos()->orderBy('nombre')->get(),
+            'usaNodos' => $derivacion->componente->usaNodos(),
             'horas' => request()->user()->can('corregirHoras', $derivacion),
         ]);
     }
@@ -261,7 +263,7 @@ class DerivacionController extends Controller
         $datos = $request->validate([
             'colaborador_id' => ['required', Rule::exists('colaboradores', 'id')
                 ->where('dependencia_id', $derivacion->dependencia_id)->where('componente_id', $derivacion->componente_id)->where('activo', 1)],
-            'nodo_id' => ['required', Rule::exists('nodos', 'id')->where('componente_id', $derivacion->componente_id)->where('activo', 1)],
+            'nodo_id' => Derivacion::reglaNodo($derivacion->componente_id),
             'atendida_at' => ['required', 'date', 'before_or_equal:now'],
             'gestion_realizada' => ['required', 'string', 'min:10', 'max:2000'],
             'cumplio_requerimiento' => ['required', 'boolean'],
@@ -292,7 +294,7 @@ class DerivacionController extends Controller
                 'cedula' => $colaborador->documento,
                 'nombre' => $colaborador->nombre,
                 'cargo' => $colaborador->cargo,
-                'nodo_id' => $datos['nodo_id'],
+                'nodo_id' => $datos['nodo_id'] ?? null,
                 'atendida_at' => $cierre,
                 'hora_respuesta' => $cierre->format('H:i'),
                 'cumplio_requerimiento' => (bool) $datos['cumplio_requerimiento'],
