@@ -5,11 +5,11 @@
 | Historia | DOC-37 |
 | Tipo | Historia de usuario · cambia RN-01, RN-08, RN-12, RN-29, RN-49 y RN-51; agrega RN-72 y RN-73 (ver «Reglas que cambian») · v0.2: los módulos pasan a una tabla y la migración de Documentos va por pasos seguros |
 | Estado | **Aprobada (Edwar, 2026-12-15)** |
-| Versión | 0.7 |
+| Versión | 0.8 |
 | Fuentes | Decisiones de Edwar del 2026-12-15 (v0.2, ver «Decisiones»). Pedido de Edwar, 2026-12-15: «quiero que yo pueda crear componentes libremente y con los módulos que existan, seleccionables, como el de documentos, y que eso se pueda asignar y sean de ese componente, y que no sea obligatorio un nodo; además, si necesito crear módulos, como estamos haciendo con Estabilización, ahí sí metamos código, pero que sean asignables allí» |
 | Base | DOC-25 (acceso por componente), que dejó Documentos solo en Calle y dijo: «Si otro componente lo necesita, va en una spec propia». Esta es esa spec |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Edwar, 2026-12-15, con las decisiones D-1 a D-12 y las propuestas de las PA abiertas |
+| Aprobó (Dueño de Producto) | Edwar, 2026-12-15, con las decisiones D-1 a D-12 y las propuestas de las PA abiertas. D-13 (v0.8, calendario): Edwar, 2026-12-16 |
 
 ## Problema
 
@@ -225,8 +225,10 @@ Va así, y cada paso se comprueba antes del siguiente:
 7. **Cada migración con su reversa**, por si hay que devolverse.
 
 El despliegue corre las migraciones solo (`bin/deploy.sh`): por eso los pasos 2, 3 y 4 van en
-entregas distintas y el comando del paso 2 se corre a mano, después de revisar la copia de
-seguridad.
+despliegues distintos y el comando del paso 2 se corre a mano, después de revisar la copia de
+seguridad. Juntar las entregas 3 y 4 (v0.8, D-13) no quita ningún paso: una sola entrega puede salir
+en más de un despliegue. Lo que estos pasos dicen de las tablas de módulos (parte de los pasos 1 y
+2, y el paso 4) va con la entrega 2, aplazada.
 
 ### 6. Auditoría
 
@@ -237,17 +239,22 @@ seguridad.
 
 ### 7. Entregas
 
-Cada una se prueba y se publica sola:
+Orden y calendario según D-13 (v0.8): hay que entregar el **lunes 21/12/2026**. Se conservan los
+números de antes para no confundir las referencias. Cada una se prueba y se publica sola:
 
-1. **Nodos opcionales, quién crea componentes y aviso de módulos** (§1, §2, §4). No toca
-   documentos. Ya permite crear «Intervención» con Turnos y Derivaciones.
-2. **Módulos en tabla** (§2.1, pasos 1 y 2 de §5.1 para los módulos). En pantalla no cambia nada.
-3. **Documentos amarrados a Calle, por dentro** (§3 y §5, con §5.1). Todo queda con su
-   componente y el módulo sigue solo en Calle. En pantalla no debe notarse nada; eso es lo que se
-   comprueba.
-4. **Abrir Documentos a los demás, con sus carpetas iniciales** (§2 y §3). Se quita el bloqueo.
-   Solo después de verificar la 3 en Producción. En esta entrega o la siguiente se retira la
-   lista vieja de módulos (paso 4 de §5.1).
+- **Entrega 1. Nodos opcionales, quién crea componentes y aviso de módulos** (§1, §2, §4). No toca
+  documentos. Ya permite crear «Intervención» con Turnos y Derivaciones.
+- **Entrega 3+4. Documentos por componente, con sus carpetas iniciales** (§2, §3 y §5, con §5.1).
+  Es una sola entrega, con dos partes en este orden:
+  1. **Documentos amarrados a Calle, por dentro.** Todo queda con su componente y el módulo sigue
+     solo en Calle. En pantalla no debe notarse nada; eso es lo que se comprueba.
+  2. **Abrir Documentos a los demás, con sus carpetas iniciales.** Se quita el bloqueo, solo
+     después de verificar la parte 1 en Producción.
+
+  Puede salir en más de un despliegue, para cumplir todos los pasos de §5.1.
+- **Entrega 2, aplazada y sin fecha. Módulos en tabla** (§2.1, pasos 1 y 2 de §5.1 para los
+  módulos). En pantalla no cambia nada. Mientras tanto, los módulos de cada componente siguen en la
+  lista de hoy; esa lista se retira en una entrega posterior a esta (paso 4 de §5.1).
 
 ### 8. Qué no cambia
 
@@ -264,11 +271,11 @@ Con la aprobación del 2026-12-15 quedan aceptadas las propuestas de PA-01 a PA-
 | PA | Pregunta | Propuesta | Bloquea |
 |---|---|---|---|
 | PA-01 | Al marcar Derivaciones, Supervisión o Seguridad CCTV sin Turnos, ¿avisar, impedirlo o marcar Turnos solo? | **Avisar y dejar guardar**: la oficina sí puede registrar casos, y Turnos se puede encender después | Entrega 1 |
-| PA-02 | ¿Se puede pasar un documento de un componente a otro? | **No en esta versión.** Se descarga y se sube en el otro. Moverlo cambia quién lo ve y necesita sus propios permisos (C-01) | Entrega 3 |
-| PA-03 | Tipos de documento y etiquetas, ¿compartidos o de cada componente? | **Compartidos**, como hoy: «Acta» o «Informe» sirven a todos | Entrega 3 |
-| PA-04 | ¿Habrá documentos comunes que vean todos los componentes (formatos, normativa)? | **No en esta versión** (C-02). Primero que cada uno vea solo lo suyo | Entrega 3 |
-| PA-05 | Si se apaga Documentos en un componente, ¿sus enlaces de carga vigentes siguen recibiendo? | **Sí**, hasta que venzan o se revoquen: quien envía es externo y no debe perder su envío. Lo recibido se ve al encender el módulo | Entrega 4 |
-| PA-06 | ¿Hay carpetas en Documentos de Calle que en realidad sean de otro componente? | Edwar lo revisa en Producción antes de la entrega 3. Si las hay, da la lista y se asignan en la misma actualización | Entrega 3 |
+| PA-02 | ¿Se puede pasar un documento de un componente a otro? | **No en esta versión.** Se descarga y se sube en el otro. Moverlo cambia quién lo ve y necesita sus propios permisos (C-01) | Entrega 3+4 |
+| PA-03 | Tipos de documento y etiquetas, ¿compartidos o de cada componente? | **Compartidos**, como hoy: «Acta» o «Informe» sirven a todos | Entrega 3+4 |
+| PA-04 | ¿Habrá documentos comunes que vean todos los componentes (formatos, normativa)? | **No en esta versión** (C-02). Primero que cada uno vea solo lo suyo | Entrega 3+4 |
+| PA-05 | Si se apaga Documentos en un componente, ¿sus enlaces de carga vigentes siguen recibiendo? | **Sí**, hasta que venzan o se revoquen: quien envía es externo y no debe perder su envío. Lo recibido se ve al encender el módulo | Entrega 3+4 |
+| PA-06 | ¿Hay carpetas en Documentos de Calle que en realidad sean de otro componente? | Edwar lo revisa en Producción antes de la entrega 3+4. Si las hay, da la lista y se asignan en la misma actualización | Entrega 3+4 |
 | PA-07 | (v0.2) Coordinación crea componentes y enciende módulos: ¿en cualquier componente de la dependencia o solo en el suyo y en los que crea? | **Resuelta por D-7 (v0.3):** Coordinación solo crea, con módulos y nodos iniciales; después, editar, encender o apagar módulos, activar, desactivar y eliminar es solo del superadministrador | — |
 | PA-08 | (v0.2) Un usuario de Coordinación pertenece a un solo componente: ¿al crear uno nuevo, cómo entra a trabajarlo? | **Resuelta por D-8 (v0.3):** se le asigna el componente en «Administración → Usuarios». Ojo: como cada usuario tiene un componente por dependencia, una coordinación que se asigna el nuevo deja el suyo (C-05) | — |
 | PA-09 | (v0.3) «Solo el superadministrador edita el componente»: ¿incluye las reglas del día a día (cargos, salida mínima, tipos de turno, puntos críticos)? | **Resuelta por D-10 (v0.5):** no. El superadministrador maneja nombre, módulos y estado; las reglas y la gestión de turnos son de la Coordinación de cada componente | — |
@@ -283,7 +290,7 @@ Con la aprobación del 2026-12-15 quedan aceptadas las propuestas de PA-01 a PA-
 | CA-03 | «Módulos» muestra todos los del sistema; un módulo recién agregado aparece ahí y está apagado en los componentes que ya existían | Por construir |
 | CA-04 | Marcar Derivaciones, Supervisión o Seguridad CCTV sin Turnos muestra el aviso y deja guardar (según PA-01) | Por construir |
 | CA-05 | Apagar un módulo y volver a encenderlo conserva sus datos; mientras está apagado, sus pantallas dan «No tienes permiso» | Por construir |
-| CA-06 | Documentos se puede encender en dos componentes a la vez (entrega 4) | Por construir |
+| CA-06 | Documentos se puede encender en dos componentes a la vez (entrega 3+4) | Por construir |
 | CA-07 | Con Documentos en Calle y en otro componente, cada usuario ve en la lista, la búsqueda, los filtros y los contadores solo lo del suyo | Por construir |
 | CA-08 | Abrir, previsualizar, descargar, editar, versionar, comentar o inactivar por dirección directa algo de otro componente da «No encontrado», también a Coordinación | Por construir |
 | CA-09 | No se puede crear, copiar ni mover una carpeta o un documento hacia una carpeta de otro componente, aunque se envíe a mano | Por construir |
@@ -293,14 +300,14 @@ Con la aprobación del 2026-12-15 quedan aceptadas las propuestas de PA-01 a PA-
 | CA-13 | Las fotos y evidencias de un componente sin Documentos se ven desde su módulo y no aparecen en los Documentos de otro componente | Por construir |
 | CA-14 | Tras la actualización, los totales de carpetas, documentos, enlaces y grupos son los mismos; cada evidencia quedó en el componente de su registro y lo demás en Calle | Por construir (también contra MySQL) |
 | CA-15 | Si algo no tiene un componente claro, la actualización se detiene, dice qué es y no deja cambios a medias | Por construir |
-| CA-16 | Un usuario de Calle ve en Documentos exactamente lo mismo antes y después de la entrega 3 | Por construir y recorrido en Pruebas |
+| CA-16 | Un usuario de Calle ve en Documentos exactamente lo mismo antes y después de la entrega 3+4 | Por construir y recorrido en Pruebas |
 | CA-17 | Otro componente con Documentos no ve la auditoría antigua de Calle; la de sus documentos y enlaces sí la ve | Por construir |
 | CA-18 | En un componente sin nodos activos se crea y atiende una derivación, se registra una supervisión y se atiende un caso de CCTV sin que se pida nodo; listas y reportes dicen «Sin nodo» | Por construir |
 | CA-19 | En un componente con nodos activos, el nodo sigue siendo obligatorio donde hoy lo es | Por construir |
 | CA-20 | Cambiar los módulos deja en la auditoría cuáles se encendieron y cuáles se apagaron | Por construir |
 | CA-21 | (v0.2) Coordinación crea un componente y al crearlo le marca módulos, incluido Documentos (después, solo el superadministrador los cambia: CA-28); Edición y Lectura no pueden crearlo | Por construir |
 | CA-22 | (v0.2) Encender Documentos en un componente sin carpetas crea «Actas de comité», «Informes», «Normativa» y «Formatos», vacías y solo en ese componente; encenderlo en uno que ya tiene carpetas, o apagarlo y encenderlo otra vez, no crea nada | Por construir |
-| CA-23 | (v0.2) Tras la entrega 2, cada componente tiene en la tabla nueva exactamente los mismos módulos que tenía en la lista; encender y apagar desde la pantalla guarda quién y cuándo, y apagar no borra la fila | Por construir (también contra MySQL) |
+| CA-23 | (v0.2) Tras la entrega 2 (aplazada, D-13), cada componente tiene en la tabla nueva exactamente los mismos módulos que tenía en la lista; encender y apagar desde la pantalla guarda quién y cuándo, y apagar no borra la fila | Por construir (también contra MySQL) |
 | CA-24 | (v0.2) La primera migración solo agrega: con ella aplicada y sin correr el comando de llenado, Documentos y todos los módulos funcionan igual que antes | Por construir |
 | CA-25 | (v0.2) El comando de llenado, si un conteo no cuadra, deshace todo y no deja datos a medias; corrido dos veces, no duplica ni cambia nada | Por construir (también contra MySQL) |
 | CA-26 | (v0.2) Cada migración nueva se revierte sin perder datos | Por construir |
@@ -318,23 +325,23 @@ Con la aprobación del 2026-12-15 quedan aceptadas las propuestas de PA-01 a PA-
 
 Se aplican al aprobar esta spec, cada una con su entrega.
 
-- **RN-51 (se reemplaza, entrega 4):** «**Documentos de cada componente.** Cada carpeta, documento,
+- **RN-51 (se reemplaza, entrega 3+4):** «**Documentos de cada componente.** Cada carpeta, documento,
   enlace de carga y grupo de custodia pertenece a un componente y solo se ve desde él. Documentos se
   puede encender en cualquier componente. Los tipos de documento y las etiquetas se comparten en la
   dependencia.»
-- **RN-01 (entrega 3):** deja de decir que documentos, carpetas y enlaces de carga no tienen
+- **RN-01 (entrega 3+4):** deja de decir que documentos, carpetas y enlaces de carga no tienen
   componente.
-- **RN-08 (entrega 3):** los grupos de custodia son de un componente, también el de responsables de
+- **RN-08 (entrega 3+4):** los grupos de custodia son de un componente, también el de responsables de
   Seguridad CCTV.
-- **RN-12 (entrega 3):** lo recibido queda en el componente de la carpeta del enlace.
+- **RN-12 (entrega 3+4):** lo recibido queda en el componente de la carpeta del enlace.
 - **RN-29 (entrega 1):** el nodo se pide solo si el componente tiene nodos activos. Lo mismo vale
   para supervisión y para atender un caso de CCTV (RN-67).
 - **RN-49 (entrega 1):** un módulo nuevo llega apagado a todos los componentes; apagarlo no borra.
 - **RN-49 (entrega 1, v0.3):** Coordinación marca los módulos al crear un componente; después,
   encenderlos y apagarlos, y activar, desactivar, editar y eliminar el componente, es solo del
-  superadministrador (D-7). **(Entrega 2)** la relación componente–módulo vive en su propia
+  superadministrador (D-7). **(Entrega 2, aplazada por D-13)** la relación componente–módulo vive en su propia
   tabla, con quién y cuándo.
-- **RN-73 (nueva, entrega 4, v0.2):** «**Carpetas iniciales.** La primera vez que un componente
+- **RN-73 (nueva, entrega 3+4, v0.2):** «**Carpetas iniciales.** La primera vez que un componente
   enciende Documentos sin tener carpetas, recibe «Actas de comité», «Informes», «Normativa» y
   «Formatos», vacías. La lista es configuración de la plataforma.»
 - **RN-72 (nueva, entrega 1):** «**Nodos opcionales.** Un componente puede no tener nodos. Sin nodos
@@ -359,6 +366,7 @@ Edwar, 2026-12-15 (v0.2):
 | D-11 | (v0.6) Para eliminar un componente: primero desactivado, después vacío, y se confirma con su nombre y un motivo |
 | D-10 | (v0.5) Las reglas del día a día y la gestión de turnos son de la Coordinación de cada componente; lo que se asigna a un componente queda parametrizado y exclusivo de él |
 | D-9 | (v0.4) «Componentes y nodos» lista todos los componentes creados en el sistema, y al crear uno la pantalla lo confirma. Eliminar, solo un componente vacío (ratificado) |
+| D-13 | (v0.8, 2026-12-16) Cambio de calendario: hay que entregar el lunes 21/12. Se aplaza la entrega 2 (módulos en tabla) y se juntan la 3 y la 4 (Documentos por componente, con sus carpetas iniciales) en una sola entrega (§7). Ninguna otra regla cambia: D-4 sigue en pie, solo se aplaza, y los pasos de §5.1 se mantienen |
 
 ## Para tener en cuenta en el plan
 
@@ -383,6 +391,7 @@ Edwar, 2026-12-15 (v0.2):
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.8 | 2026-12-16 | D-13, decisión de Edwar (calendario): entregar el lunes 21/12; la entrega 2 (módulos en tabla) se aplaza y la 3 y la 4 se juntan en una sola (§7). Se ajustan las menciones de entrega en §5.1, preguntas, criterios y reglas. Ninguna regla ni criterio cambia |
 | 0.7 | 2026-12-15 | **Aprobada por Edwar.** La aprobación se dio sobre la v0.5 (D-1 a D-10 y las propuestas de PA-01 a PA-06 y PA-10); D-11 y D-12 son decisiones suyas del mismo día, agregadas después |
 | 0.7 | 2026-12-15 | D-12: confirmación «¿Estás seguro…?» con «Sí» y «Cancelar» en toda acción que quita o apaga algo (§1.1, CA-35) |
 | 0.6 | 2026-12-15 | D-11: eliminar exige componente desactivado, vacío y confirmación con nombre y motivo (§1.1, CA-30) |
