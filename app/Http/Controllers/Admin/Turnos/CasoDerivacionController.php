@@ -6,6 +6,7 @@ use App\Enums\AccionAuditoria;
 use App\Http\Controllers\Controller;
 use App\Models\Carpeta;
 use App\Models\Componente;
+use App\Models\Dependencia;
 use App\Models\Derivacion;
 use App\Models\Documento;
 use App\Services\AlmacenamientoDocumentos;
@@ -97,10 +98,7 @@ class CasoDerivacionController extends Controller
                     }
 
                     // withoutGlobalScopes también quita SoftDeletes: las eliminadas cuentan.
-                    $numero = (int) Derivacion::withoutGlobalScopes()
-                        ->where('dependencia_id', $dependencia->id)
-                        ->lockForUpdate()
-                        ->max('numero') + 1;
+                    $numero = Dependencia::ultimoNumero($dependencia->id, Derivacion::class) + 1;
 
                     $ahora = now();
                     $caso = Derivacion::create([

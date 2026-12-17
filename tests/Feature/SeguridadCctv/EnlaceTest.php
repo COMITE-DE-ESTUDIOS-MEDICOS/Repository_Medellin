@@ -258,8 +258,8 @@ class EnlaceTest extends TestCase
 
     public function test_doc33_ca11_atender_bloquea_el_caso_para_que_dos_envios_juntos_no_lo_atiendan_dos_veces(): void
     {
-        if (DB::getDriverName() !== 'mysql') {
-            $this->markTestSkipped('SQLite no tiene bloqueo de filas: esta prueba corre contra MySQL.');
+        if (DB::getDriverName() === 'sqlite') {
+            $this->markTestSkipped('SQLite no tiene bloqueo de filas: esta prueba corre contra MySQL y PostgreSQL.');
         }
 
         $this->caso(1);

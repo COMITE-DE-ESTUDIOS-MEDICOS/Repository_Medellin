@@ -1,0 +1,152 @@
+name: Ensayo PostgreSQL 18
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ensayo/postgresql]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ensayo-postgresql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: Pruebas en PostgreSQL 18
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: documenta_ensayo
+          POSTGRES_USER: documenta
+          POSTGRES_PASSWORD: documenta
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U documenta -d documenta_ensayo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_DATABASE: documenta_ensayo
+      DB_USERNAME: documenta
+      DB_PASSWORD: documenta
+      APP_TIMEZONE: America/Bogota
+      APP_LOCALE: es
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, intl, zip, gd
+          tools: composer:v2
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependencias y compilar
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+          npm run build
+
+      - name: Preparar la configuracion
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Correr la suite de pruebas
+        run: php artisan test --log-junit junit.xml
+
+      - name: Resumen en español
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import os
+          import xml.etree.ElementTree as ET
+          print('## Pruebas de Documenta en PostgreSQL 18\n')
+          if not os.path.exists('junit.xml'):
+              print('No se generó el informe de pruebas: la suite no llegó a correr. Revise los pasos anteriores.')
+          else:
+              total = fallan = saltadas = 0
+              lista = []
+              for caso in ET.parse('junit.xml').getroot().iter('testcase'):
+                  total += 1
+                  if caso.find('failure') is not None or caso.find('error') is not None:
+                      fallan += 1
+                      lista.append(f"{caso.get('classname')}::{caso.get('name')}")
+                  elif caso.find('skipped') is not None:
+                      saltadas += 1
+              print('| Total | Pasan | Fallan | Saltadas |\n|---|---|---|---|')
+              print(f'| {total} | {total - fallan - saltadas} | {fallan} | {saltadas} |\n')
+              if lista:
+                  print('### Pruebas que fallan\n')
+                  print('\n'.join(f'- `{x}`' for x in lista))
+              else:
+                  print('Todas las pruebas pasan.')
+          PY
+
+      - name: Subir el informe JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-postgresql
+          path: junit.xml
+          if-no-files-found: ignore
+
+  docker:
+    name: Documenta en Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Levantar Documenta con PostgreSQL 18
+        run: docker compose -f compose.ensayo.yaml up -d --build
+
+      - name: Esperar a que responda
+        run: |
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:8080/ingresar || true)
+            echo "intento $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 5
+          done
+          echo "::error::La aplicación no respondió a tiempo"
+          exit 1
+
+      - name: Recorrer las pantallas principales
+        run: |
+          set +e
+          python3 -I docker/ensayo/recorrido.py http://localhost:8080 --md recorrido.md
+          codigo=$?
+          {
+            echo '## Documenta en Docker con PostgreSQL 18'
+            echo
+            echo 'Pantalla → resultado:'
+            echo
+            cat recorrido.md 2>/dev/null || echo 'No se pudo hacer el recorrido.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $codigo
+
+      - name: Registros de los contenedores
+        if: failure()
+        run: docker compose -f compose.ensayo.yaml logs --no-color --tail=200
+
+      - name: Apagar y limpiar
+        if: always()
+        run: docker compose -f compose.ensayo.yaml down -v

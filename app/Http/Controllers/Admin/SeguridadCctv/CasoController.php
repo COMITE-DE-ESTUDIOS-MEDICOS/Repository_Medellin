@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GuardarCasoCctvRequest;
 use App\Models\CasoCctv;
 use App\Models\Colaborador;
+use App\Models\Dependencia;
 use App\Models\Documento;
 use App\Models\Nodo;
 use App\Models\PuntoCritico;
@@ -85,10 +86,7 @@ class CasoController extends Controller
                     }
 
                     // Sin scopes: el consecutivo es por dependencia, no por componente.
-                    $numero = (int) CasoCctv::withoutGlobalScopes()
-                        ->where('dependencia_id', $componente->dependencia_id)
-                        ->lockForUpdate()
-                        ->max('numero') + 1;
+                    $numero = Dependencia::ultimoNumero($componente->dependencia_id, CasoCctv::class) + 1;
 
                     $caso = CasoCctv::create([
                         'dependencia_id' => $componente->dependencia_id,

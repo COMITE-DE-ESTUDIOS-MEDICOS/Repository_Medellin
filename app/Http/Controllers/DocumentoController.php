@@ -36,7 +36,7 @@ class DocumentoController extends Controller
         $usuario = $request->user();
 
         $carpetaActual = $request->filled('carpeta')
-            ? Carpeta::where('uuid', $request->string('carpeta'))->firstOrFail()
+            ? Carpeta::conUuid($request->string('carpeta'))->firstOrFail()
             : null;
 
         if ($carpetaActual !== null) {
@@ -91,7 +91,7 @@ class DocumentoController extends Controller
 
         return view('documentos.create', [
             'carpetaActual' => $request->filled('carpeta')
-                ? Carpeta::where('uuid', $request->string('carpeta'))->first()
+                ? Carpeta::conUuid($request->string('carpeta'))->first()
                 : null,
             'carpetas' => Carpeta::visiblesPara(auth()->user())->activas()->orderBy('nombre')->get(),
             'tipos' => $this->tiposDisponibles(),

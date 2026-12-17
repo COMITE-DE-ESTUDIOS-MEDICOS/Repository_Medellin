@@ -12,6 +12,7 @@ use App\Models\Pais;
 use App\Models\UsuarioHc;
 use App\Services\ContextoDependencia;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -279,7 +280,7 @@ class UsuariosHcModeloTest extends TestCase
         $ficha->cambios()->create(['seccion' => 'identificacion', 'campo' => 'primer_nombre', 'antes' => 'Ana', 'despues' => 'Anna', 'motivo' => 'Error de digitación']);
 
         try {
-            $ficha->delete();
+            DB::transaction(fn () => $ficha->delete());
             $this->fail('La ficha con historial no debía poder borrarse.');
         } catch (QueryException) {
             $this->assertSame(1, $ficha->cambios()->count());
@@ -300,7 +301,8 @@ class UsuariosHcModeloTest extends TestCase
     private function assertChoca(callable $crear): void
     {
         try {
-            $crear();
+            // Punto de guardado: en PostgreSQL un error deja la transacción de la prueba abortada.
+            DB::transaction($crear);
         } catch (QueryException) {
             $this->addToAssertionCount(1);
 

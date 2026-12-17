@@ -96,7 +96,7 @@ class SedesIngresos
 
             if (! $activa) {
                 // Lectura con bloqueo: ve lo último confirmado aunque la transacción ya hubiera leído antes.
-                $dentro = Estadia::where('sede_id', $sede->id)->where('estado', Estadia::ACTIVA)->lockForUpdate()->count();
+                $dentro = Estadia::where('sede_id', $sede->id)->where('estado', Estadia::ACTIVA)->lockForUpdate()->get(['id'])->count();
                 if ($dentro > 0) {
                     throw ValidationException::withMessages([
                         'activa' => "{$sede->nombre} tiene {$dentro} ".($dentro === 1 ? 'persona dentro' : 'personas dentro').'; regístrales el egreso antes de desactivarla',

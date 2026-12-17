@@ -38,6 +38,11 @@ abstract class TestCase extends BaseTestCase
 
         $this->temporales = [];
 
+        // Ensayo PostgreSQL: los Excel y ZIP llaman a set_time_limit(300). En Windows ese tope
+        // cuenta tiempo de reloj y vale para todo el proceso de PHPUnit: sin esto, la suite muere
+        // 300 s después de la primera prueba que descarga un Excel de derivaciones.
+        set_time_limit(0);
+
         parent::tearDown();
     }
 

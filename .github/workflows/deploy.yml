@@ -12,6 +12,8 @@ concurrency:
 jobs:
   deploy:
     name: Compilar y desplegar
+    # Candado del ensayo de PostgreSQL: solo main y develop despliegan.
+    if: github.ref_name == 'main' || github.ref_name == 'develop'
     runs-on: ubuntu-latest
     env:
       SSH_OPTS: -i ~/.ssh/id_deploy -o BatchMode=yes -o StrictHostKeyChecking=accept-new

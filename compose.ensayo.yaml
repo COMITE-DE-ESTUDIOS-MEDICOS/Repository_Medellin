@@ -1,0 +1,57 @@
+# Documenta, versión de ENSAYO sobre PostgreSQL 18. No es producción.
+# Uso: docker compose -f compose.ensayo.yaml up --build   ->   http://localhost:8080
+name: documenta-ensayo
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: documenta
+      POSTGRES_USER: documenta
+      POSTGRES_PASSWORD: documenta-ensayo
+    volumes:
+      - datos-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U documenta -d documenta"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/ensayo/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${DOCUMENTA_PUERTO:-8080}:8000"
+    environment:
+      APP_NAME: Documenta
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:${DOCUMENTA_PUERTO:-8080}
+      APP_TIMEZONE: America/Bogota
+      APP_LOCALE: es
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: documenta
+      DB_USERNAME: documenta
+      DB_PASSWORD: documenta-ensayo
+      LOG_CHANNEL: stderr
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: sync
+      AUTHENTIK_CLIENT_ID: ""
+      AUTHENTIK_CLIENT_SECRET: ""
+      AUTHENTIK_BASE_URL: ""
+      AUTHENTIK_REDIRECT_URI: ""
+    volumes:
+      - storage-app:/app/storage
+      - llave-app:/var/lib/documenta
+
+volumes:
+  datos-db:
+  storage-app:
+  llave-app:

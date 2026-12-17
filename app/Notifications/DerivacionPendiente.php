@@ -40,7 +40,11 @@ class DerivacionPendiente extends Notification
     /** Los avisos de un caso, fuera de la campana (al atenderlo). */
     public static function retirar(Derivacion $derivacion): void
     {
-        DatabaseNotification::where('type', self::class)->where('data->derivacion_id', $derivacion->id)->delete();
+        // `data` es texto (no JSON) en los tres motores: se busca la pareja `"derivacion_id":N` seguida de coma o llave.
+        DatabaseNotification::where('type', self::class)
+            ->where(fn ($q) => $q->where('data', 'like', '%"derivacion_id":'.$derivacion->id.',%')
+                ->orWhere('data', 'like', '%"derivacion_id":'.$derivacion->id.'}%'))
+            ->delete();
     }
 
     public function via(object $notifiable): array

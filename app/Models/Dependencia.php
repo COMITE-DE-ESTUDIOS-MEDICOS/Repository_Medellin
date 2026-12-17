@@ -21,6 +21,22 @@ class Dependencia extends Model
         return ['activa' => 'boolean'];
     }
 
+    /**
+     * Último número usado por los casos de la dependencia (RN-29), contando los eliminados.
+     * Bloquea primero la fila de la dependencia: dos registros a la vez hacen cola aquí, igual en MySQL y
+     * PostgreSQL (este no admite FOR UPDATE con max()). El máximo se lee con bloqueo para ver lo último
+     * confirmado, no la foto que MySQL tomó al abrir la transacción.
+     *
+     * @param  class-string<Model>  $modelo
+     */
+    public static function ultimoNumero(int $id, string $modelo): int
+    {
+        static::whereKey($id)->lockForUpdate()->firstOrFail();
+
+        return (int) $modelo::withoutGlobalScopes()->where('dependencia_id', $id)
+            ->orderByDesc('numero')->lockForUpdate()->value('numero');
+    }
+
     public function usuarios(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'dependencia_usuario')

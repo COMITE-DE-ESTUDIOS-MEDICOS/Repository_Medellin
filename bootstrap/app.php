@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EstablecerDependencia;
 use App\Http\Middleware\ExigirContrasenaPropia;
+use App\Http\Middleware\ValidarLlavesDeRuta;
 use App\Http\Middleware\VerificarUsuarioActivo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -47,6 +48,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // ruta: si no, sus filtros (DependenciaScope, ComponenteScope) no actúan ahí
         // y un registro de otro componente se abre por su dirección.
         $middleware->prependToPriorityList(SubstituteBindings::class, EstablecerDependencia::class);
+
+        // Y una dirección mal escrita (uuid o número) da 404 antes de buscar el modelo: PostgreSQL daría error de SQL.
+        $middleware->web(append: [ValidarLlavesDeRuta::class]);
+        $middleware->prependToPriorityList(SubstituteBindings::class, ValidarLlavesDeRuta::class);
 
         $middleware->redirectGuestsTo(fn () => route('login'));
 

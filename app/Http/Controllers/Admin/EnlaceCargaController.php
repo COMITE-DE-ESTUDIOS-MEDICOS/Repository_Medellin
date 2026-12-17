@@ -63,7 +63,7 @@ class EnlaceCargaController extends Controller
             : $usuario->carpetasLideradas()->where('dependencia_id', $dependencia->id)->activas()->orderBy('nombre')->get();
 
         $sugerida = $peticion->filled('carpeta')
-            ? Carpeta::where('uuid', $peticion->string('carpeta'))->first()
+            ? Carpeta::conUuid($peticion->string('carpeta'))->first()
             : null;
 
         return view('admin.enlaces.create', [

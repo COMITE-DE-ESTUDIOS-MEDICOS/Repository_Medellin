@@ -119,10 +119,10 @@ class UsuarioHcController extends Controller
         return redirect()->route('usuarios-hc.show', $usuarioHc)->with('exito', "Ficha de {$usuarioHc->nombre_completo} corregida.");
     }
 
-    /** Dos personas guardaron lo mismo a la vez: gana el índice único (23000); si no es eso, el error sigue. */
+    /** Dos personas guardaron lo mismo a la vez: gana el índice único (23000 en MySQL y SQLite, 23505 en PostgreSQL); si no es eso, el error sigue. */
     private function repetido(QueryException $e, GuardarUsuarioHcRequest $request, array $datos): \Throwable
     {
-        if ($e->getCode() !== '23000') {
+        if (! in_array($e->getCode(), ['23000', '23505'], true)) {
             return $e;
         }
         // El texto del error trae los nombres de todas las columnas: se pregunta de nuevo cuál choca.

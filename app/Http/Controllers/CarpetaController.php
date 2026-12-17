@@ -30,7 +30,7 @@ class CarpetaController extends Controller
 
         return view('carpetas.create', [
             'carpetaActual' => $request->filled('carpeta')
-                ? Carpeta::where('uuid', $request->string('carpeta'))->first()
+                ? Carpeta::conUuid($request->string('carpeta'))->first()
                 : null,
             'carpetas' => Carpeta::visiblesPara(auth()->user())->activas()->orderBy('nombre')->get(),
         ]);

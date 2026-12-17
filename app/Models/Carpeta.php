@@ -155,6 +155,12 @@ class Carpeta extends Model
         return in_array($this->id, self::idsRetiradas($this->dependencia_id), true);
     }
 
+    /** Por el uuid de la dirección: uno mal formado no encuentra nada (PostgreSQL daría error de SQL, no «sin filas»). */
+    public function scopeConUuid(Builder $query, string $uuid): Builder
+    {
+        return Str::isUuid($uuid) ? $query->where('uuid', $uuid) : $query->whereRaw('1 = 0');
+    }
+
     public function scopeActivas(Builder $query): Builder
     {
         return $query->where('activa', true);
