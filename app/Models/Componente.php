@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Calle, Básica, Estabilización… Una fila, no una rama del código: lo que
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Componente extends Model
 {
     use HasFactory;
+    use SoftDeletes; // DOC-37: solo se elimina uno creado por error, vacío y desactivado
 
     protected $table = 'componentes';
 
@@ -187,6 +189,11 @@ class Componente extends Model
         return $cargo !== null && in_array($normal($cargo), array_map($normal, (array) $this->regla('cargos_supervision', [])), true);
     }
 
+    public function creadoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creado_por');
+    }
+
     public function dependencia(): BelongsTo
     {
         return $this->belongsTo(Dependencia::class);
@@ -195,6 +202,15 @@ class Componente extends Model
     public function nodos(): HasMany
     {
         return $this->hasMany(Nodo::class)->orderBy('orden');
+    }
+
+    /**
+     * DOC-37 (CA-18/19): ¿se pide el nodo? Solo si hay un nodo activo. Sin ComponenteScope:
+     * quien pregunta puede estar parado en otro componente (o ser la vía pública o la consola).
+     */
+    public function usaNodos(): bool
+    {
+        return $this->nodos()->withoutGlobalScope(ComponenteScope::class)->where('activo', true)->exists();
     }
 
     public function tiposTurno(): HasMany

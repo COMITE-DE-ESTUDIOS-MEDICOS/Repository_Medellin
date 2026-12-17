@@ -55,6 +55,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'activo' => 'boolean',
             'es_superadmin' => 'boolean',
+            'debe_cambiar_password' => 'boolean',
             'tema' => TemaInterfaz::class,
         ];
     }

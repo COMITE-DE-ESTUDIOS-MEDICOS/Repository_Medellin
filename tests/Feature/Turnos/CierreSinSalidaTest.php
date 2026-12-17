@@ -246,6 +246,7 @@ class CierreSinSalidaTest extends TestCase
         $this->actingAs($this->usuarioCon(RolDependencia::Administracion, $this->dependencia));
         // Livewire::test no pasa por los middlewares: la dependencia se pone a mano.
         app(ContextoDependencia::class)->establecer($this->dependencia);
+        app(ContextoDependencia::class)->establecerComponente($this->calle);
 
         Livewire::test(Componentes::class)
             ->callAction(TestAction::make(EditAction::class)->table($this->calle), ['config' => ['horas_max_por_cargo' => [

@@ -110,16 +110,27 @@
                 </form>
             </x-seccion-ficha>
 
-            {{-- DOC-22: la contraseña la gestiona Authentik; aquí solo la de emergencia del superadministrador. --}}
+            {{-- DOC-35: la contraseña de todos se cambia aquí (Authentik); el motivo si no está disponible. --}}
+            @php $motivoContrasena = app(\App\Services\AuthentikContrasena::class)->motivoNoDisponible($yo); @endphp
+            <x-seccion-ficha icono="candado" titulo="Contraseña" descripcion="Es la de tu cuenta institucional, la misma de las otras aplicaciones.">
+                @if($motivoContrasena)
+                    <p class="text-sm text-[var(--text)]">{{ $motivoContrasena }}</p>
+                @else
+                    <p class="text-sm text-[var(--text)]">Puedes cambiarla cuando quieras. Por seguridad, puede que te pidamos escribir otra vez tu contraseña actual.</p>
+                    <a href="{{ route('perfil.contrasena') }}" class="{{ $boton }} mt-3 inline-block">Cambiar mi contraseña</a>
+                @endif
+            </x-seccion-ficha>
+
+            {{-- DOC-22: la del acceso de emergencia del superadministrador, aparte. --}}
             @if($yo->es_superadmin)
-            <x-seccion-ficha icono="candado" titulo="Cambiar contraseña" descripcion="La del acceso de emergencia. Sin largo mínimo ni más reglas.">
+            <x-seccion-ficha icono="candado" titulo="Contraseña de emergencia" descripcion="La del acceso de emergencia. Mínimo 12 caracteres y distinta de la actual.">
                 <form method="POST" action="{{ route('perfil.password') }}">
                     @csrf @method('PUT')
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
-                            <label for="password_actual" class="{{ $etiqueta }}">Contraseña actual</label>
-                            <input id="password_actual" name="password_actual" type="password" required class="{{ $campo }} sm:w-1/2" autocomplete="current-password">
-                            @error('password_actual')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                            <label for="current_password" class="{{ $etiqueta }}">Contraseña actual</label>
+                            <input id="current_password" name="current_password" type="password" required class="{{ $campo }} sm:w-1/2" autocomplete="current-password">
+                            @error('current_password')<p class="{{ $error }}">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label for="password" class="{{ $etiqueta }}">Contraseña nueva</label>
@@ -135,14 +146,6 @@
                         <button class="{{ $boton }}">Actualizar contraseña</button>
                     </div>
                 </form>
-            </x-seccion-ficha>
-            @else
-            <x-seccion-ficha icono="candado" titulo="Contraseña" descripcion="Es la de tu cuenta institucional, la misma de las otras aplicaciones.">
-                <p class="text-sm text-[var(--text)]">Tu contraseña se cambia en Authentik.</p>
-                @if(filled(config('services.authentik.base_url')))
-                    <a href="{{ rtrim(config('services.authentik.base_url'), '/') }}/if/user/#/settings" target="_blank" rel="noopener"
-                       class="mt-3 inline-block text-sm font-semibold text-[var(--primary)] hover:underline">Ir a mi cuenta en Authentik</a>
-                @endif
             </x-seccion-ficha>
             @endif
         </div>

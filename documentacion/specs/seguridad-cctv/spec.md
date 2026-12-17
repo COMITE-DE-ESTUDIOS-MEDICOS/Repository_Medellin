@@ -352,11 +352,11 @@ PA-13 a PA-18 (v1.5), aprobadas por Edwar como estaban propuestas (2026-12-15).
 | CA-35 | (v1.4) La hoja «Casos» trae, al final, quién registró y cuándo, quién cerró, el motivo del cierre sin enlace, y quién anuló, cuándo y por qué | Construido · `ReporteTrazabilidadTest` |
 | CA-36 | (v1.4) El ZIP trae el Excel y una carpeta por caso con sus archivos; en ese Excel, cada imagen es una miniatura con el enlace «Ver imagen» a su archivo dentro del ZIP; lo descargan el responsable, Coordinación y Administración; Edición sin la casilla y Lectura reciben prohibido; cada descarga deja auditoría | Construido · `ReporteTrazabilidadTest` |
 | CA-37 | (v1.4) Si el rango pasa del tope de MB o de archivos, no se arma el ZIP: se vuelve al reporte con el mensaje de cuánto pesa y que se acorte el rango | Construido · `ReporteTrazabilidadTest` |
-| CA-38 | (v1.5) En el enlace, el paso «Evidencias» muestra al comienzo «¿Se hizo la derivación?» con Sí y No; sin elegir no se envía, y un envío directo al servidor sin respuesta o con otro valor se rechaza y no guarda nada | Por construir · `test_doc33_ca38_…` |
-| CA-39 | (v1.5) Con Sí o con No, la atención se guarda y no se pide nada más; la respuesta queda en el caso y no crea ni enlaza un caso de Derivaciones | Por construir · `test_doc33_ca39_…` |
-| CA-40 | (v1.5) La ficha muestra Sí, No o «—» (casos sin respuesta); en el Excel la columna «¿Se hizo la derivación?» es la última de la hoja «Casos» | Por construir · `test_doc33_ca40_…` |
-| CA-41 | (v1.5) «Cerrar sin enlace» exige la respuesta Sí o No; «Cerrar caso» no la pide y deja «—» en un caso atendido antes del cambio | Por construir · `test_doc33_ca41_…` |
-| CA-42 | (v1.5) «Corregir» cambia la respuesta en un caso Atendido y deja auditado el antes y el después; en Abierto, Cerrado o Anulado no | Por construir · `test_doc33_ca42_…` |
+| CA-38 | (v1.5) En el enlace, el paso «Evidencias» muestra al comienzo «¿Se hizo la derivación?» con Sí y No; sin elegir no se envía, y un envío directo al servidor sin respuesta o con otro valor se rechaza y no guarda nada | Construido · `PreguntaDerivacionTest` |
+| CA-39 | (v1.5) Con Sí o con No, la atención se guarda y no se pide nada más; la respuesta queda en el caso y no crea ni enlaza un caso de Derivaciones | Construido · `PreguntaDerivacionTest` |
+| CA-40 | (v1.5) La ficha muestra Sí, No o «—» (casos sin respuesta); en el Excel la columna «¿Se hizo la derivación?» es la última de la hoja «Casos» | Construido · `PreguntaDerivacionTest` |
+| CA-41 | (v1.5) «Cerrar sin enlace» exige la respuesta Sí o No; «Cerrar caso» no la pide y deja «—» en un caso atendido antes del cambio | Construido · `PreguntaDerivacionTest` |
+| CA-42 | (v1.5) «Corregir» cambia la respuesta en un caso Atendido y deja auditado el antes y el después; en Abierto, Cerrado o Anulado no | Construido · `PreguntaDerivacionTest` |
 
 ## Reglas que cambian
 

@@ -15,8 +15,9 @@ Evidencia de entrada: lo que se pidió, lo que respondieron las áreas y lo que 
 | F-08 | Malla de turnos «MG OCTUBRE 2026» y formulario del QR (Google Sheets, privados) | Códigos de turno, horarios, horas de nómina y puntos críticos de Calle. Transcritos en `database/seeders/CatalogoTurnosCalleSeeder.php` |
 | F-09 | Ejemplos de Nómina: reporte de novedades, liquidación de recargos, liquidación de nómina (Excel, **no se versionan**: datos personales) | Planilla por persona y día con códigos; RN / RFN / RFD; valor hora = salario ÷ 210 |
 | F-11 | Formulario «REGISTROS DE SUPERVISIÓN V6 (respuestas)» (Google Forms, Excel en Descargas, **no se versiona**: nombres y cédulas) | Las 31 preguntas de la supervisión territorial; ~565 registros desde octubre |
-| F-13 | [`decisiones-2026-12.md`](decisiones-2026-12.md) | Decisiones de Edwar en diciembre de 2026: sedes reales de Habitante de Calle, aprobación de DOC-30, fotos del Excel de derivaciones como enlaces |
+| F-13 | [`decisiones-2026-12.md`](decisiones-2026-12.md) | Decisiones de Edwar en diciembre de 2026: sedes reales de Habitante de Calle, aprobación de DOC-30, fotos del Excel de derivaciones como enlaces, reunión con la PO del 4/12 |
 | F-10 | [`CHANGELOG.md`](../../CHANGELOG.md) | Lo publicado, en palabras para el usuario |
+| F-14 | [`formatos-secretaria-2026-12.md`](formatos-secretaria-2026-12.md) | Inventario de los 19 formatos oficiales de la secretaría (carpeta «Enviar a la jefe», archivos no versionados): campos, quién los llena, frecuencia y cruce con DOC-26 y DOC-27 |
 
 ## Cómo se agrega una fuente
 

@@ -53,6 +53,8 @@ enum AccionAuditoria: string
     case CasoAtendido = 'caso.atendido';
     case CasoCorregidoContingencia = 'caso.contingencia';
     case ComponenteGuardado = 'componente.guardado';
+    case ComponenteEstado = 'componente.estado';
+    case ComponenteEliminado = 'componente.eliminado';
     case NodoGuardado = 'nodo.guardado';
     case NovedadRevisada = 'turno.novedad_revisada';
     case DocumentoAbierto = 'documento.abierto';
@@ -87,6 +89,10 @@ enum AccionAuditoria: string
     case CierreReabierto = 'cierre.reabierto';
     case CierreDescargado = 'cierre.descargado';
     case EvidenciaCargadaDesdeFicha = 'caso.evidencia_ficha';
+    case ContrasenaCambiada = 'contrasena.cambiada';
+    case ContrasenaEmergenciaCambiada = 'contrasena.emergencia_cambiada';
+    case ContrasenaCambioPedido = 'contrasena.cambio_pedido';
+    case ContrasenaCambioSinConfirmar = 'contrasena.cambio_sin_confirmar';
 
     public function etiqueta(): string
     {
@@ -138,6 +144,8 @@ enum AccionAuditoria: string
             self::CasoAtendido => 'Atendió un caso de derivación',
             self::CasoCorregidoContingencia => 'Corrigió horas o cierre de un caso (contingencia)',
             self::ComponenteGuardado => 'Creó o cambió un componente',
+            self::ComponenteEstado => 'Activó o desactivó un componente',
+            self::ComponenteEliminado => 'Eliminó un componente',
             self::NodoGuardado => 'Creó o cambió un nodo',
             self::NovedadRevisada => 'Aprobó o rechazó una novedad de turno',
             self::DocumentoAbierto => 'Abrió un documento custodiado',
@@ -161,6 +169,10 @@ enum AccionAuditoria: string
             self::CasoCctvArchivoAbierto => 'Abrió una imagen de un caso de Seguridad CCTV',
             self::CasoCctvImagenesDescargadas => 'Descargó las imágenes de Seguridad CCTV (ZIP)',
             self::EvidenciaCargadaDesdeFicha => 'Cargó una evidencia desde la ficha',
+            self::ContrasenaCambiada => 'Cambió su contraseña',
+            self::ContrasenaEmergenciaCambiada => 'Cambió su contraseña de emergencia',
+            self::ContrasenaCambioPedido => 'Pidió el cambio de contraseña de una persona',
+            self::ContrasenaCambioSinConfirmar => 'Intentó cambiar su contraseña y Authentik no confirmó el cambio',
             self::EstadiaIngreso => 'Registró un ingreso',
             self::EstadiaEgreso => 'Registró un egreso',
             self::EstadiaCorregida => 'Corrigió una estadía',

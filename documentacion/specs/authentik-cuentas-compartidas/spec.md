@@ -5,7 +5,7 @@
 | Historia | DOC-22 |
 | Tipo | Mejora técnica con efecto en la administración de usuarios · cambia el aprovisionamiento y el ingreso por Authentik |
 | Estado | **Aprobada** |
-| Versión | 1.3 |
+| Versión | 1.5 |
 | Fuentes | Propuesta de organización de Authentik de la sesión de MedTech y respuestas de Edwar transmitidas desde esa sesión (2026-11-11). Guía: `c:\laragon\www\MedTech\docs\Authentik_multiplataforma.docx` |
 | Redactó | Claude |
 | Aprobó (Dueño de Producto) | Edwar, 2026-11-11 |
@@ -81,7 +81,9 @@ Documenta…). Con eso:
 
 ### 4. La contraseña
 
-- **La gestiona Authentik. Documenta no la toca nunca**, ni siquiera al crear la cuenta.
+- **La gestiona Authentik. Al crear la cuenta, editarla o sincronizarla Documenta no la toca.**
+  La única excepción es DOC-35: la propia persona la cambia desde «Mi perfil», con una llave
+  aparte.
 - El campo de contraseña del formulario de usuarios deja de viajar a Authentik (ver PA-01).
 - Para que una persona nueva defina su contraseña y su segundo factor: en Authentik →
   Directorio → Usuarios → la persona → **«Crear enlace de recuperación»**. Es una URL de un solo
@@ -107,7 +109,11 @@ nuevo es el reintento.
 
 - `.env`: `AUTHENTIK_API_TOKEN` (el token de `repository-sync` del entorno) y una variable
   nueva, `AUTHENTIK_GRUPO_ID`, con el UUID del grupo de ese entorno. Sin grupo configurado, no se
-  intenta nada contra Authentik, como hoy sin token.
+  intenta nada contra Authentik, como hoy sin token. `AUTHENTIK_API_TOKEN` **no tiene permiso de
+  contraseñas** (DOC-35, PA-09).
+- `.env`: `AUTHENTIK_PASSWORD_TOKEN` (DOC-35), la llave de la cuenta de servicio
+  `documenta-cambio-contrasena`, que solo cambia contraseñas y ve cuentas: una para Local y
+  Pruebas, otra para Producción. Sin ella, «Cambiar mi contraseña» no se ofrece.
 - La parte de Authentik (grupos sin padre, cuenta de servicio, rol, tokens, bindings, apagar
   «permitir que los usuarios cambien su nombre de usuario») la hace Edwar a mano con la guía.
 
@@ -128,7 +134,7 @@ nuevo es el reintento.
 | CA-02 | Dar acceso a alguien que ya existe en Authentik solo lo agrega al grupo: no se envía ningún cambio a su cuenta |
 | CA-03 | Editar nombre, correo o documento no envía nada a Authentik |
 | CA-04 | Desactivar saca del grupo, sin desactivar la cuenta; reactivar la vuelve a agregar |
-| CA-05 | Ninguna contraseña viaja a Authentik |
+| CA-05 | Ninguna contraseña viaja a Authentik al dar acceso, editar, desactivar, reactivar o sincronizar. La única que viaja es la que la propia persona pone en «Cambiar mi contraseña» (DOC-35), con la llave de cambio |
 | CA-06 | El primer ingreso liga por documento y guarda el `sub`; los siguientes, solo por `sub`; el correo ya no sirve para entrar |
 | CA-07 | Un ingreso sin `preferred_username` (o vacío) no entra, aunque haya usuarios con documento vacío |
 | CA-08 | Si Authentik falla, la operación local se completa y el fallo queda en la auditoría |
@@ -174,6 +180,7 @@ Coordinación en adelante y solo sobre quien no esté por encima (la misma regla
 | Versión | Fecha | Cambio |
 |---|---|---|
 | 0.1 | 2026-11-11 | Borrador con la propuesta de MedTech y las respuestas de Edwar transmitidas desde esa sesión |
+| 1.5 | 2026-12-07 | Por DOC-35 (aprobada por Edwar, 2026-12-07): la contraseña la puede cambiar la propia persona desde «Mi perfil», con la llave aparte `AUTHENTIK_PASSWORD_TOKEN`. Cambian el punto 4, CA-05 y «Configuración». Dar acceso, editar, desactivar, reactivar y sincronizar siguen sin enviar contraseñas |
 | 1.4 | 2026-11-12 | Botón «Sincronizar con Authentik» por persona; aviso cuando no se puede sacar del grupo |
 | 1.3 | 2026-11-11 | Candidatos: el botón de sincronizar y retirar lo viejo. Guía en `docs/AUTHENTIK.md` |
 | 1.2 | 2026-11-11 | Norma de usuarios: personas solo números; el superadministrador con letras, tal cual |

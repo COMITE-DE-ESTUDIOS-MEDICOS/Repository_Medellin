@@ -84,6 +84,7 @@ class AdminComponentesTest extends TestCase
     {
         $calle = Componente::factory()->create(['dependencia_id' => $this->dependencia->id, 'nombre' => 'Calle', 'slug' => 'calle']);
         $this->como($this->admin);
+        app(ContextoDependencia::class)->establecerComponente($calle);
 
         Livewire::test(Componentes::class)
             ->callAction(TestAction::make(EditAction::class)->table($calle), ['config' => ['tolerancia_min' => 20]])
@@ -140,6 +141,7 @@ class AdminComponentesTest extends TestCase
         $calle = Componente::factory()->create(['dependencia_id' => $this->dependencia->id, 'nombre' => 'Calle', 'slug' => 'calle']);
         $nodo = Nodo::factory()->create(['componente_id' => $calle->id, 'nombre' => 'Nodo 1', 'orden' => 1]);
         $this->como($this->admin);
+        app(ContextoDependencia::class)->establecerComponente($calle);
 
         // Un centro sin radio no sirve: o la zona completa, o nada.
         Livewire::test(Componentes::class)->mountAction(TestAction::make(EditAction::class)->table($calle))

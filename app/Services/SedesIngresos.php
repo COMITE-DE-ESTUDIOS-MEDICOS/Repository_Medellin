@@ -22,7 +22,7 @@ class SedesIngresos
 {
     private const REPETIDA = 'Ya hay una sede con ese nombre en el componente';
 
-    public function __construct(private readonly ContextoDependencia $contexto, private readonly Auditor $auditor) {}
+    public function __construct(private readonly ContextoDependencia $contexto, private readonly Auditor $auditor, private readonly CierresDePeriodo $cierres) {}
 
     /** @param  array{nombre: string, capacidad: int|string, vigente_desde: string}  $datos */
     public function crear(array $datos): Sede
@@ -69,6 +69,15 @@ class SedesIngresos
                 ['capacidad' => $capacidad, 'vigente_desde' => $vigenteDesde, 'motivo' => $motivo],
                 ['capacidad', 'vigente_desde', 'motivo'],
             );
+
+            // Una vigencia que cambia algún día de un mes cerrado se rechaza, también al superadministrador
+            // (DOC-30, CA-10). Misma capacidad que la vigente: no cambia ningún día (P-01).
+            $desde = Carbon::parse($datos['vigente_desde'], config('repositorio.horario.zona'))->startOfDay();
+            if ($sede->capacidadEn($desde) !== (int) $datos['capacidad']) {
+                $siguiente = $sede->capacidades()->whereDate('vigente_desde', '>', $desde->toDateString())->min('vigente_desde');
+                $this->cierres->exigirAbiertos('capacidad', null, [[$sede->id, $desde,
+                    $siguiente ? Carbon::parse($siguiente, config('repositorio.horario.zona'))->startOfDay() : null]]);
+            }
 
             $this->escribirCapacidad($sede, $datos, $datos['motivo']);
             $this->auditar($sede, "Cambió la capacidad de {$sede->nombre}", [

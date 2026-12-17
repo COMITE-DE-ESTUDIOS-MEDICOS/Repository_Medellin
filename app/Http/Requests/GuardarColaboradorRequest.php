@@ -69,7 +69,7 @@ class GuardarColaboradorRequest extends FormRequest
             ]),
             'componente_id' => [
                 'required',
-                Rule::exists('componentes', 'id')->where('dependencia_id', $dependenciaId),
+                Rule::exists('componentes', 'id')->where('dependencia_id', $dependenciaId)->whereNull('deleted_at'),
             ],
             // El nodo tiene que ser del componente elegido, y por lo tanto de
             // esta dependencia: el id de un nodo ajeno no pasa.

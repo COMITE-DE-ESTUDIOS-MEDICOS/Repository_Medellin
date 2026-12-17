@@ -18,10 +18,17 @@ Cada viñeta, corta y para quien no programa.
 
 ## Sin publicar
 
+- **Cambiar mi contraseña:** en «Mi perfil», sección «Contraseña», cada persona se pone una contraseña propia, sin salir de Documenta. Sirve para todas las aplicaciones del Comité. Por seguridad, si hace más de 10 minutos que escribiste tu contraseña, Authentik te la pide otra vez antes de dejarte cambiarla. Tiene mínimo 10 caracteres y no puede llevar tu cédula. Tras 5 intentos fallidos hay que esperar unos minutos.
+- **Cambio obligatorio:** quien entra por primera vez con una contraseña temporal tiene que ponerse una propia antes de seguir. Mientras no lo haga, solo ve esa pantalla y «Cerrar sesión».
+- **Aviso en la campana:** al cambiar tu contraseña llega un aviso con la fecha y la hora. Si no fuiste tú, avisa a tu coordinación.
+- **Pedir cambio de contraseña** (Coordinación en adelante, en Administración → Usuarios): cuando le entregas una contraseña temporal a alguien, esta opción hace que tenga que cambiarla al entrar. Queda en la auditoría.
+- **Ayuda en el ingreso:** la pantalla de ingreso dice a quién pedir ayuda si es tu primera vez o no recuerdas tu contraseña.
+- **Contraseña de emergencia (superadministrador):** ahora pide la contraseña actual, mínimo 12 caracteres, no puede ser igual a la actual y limita los intentos. Al cambiarla se cierran las demás sesiones abiertas. Solo la puede cambiar el superadministrador.
+
 Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 
 - **Causa de fallecimiento en Usuarios HC:** al marcar a una persona como «Fallecida» en «Corregir» ahora se escribe la causa (si no se conoce, «No se conoce»). Se ve en la ficha solo para quienes pueden ver la caracterización (no para Lectura), no sale en la lista ni en Ingresos y egresos, y si se cambia queda en el historial.
-- **Usuarios HC** (grupo «Personas atendidas» del menú): la ficha de cada habitante de calle atendido (pensado para Básica y Estabilización). El superadministrador enciende el módulo en cada componente desde «Componentes y nodos»; lo abren todos los roles, desde Lectura.
+- **Usuarios HC** (grupo «Personas atendidas» del menú): la ficha de cada habitante de calle atendido (en Estabilización, Resignificación y Atención y Cuidado; Básica no lo tiene). El superadministrador enciende el módulo en cada componente desde «Componentes y nodos»; lo abren todos los roles, desde Lectura.
 - **Lista y búsqueda:** se busca por nombre, alias, documento o número de ficha, con varias palabras, sin importar tildes ni mayúsculas. Si se corrigió un dato, buscar el anterior lleva a la ficha vigente. Se ven las fichas de todos los componentes que tienen el módulo, nunca las de otra dependencia, y solo con los datos de identificación (sin fotos).
 - **Nueva ficha:** se crea con tipo y número de documento (o «Sin documento» y un nombre provisional). Mientras se escribe, avisa si ya hay alguien parecido; un documento o un número de ficha repetido no deja guardar.
 - **Foto de la persona:** se toma con la cámara o se elige de la galería, sin sello ni ubicación. No sale en la lista: se ve dentro de la ficha, al corregirla, y cada vez queda registrado quién la vio. Cambiarla conserva la anterior.

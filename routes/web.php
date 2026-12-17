@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\TipoDocumentoController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\Auth\AuthentikController;
+use App\Http\Controllers\Auth\ContrasenaController;
 use App\Http\Controllers\Auth\PerfilController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\CarpetaController;
@@ -62,10 +63,12 @@ Route::middleware('guest')->group(function () {
     Route::post('ingresar', [SesionController::class, 'store'])->middleware('throttle:6,1');
 
     Route::get('auth/authentik/redirect', [AuthentikController::class, 'redirect'])->name('authentik.redirect');
-    Route::get('auth/authentik/callback', [AuthentikController::class, 'callback'])->name('authentik.callback');
 });
 
-Route::middleware(['auth', 'usuario.activo', 'dependencia'])->group(function () {
+// Fuera de `guest`: también es el regreso de la reautenticación (PWD-04); el controlador decide.
+Route::get('auth/authentik/callback', [AuthentikController::class, 'callback'])->name('authentik.callback');
+
+Route::middleware(['auth', 'usuario.activo', 'contrasena.propia', 'dependencia'])->group(function () {
 
     Route::post('salir', [SesionController::class, 'destroy'])->name('logout');
 
@@ -156,6 +159,9 @@ Route::middleware(['auth', 'usuario.activo', 'dependencia'])->group(function () 
     Route::get('perfil', [PerfilController::class, 'edit'])->name('perfil.edit');
     Route::put('perfil', [PerfilController::class, 'update'])->name('perfil.update');
     Route::put('perfil/password', [PerfilController::class, 'actualizarPassword'])->name('perfil.password');
+    Route::get('perfil/contrasena', [ContrasenaController::class, 'edit'])->name('perfil.contrasena');
+    Route::put('perfil/contrasena', [ContrasenaController::class, 'update'])->name('perfil.contrasena.update');
+    Route::get('perfil/contrasena/verificar', [ContrasenaController::class, 'verificar'])->name('perfil.contrasena.verificar');
     Route::put('perfil/tema', [PerfilController::class, 'actualizarTema'])->name('perfil.tema');
 
     /*

@@ -167,6 +167,10 @@
                     </svg>
                 </a>
 
+                <p class="mt-3 text-center text-xs" style="color: var(--muted);">
+                    ¿Es tu primera vez o no recuerdas tu contraseña? Pídele a tu coordinación que te ayude a ponerla.
+                </p>
+
                 {{--
                     DOC-22 (PA-01): el formulario propio queda solo para el
                     superadministrador, como entrada de emergencia si Authentik

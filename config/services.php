@@ -39,6 +39,11 @@ return [
         // grupo la app sigue funcionando: el aprovisionamiento no se intenta.
         'api_token' => env('AUTHENTIK_API_TOKEN'),
 
+        // DOC-35: cuenta de servicio documenta-cambio-contrasena, con un solo permiso
+        // (reset_user_password + view_user). Solo cambia la contraseña de quien tiene
+        // la sesión abierta. Sin token, «Cambiar contraseña» no se ofrece.
+        'password_token' => env('AUTHENTIK_PASSWORD_TOKEN'),
+
         // UUID (no el nombre) del grupo de acceso de este entorno:
         // «Documenta Local», «Documenta Pruebas» o «Documenta» (DOC-22).
         'grupo_id' => env('AUTHENTIK_GRUPO_ID'),

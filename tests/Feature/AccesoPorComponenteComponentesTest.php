@@ -56,16 +56,21 @@ class AccesoPorComponenteComponentesTest extends TestCase
         return Componente::withoutGlobalScopes()->findOrFail($componente->id)->modulos ?? [];
     }
 
-    public function test_doc25_ca10_solo_el_superadministrador_crea_componentes(): void
+    public function test_doc25_ca10_administracion_y_coordinacion_crean_componentes_y_edicion_y_lectura_no(): void
     {
         $administracion = $this->usuarioCon(RolDependencia::Administracion, $this->dependencia);
         $coordinacion = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia, $this->calle);
         $super = User::factory()->superadmin()->create();
 
         foreach ([$administracion, $coordinacion] as $usuario) {
-            $this->assertFalse($usuario->can('create', Componente::class));
             $this->como($usuario, $this->calle);
-            Livewire::test(Componentes::class)->assertActionHidden(TestAction::make(CreateAction::class)->table());
+            $this->assertTrue($usuario->can('create', Componente::class));
+            Livewire::test(Componentes::class)->assertActionVisible(TestAction::make(CreateAction::class)->table());
+        }
+
+        foreach ([RolDependencia::Edicion, RolDependencia::Lectura] as $rol) {
+            $this->como($this->usuarioCon($rol, $this->dependencia, $this->calle), $this->calle);
+            $this->assertFalse(auth()->user()->can('create', Componente::class));
         }
 
         $this->como($super, $this->calle);

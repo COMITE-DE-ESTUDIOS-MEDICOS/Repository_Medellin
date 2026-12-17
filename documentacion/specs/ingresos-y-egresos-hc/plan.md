@@ -5,10 +5,13 @@
 > **Ajustado tras revisión de QA (2026-11-25):** firmas de DOC-26 escritas en su plan, rutas y
 > pruebas de DOC-25 por tarea, un solo salto de `ComponenteScope`, orden de bloqueos, errores en
 > las ventanas, apertura desde Usuarios HC y holgura recontada. Ninguna regla de negocio cambia.
+> **v1.2 (2026-12-07), aprobada por Edwar el mismo día** con las respuestas por defecto de P-08 a P-10: sección «Versión 1.2» (D12 a D18) al final de las
+> decisiones: lugar de atención básica y foto al ingresar. La construye José (IYE-16 a IYE-23). Lo de
+> la 1.0 y la 1.1 no cambia, salvo el alcance de IYE-13 (solo la foto de egreso).
 
 | | |
 |---|---|
-| Spec | [spec.md](spec.md) **v1.0, aprobada** (Edwar, 2026-11-24). Tareas: [tasks.md](tasks.md) |
+| Spec | [spec.md](spec.md) **v1.2, aprobada** (Edwar, 2026-12-07; la 1.0 el 2026-11-24). Tareas: [tasks.md](tasks.md) |
 | Dueño de Producto | Edwar (aprueba la spec y este plan) |
 | Redactó | Claude (arquitecto), 2026-11-24 |
 | Base | **DOC-25 construida** (`Componente::MODULOS`, `ContextoDependencia`, `ComponenteScope`, `DelComponente`, Gate `modulo`, `ExigeModulo`, `Dependencia::usuariosDelComponente`, `auditorias.componente_id`). **DOC-26 aprobada, sin construir**: este plan usa lo que su plan promete y lo nombra con su UHC-NN (abajo, «Lo que se toma de DOC-26») |
@@ -162,7 +165,8 @@ Modelos: `Sede`, `SedeCapacidad`, `Estadia`, `RespuestaEstadia`, `CambioEstadia`
   ningún parámetro de ruta (`{estadia}`) y en las rutas va entre comillas
   (`"can:modulo,'ingresos_egresos'"`).
 - **Encenderlo: sin migración ni seeder.** Edwar, desde «Componentes y nodos», en Básica y
-  Estabilización (la casilla sale sola de `MODULOS`). Calle no lo tiene.
+  Estabilización (la casilla sale sola de `MODULOS`). Calle no lo tiene. **(v1.2)** En Estabilización,
+  Resignificación y Atención y Cuidado; Básica sin módulos (D18).
 - **Llegada (`InicioController`): sin cambio.** `usuarios_hc` va antes en `MODULOS` y abre desde
   Lectura (UHC-01); como Edwar enciende los dos juntos, todos llegan a Usuarios HC.
 - **Rutas:** `routes/ingresos-egresos.php`, cargado en `bootstrap/app.php` como `usuarios-hc.php`,
@@ -499,6 +503,10 @@ En `config/repositorio.php`, junto al bloque `usuarios_hc` de DOC-26 y con su mi
 
 ### D11. Después del 15/12
 
+> **(v1.2)** La foto de **ingreso** sale de aquí: se construye antes de producción con D14 a D16
+> (IYE-18 a IYE-20). IYE-13 queda solo con la foto de **egreso**, sobre la tabla, el archivo y la ruta
+> que deja D14. El párrafo siguiente es el diseño de la 1.0, que D14 reemplaza donde choquen.
+
 - **Fotos (CA-35, IYE-13):** migración `estadia_fotos` (`estadia_id`, `tipo` ingreso/egreso, `ruta`,
   `tamano`, `subida_por`, `anulada_en`, `created_at`); campo en los formularios con
   `x-campo-archivo` sin sello (UHC-10); recodificación GD compartida con UHC-09; ruta de D2 con
@@ -510,8 +518,265 @@ En `config/repositorio.php`, junto al bloque `usuarios_hc` de DOC-26 y con su mi
   el texto guardado. Oculto si el catálogo está vacío (como DOC-26 D8). Las pruebas crean sus
   códigos.
 
+## Versión 1.2: lugar de atención básica y foto al ingresar (José)
+
+Spec §3 (campo nuevo), §3.1, §8.1 y §9; RN-69 y RN-70; RN-55 y RN-56 con la excepción de PA-16.
+**Todo pasa por `RegistroEstadias`** como lo demás (D5): ninguna escritura nueva fuera del servicio,
+y la llamada a `CierresDePeriodo::exigirAbiertos` que ya hace cada método **no se toca** (D17).
+
+### D12. Lugar de atención básica: una lista más, como la comuna (RN-69; CA-37 a CA-39)
+
+- **Configuración** (`config/repositorio.php`, bloque `ingresos_egresos`), con el formato de las
+  demás listas:
+  `'lugares_basica' => ['opciones' => ['centro_24_horas' => 'Centro 24 Horas', 'diagnostico_derivacion' => 'Diagnóstico y Derivación', 'transitorio_san_juan' => 'Transitorio San Juan'], 'retiradas' => []]`.
+  Agregar, renombrar o retirar un lugar es cambiar este bloque (CA-38).
+- **Código con efecto:** `Estadia::PROCEDENCIA_BASICA = 'atencion_basica'`, junto a
+  `PROCEDENCIA_CALLE`, y el comentario de la configuración que dice que esos códigos no se retiran
+  ni se les cambia el código suma este. Nada en `Componente::REGLAS` (no depende del componente de
+  Documenta).
+- **Columnas** `estadias.lugar_basica` (40, nulo) y `lugar_basica_texto` (120, nulo): código y texto
+  que se vio, como `comuna`/`comuna_texto`. A `$fillable`.
+- **Servicio:** `LISTAS['lugar_basica'] = ['lugares_basica', 'el lugar de atención básica']` y
+  `ETIQUETAS['lugar_basica'] = 'lugar de atención básica'`. La regla va en un método hermano de
+  `comuna()`: con procedencia `PROCEDENCIA_BASICA`, `opcion('lugar_basica', …, obligatoria: true, $actual)`
+  («Elige el lugar de atención básica»); con otra procedencia y el campo lleno, «El lugar de
+  atención básica solo se pide con la procedencia «Atención básica»» (CA-37: «si llega al servidor,
+  se rechaza»).
+  - `ingresar`: en `camposDelIngreso`, después de la procedencia.
+  - `corregirIngreso`: igual que la comuna (línea «Si la procedencia deja de ser calle…»): si la
+    procedencia deja de ser básica y no se mandó el lugar, se vacía; `'lugar_basica'` entra en la
+    lista de `filasDeCambio`, así el historial guarda código y texto de antes y después (CA-39) y la
+    auditoría solo la etiqueta (CA-24). El lugar retirado que la estadía ya tiene se acepta por
+    `$actual` (CA-38).
+  - **Una estadía vieja con procedencia «Atención básica» y sin lugar** (solo puede existir en local
+    o en el servidor de pruebas: no hay estadías en producción, PA-14) pide el lugar al corregirla.
+    Es la regla tal cual; no se agrega transición.
+- **Pantalla:** en `camposDelIngreso()` de `Estadias.php`, `Select::make('lugar_basica')` debajo de
+  la comuna, `->required()`, `->visible(fn (Get $get) => $get('procedencia') === Estadia::PROCEDENCIA_BASICA)`
+  y `->options(fn ($record = null) => $this->lista('lugares_basica', $this->actual($record, 'lugar_basica')))`
+  (la procedencia ya es `->live()`). `fillForm` de «Corregir ingreso» agrega `lugar_basica`. «Ver
+  estadía» lo muestra en el ingreso y su etiqueta entra en el mapa de campos del historial
+  (`ver.blade.php`, línea 16). La lista de estadías no cambia (candidato).
+- **Cierres (DOC-30):** el lugar es como la procedencia: **no suma tramos** (cierres-hc plan D3,
+  «Procedencia, comuna… ninguno»). El reporte de DOC-29 no lo cuenta (candidato).
+
+### D13. Foto de ingreso: el dato (RN-70; CA-40, CA-42)
+
+Migración `2026_12_07_000002_fotos_de_ingreso` (reversible), como `usuario_hc_fotos` de DOC-26:
+
+- **`estadia_fotos`** (modelo `FotoEstadia`, `UPDATED_AT = null`, sin scope: se llega por la
+  estadía): `id`, `estadia_id` (FK), `ruta`, `tamano`, `subida_por` (FK `users`, nulo), `created_at`.
+  Cada foto es una fila y un archivo nuevos; **ninguno se borra ni se sobrescribe**. Sin columna
+  `tipo`: IYE-13 la agrega cuando llegue la foto de egreso (YAGNI).
+- **`estadias.foto_ingreso_id`** (nulo, índice, **sin FK**: `estadia_fotos` ya apunta a `estadias`,
+  como `usuarios_hc.foto_id`) = la foto vigente. **`estadias.sin_foto_motivo`** (texto, nulo) = el
+  motivo de «No se pudo tomar la foto».
+- Relación `Estadia::fotoIngreso(): BelongsTo` (`FotoEstadia`, `foto_ingreso_id`). `foto_ingreso_id`
+  y `sin_foto_motivo` **no** van a `$fillable`: los pone el servicio.
+- Archivo: disco `repositorio.disco`, `estadias/{dependencia}/{estadia}/{uuid}.jpg` (D11). Nada en
+  Documentos.
+- Las estadías de antes de la 1.2 (locales y del servidor de pruebas) quedan con los dos en nulo:
+  «Ver estadía» dice «Sin foto», sin motivo. No se exige foto al corregirlas.
+
+### D14. Foto de ingreso: el servicio (RN-70, PA-16; CA-40 a CA-44)
+
+**Lo que se reutiliza de DOC-26, sin copiarlo:**
+
+- `FichasUsuariosHc::prepararFoto(UploadedFile): string` (GD: recodifica, quita EXIF y ubicación
+  aunque la foto no haya pasado por el navegador, controla memoria). Ya es pública.
+- `FichasUsuariosHc::protegiendoArchivos(Closure)`: si el trabajo falla, borra los archivos que se
+  alcanzaron a escribir («no queda la foto guardada a medias», §3.1).
+- **Dos cambios pequeños en `FichasUsuariosHc`** (archivo de DOC-26; José ya lo conoce):
+  1. El `put` + registro en `$this->escritas` de `guardarFoto` pasa a un método público
+     `escribirFoto(string $ruta, string $jpeg): void`, que `guardarFoto` sigue usando. Así la foto
+     de la estadía entra en la misma limpieza.
+  2. Método nuevo `ponerFotoDeIngreso(UsuarioHc $ficha, string $jpeg, string $motivo): bool`, para
+     quien ya autorizó y bloqueó la ficha (como `cambiarEstadoVital`): si `foto_id` no es nulo,
+     devuelve `false` y no toca nada; si es nulo, `guardarFoto` (archivo y fila **propios** de la
+     ficha: es una copia, D16), `foto_id`, `actualizado_por`, revisión atómica como en
+     `cambiarEstadoVital`, una fila de historial con sección `foto` («Sin foto» → «Foto del
+     ingreso») y `UsuarioHcActualizado` con la etiqueta «Foto» y el motivo. **Excepción a RN-55:**
+     el motivo lo arma el servicio de estadías, no lo escribe el usuario.
+- **Reglas de formato y tamaño** de la foto de la persona: hoy viven en
+  `GuardarUsuarioHcRequest::rules()` (`file`, `max`, `extensions`, `mimes`, `mimetypes`,
+  `LadoMaximoImagen`). Pasan a un `public static function reglasFoto(): array` de esa misma clase,
+  que usan la ficha y el servicio de estadías (`Validator::make(['foto' => $foto], ['foto' => GuardarUsuarioHcRequest::reglasFoto()])`).
+  Una sola lista: lo que cambie para la ficha cambia para el ingreso (CA-41).
+
+**`registrarIngreso(array $datos)`** recibe además `foto` (`?UploadedFile`), `sin_foto` (bool) y
+`sin_foto_motivo` (`?string`):
+
+1. **Antes de la transacción** (como `UsuarioHcController@store`): con `foto`, validar con
+   `reglasFoto()` y `$jpeg = $this->fichas->prepararFoto($foto)`. Sin `foto`: `sin_foto` debe ser
+   verdadero y el motivo, no vacío y de hasta 500 caracteres; si no, `ValidationException` con clave
+   `foto` («Toma o sube la foto de la persona, o marca «No se pudo tomar la foto» y escribe por
+   qué») o `sin_foto_motivo` («Escribe por qué no se pudo tomar la foto») (CA-40). **Con foto, la
+   casilla se ignora** (la foto manda, como `quitarFoto` en DOC-26).
+2. La transacción actual queda **dentro** de `protegiendoArchivos`:
+   `try { return $this->fichas->protegiendoArchivos(fn () => DB::transaction(fn () => $this->ingresar($datos, $jpeg))); } catch (UniqueConstraintViolationException) { … }`.
+   El `catch` queda por fuera: el archivo del segundo envío ya se borró cuando llega ahí.
+3. En `ingresar`, el orden de hoy se conserva y la foto va **después** de
+   `$this->cierres->exigirAbiertos('registrar_ingreso', …)`: así un periodo cerrado rechaza sin
+   escribir ningún archivo. Luego: `escribirFoto`, fila `FotoEstadia`, `foto_ingreso_id` (o
+   `sin_foto_motivo`), y la **copia a la ficha** (D16). Después, respuestas y auditoría, como hoy.
+4. **Doble envío (CA-44):** el segundo choca con «ya tiene un ingreso activo» (bloqueo de la
+   persona o índice único `activa_usuario_hc_id`); la transacción se deshace y
+   `protegiendoArchivos` borra su archivo. Queda un ingreso, una foto de estadía y, si aplica, una
+   de ficha.
+
+**`corregirIngreso`** recibe además `foto` (`?UploadedFile`). Sin `foto`, nada cambia de la foto.
+Con `foto`: misma validación y `prepararFoto` antes de la transacción, todo dentro de
+`protegiendoArchivos`; foto nueva (fila y archivo nuevos), `foto_ingreso_id` a la nueva y
+`sin_foto_motivo` a nulo; una fila de historial `campo = 'foto_ingreso'`, `codigo_antes`/`codigo_despues`
+= los `id` de `estadia_fotos` (así la anterior se encuentra desde el historial, CA-42), `antes` =
+«Con foto» o «Sin foto: {motivo}», `despues` = «Foto nueva»; `ETIQUETAS['foto_ingreso'] = 'foto de
+ingreso'`. Motivo obligatorio y revisión, como toda corrección (ya lo hace `abrirCorreccion`).
+`ingreso_en` y `created_at` no se tocan (CA-42, regla 10). Si la ficha sigue sin foto, también se
+copia (D16): la spec lo dice para «la foto de ingreso», sin distinguir cuándo llega.
+
+- **No hay** «quitar la foto» ni «No se pudo tomar la foto» al corregir: la spec solo pide agregar o
+  cambiar. Una estadía con foto no vuelve a «Sin foto».
+- **Cierres:** cambiar la foto no suma tramos (como la procedencia): `exigirAbiertos` recibe la lista
+  de siempre y, si es vacía, no hace nada.
+
+### D15. Ver la foto (§8.1; CA-35, CA-19, CA-32, CA-44)
+
+- Ruta `GET ingresos-egresos/estadias/{estadia}/foto` → `EstadiaController@foto`, `whereNumber`,
+  `->middleware('can:view,estadia')`, nombre `ingresos-egresos.estadias.foto`. **Sin método
+  `verFotos`:** la spec da a las fotos la misma regla que a la estadía completa (Edición en adelante
+  del componente de la estadía; el superadministrador parado en él, P-06), y eso es `view`. Si algún
+  día difieren, se agrega el método.
+- Otra dependencia u otro componente: 404 por los scopes del binding (CA-44: Edición de otro
+  componente que conoce a la persona tampoco la abre). Lectura: 403. Sin foto vigente o sin archivo: 404.
+- Respuesta igual a `UsuarioHcFotoController::ver` (`image/jpeg`, `inline`, `nosniff`, CSP,
+  `Cache-Control: no-store`) y `EstadiaFotoVista` (ya existe en `AccionAuditoria`) **cada vez**, con
+  `['tipo' => 'ingreso']`.
+- `ModulosPorComponenteTest` no se edita: `{estadia}` ya está en `parametrosEn()` y la ruta nueva
+  cae en el recorrido de «sin módulo, 403».
+- «Ver estadía»: la foto (`<img src="{{ route('ingresos-egresos.estadias.foto', $estadia) }}">`, solo
+  si `foto_ingreso_id`) o «Sin foto» y, si hay, el motivo. La lista de estadías **no** muestra fotos
+  (CA-44). Las fotos anteriores no se ven (candidato); quedan en el historial con su `id`.
+
+### D16. La foto pasa a la ficha si no tiene (PA-16; CA-43)
+
+- En la transacción de `ingresar` (y de `corregirIngreso` con foto), con la persona **ya bloqueada**
+  (D5.1): `$this->fichas->ponerFotoDeIngreso($persona, $jpeg, "Foto del ingreso en {$sede}, {$fecha}")`
+  con `$sede = $estadia->sede_nombre` y `$fecha = $estadia->ingreso_en->format('d/m/Y')`. Como la
+  fila de la persona está bloqueada, dos ingresos simultáneos no ponen dos fotos en la ficha.
+- Es **una copia**: archivo y fila de `usuario_hc_fotos` propios. La foto de la estadía sigue con las
+  reglas de §8.1 (solo su componente); la de la ficha, con las de DOC-26 (todo el que ve la ficha,
+  auditada por `UsuarioHcFotoVista`) (RN-56). Borrar o cambiar una no toca la otra.
+- Con `foto_id` lleno no se toca nada. `reabrir` y `anular` no llaman a `ponerFotoDeIngreso` ni a
+  nada de fotos: la ficha no cambia (CA-43).
+- Efecto conocido: la revisión de la ficha sube; quien la tenga abierta para corregir recibe el aviso
+  de «alguien guardó» de DOC-26. Es lo mismo que pasa con el fallecimiento (D5.7).
+
+### D17. Ventana de ingreso: el campo de la foto (§3.1; CA-40, CA-41)
+
+**El problema:** «Registrar ingreso» es una acción de Filament (ventana de Livewire), y la foto de la
+ficha usa `x-campo-archivo` en un formulario normal. El `FileUpload` de Filament **no sirve tal
+cual**: su FilePond corre con `imageTransformOutputStripImageHead: false`
+(`vendor/filament/forms/resources/js/components/file-upload.js:240`), o sea que **conserva el EXIF
+en el navegador**, y §8.1 pide quitarlo en el navegador y en el servidor.
+
+**La decisión:** reutilizar `x-campo-archivo` (con `camara`, `formatos="imagenes"` y `:sello="null"`:
+«Tomar foto» y «Elegir archivo», sin sello ni ubicación, recodifica en el navegador) dentro de la
+ventana, con un puente a la subida de Livewire:
+
+- Campo `ViewField::make('foto')->view('ingresos-egresos.campo-foto')`. La vista pinta
+  `<x-campo-archivo nombre="foto-ingreso" camara formatos="imagenes" :sello="null" />` y un
+  `x-init` de Alpine que (a) inicia el campo, porque `campo-archivo.js` solo arranca en
+  `DOMContentLoaded` y la ventana llega después (se exporta `iniciar` y se llama sobre el nodo), y
+  (b) al cambiar el archivo **ya procesado**, llama `$wire.upload('{{ $getStatePath() }}', archivo)`.
+  `Estadias` ya tiene `WithFileUploads` (viene con `InteractsWithSchemas`), así que `$data['foto']`
+  llega como `TemporaryUploadedFile` (es un `UploadedFile`: entra a `prepararFoto`). Después de
+  guardar se borra el temporal (`$data['foto']?->delete()`).
+- Casilla `Checkbox::make('sin_foto')->label('No se pudo tomar la foto')->live()` y
+  `Textarea::make('sin_foto_motivo')->label('¿Por qué?')->required()->maxLength(500)`, visible solo
+  con la casilla; con la casilla marcada el campo de la foto se oculta. Ayuda: «Si no puedes tomarla
+  ahora, sube una foto o marca "No se pudo tomar la foto"» (§3.1).
+- El campo va solo en «Registrar ingreso» y en «Corregir ingreso» (en este, opcional, sin la
+  casilla). Como `camposDelIngreso()` sirve a los dos, la casilla se agrega solo en
+  `registrarIngreso()`.
+- Sin `->required()` de Filament en la foto: la regla «foto o casilla con motivo» la decide el
+  servicio y su mensaje sale por la notificación de error con `halt()` (D7), que conserva lo escrito
+  (CA-20, CA-40).
+- **Primero, una prueba de concepto de 0,25 días** (IYE-20): `$wire.upload` sobre
+  `mountedActions.0.data.foto` desde una ventana de Filament 5.10. Si no funciona, **José se detiene
+  y avisa**: la salida con `FileUpload` deja el EXIF en el navegador y contradice §8.1, así que
+  necesita decisión de Edwar (ver «Preguntas técnicas de la 1.2»).
+- Límite de Livewire: sin `config/livewire.php` publicado, el temporal acepta hasta 12 MB (regla por
+  defecto). La foto llega ya reducida por el navegador (`imagen.lado_maximo`, 2560 px), muy por
+  debajo; sin el script la ventana no funciona de todos modos. No se publica la configuración.
+
+### D18. Básica sin módulos y datos (PA-12; CA-21)
+
+- **Sin código:** apagar módulos y crear componentes y sedes es dato («Componentes y nodos» y
+  «Sedes»). Lo que se construye es una prueba: un componente con `modulos = []` (Básica) recibe 403
+  en Ingresos y egresos y en Usuarios HC, sin línea en el menú (`IngresosEgresosModuloTest`).
+- **Demostración (local):** `DemoUsuariosHcSeeder` y `DemoIngresosEgresosSeeder` dejan de colgar de
+  `demo-basica`: pasan a `demo-resignificacion` («DEMO · Resignificación») y
+  `demo-atencion-cuidado` («DEMO · Atención y Cuidado»), con sedes «Santa Elena (DEMO)» y «San
+  Cristóbal (DEMO)»; si existe `demo-basica`, le quitan `usuarios_hc` e `ingresos_egresos` de
+  `modulos` (no lo borran). Una estadía de muestra con procedencia «Atención básica» y lugar, y las
+  estadías de muestra con `sin_foto_motivo = 'Datos de demostración'`. Las fichas ya creadas en una
+  base local conservan su componente de registro: para verlas en el nuevo, `migrate:fresh --seed`.
+- **Servidor de pruebas:** tarea de datos de Edwar (IYE-22).
+
+### Pruebas de la 1.2
+
+- Archivo nuevo `tests/Feature/IngresosEgresos/FotoYLugarDeIngresoTest.php` (nombres
+  `test_caNN_…`, como pide `CLAUDE.md` para lo nuevo) y casos en `IngresosEgresosModuloTest` (CA-21)
+  y `VerEstadiaTest` (foto y «Sin foto»).
+- Fotos con `UploadedFile::fake()->image()` y, para CA-41, un JPEG con un bloque EXIF y GPS armado
+  como `jpegConGps()` de `UsuariosHcFotosTest` (sin navegador): lo guardado no contiene `GPS` ni
+  `Exif`. Los formatos y tamaños, con los mismos casos de `test_doc26_ca22_…` (la misma
+  `reglasFoto()`). `Storage::fake` sobre `repositorio.disco`.
+- **Las pruebas que ya existen registran ingresos sin foto:** `PreparaEstadias::datosIngreso()` suma
+  por defecto `'sin_foto' => true, 'sin_foto_motivo' => 'Prueba sin foto'`, y los datos de las
+  ventanas en `PantallaEstadiasTest`, `ListaDeEstadiasTest`, `SedesTest`,
+  `Cierres/QaPeriodoCerradoTest`, `UsuariosHcRegistrarIngresoTest` y
+  `UsuariosHcRegistrarIngresoCasosTest` marcan la casilla. La prueba de CA-33 de
+  `RegistrarIngresoTest` (línea 275, procedencia `atencion_basica`) agrega un lugar. Es la
+  única edición de pruebas viejas: ninguna aserción cambia.
+
+### MySQL (constitución VII), dentro de IYE-11
+
+No hay `GROUP BY`, JSON ni juntas nuevas. Se verifica en MySQL: (10) la migración sube y baja; (11)
+`lugar_basica` y la foto dentro de la transacción con la persona bloqueada (el segundo envío
+simultáneo no deja archivo ni fila); (12) `estadia_fotos` con su FK y `foto_ingreso_id` sin FK.
+
+### Riesgos de la 1.2
+
+| Riesgo | Qué pasa | Cómo se baja |
+|---|---|---|
+| `$wire.upload` desde una ventana de Filament no funciona | No hay cómo tomar la foto en el ingreso | Prueba de concepto primero (IYE-20, 0,25 d); si falla, José se detiene y Edwar decide (P-08) |
+| Usar `FileUpload` de Filament por comodidad | El EXIF y la ubicación viajan desde el navegador (contradice §8.1) | Prohibido en el plan (D17); QA lo busca: `grep -rn "FileUpload::make" app/Livewire/IngresosEgresos` |
+| La foto queda escrita y el ingreso no (cierre, cruce, doble envío) | Archivo huérfano con la cara de una persona | Escritura después de `exigirAbiertos`, todo dentro de `protegiendoArchivos` (D14) |
+| Romper DOC-30 | Un ingreso en un mes cerrado pasa | No se toca ninguna llamada a `exigirAbiertos`; lugar y foto no suman tramos (D12, D14); las pruebas de `Cierres/` corren en IYE-18 |
+| Las pruebas viejas fallan por la foto obligatoria | Suite roja | `datosIngreso()` con «sin foto» por defecto (arriba) |
+| La foto de la estadía se ve como la de la ficha | Otro componente ve la foto de ingreso | Copia aparte (D16); la ruta de la estadía pide `view`, que pasa por el filtro de componente |
+| Ley 1581 (PA-17) | Foto obligatoria de una persona sin consentimiento definido | Bloquea producción, no el desarrollo; «No se pudo tomar la foto» cubre la negativa |
+
+### Preguntas técnicas de la 1.2 (para Edwar; ninguna bloquea el inicio)
+
+- **P-08. Si el puente con Livewire falla (D17).** Por defecto José se detiene y avisa. Las salidas
+  serían: (a) la foto se toma en una pantalla propia (Blade) después de guardar el ingreso, lo que
+  separa la foto del ingreso y rompe «la foto y la estadía en la misma transacción»; (b) `FileUpload`
+  de Filament, que conserva el EXIF en el navegador (lo quita el servidor). Las dos cambian la spec.
+- **P-09. «Tomar foto» en un computador.** `x-campo-archivo` usa el atributo `capture`, que los
+  navegadores de escritorio ignoran: en un computador «Tomar foto» abre el selector de archivos, no
+  la cámara web. Es lo mismo que hace hoy la foto de la ficha, que §3.1 toma de modelo, y el
+  formulario ya dice qué hacer sin cámara. Por defecto, así; tomar con la cámara web
+  (`getUserMedia`) sería un candidato para la ficha y el ingreso a la vez.
+- **P-10. Copiar a la ficha también al agregar la foto con «Corregir ingreso».** Por defecto sí, si
+  la ficha sigue sin foto (la spec habla de «la foto de ingreso» sin distinguir cuándo llega).
+
 ## Qué cambia en la configuración y en `Componente`
 
+- **(v1.2)** `config/repositorio.php`: lista `ingresos_egresos.lugares_basica` (D12). `Componente::REGLAS`
+  sigue sin cambios. Se reutilizan `formatos.imagenes`, `tamano_maximo_kb`, `imagen.*` y `disco`
+  para la foto de ingreso.
 - `Componente::MODULOS`: `ingresos_egresos` después de `usuarios_hc`. Sin migración de encendido.
 - `Componente::REGLAS`: nada.
 - `config/repositorio.php`: bloque `ingresos_egresos` (D9). Se reutilizan `horario.zona`,
@@ -582,6 +847,10 @@ subconsultas y bloqueos:
   `datetime-local` en vez de `DateTimePicker` para fechas reales.
 - `CHANGELOG.md` (sección de la versión con DOC-26), estado de la spec, `documentacion/README.md`.
 - Manual (sección Ingresos y egresos), después del 15/12, antes de producción.
+- **(v1.2, IYE-23):** en `domain.md`, la línea «Código:» de RN-69 y RN-70 (hoy «aún no construido»)
+  y el bloque `lugares_basica` en «Parámetros»; `glossary.md`: Lugar de atención básica, Foto de
+  ingreso; `docs/FILAMENT.md`: cómo va un `x-campo-archivo` dentro de una ventana (D17) y por qué no
+  `FileUpload`; `CHANGELOG.md`. El manual (IYE-15) explica la foto y el lugar.
 
 ## Preguntas técnicas para Edwar
 

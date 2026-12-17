@@ -67,7 +67,13 @@ nuevo no alcanza para lo que ese código intentaba hacer (cambiar cuentas y cont
 - **Persona nueva:** se le da acceso en Documenta, con su cédula y su rol. Documenta crea la
   cuenta en Authentik sin contraseña, o la agrega al grupo si ya existía por otra app. Después,
   en Authentik → Directorio → Usuarios → la persona → **Crear enlace de recuperación** → se le
-  entrega la URL, de un solo uso.
+  entrega la URL, de un solo uso. **La marca de cambio obligatorio la pone Documenta sola** al crear
+  la cuenta; no hay que hacer nada más para que la primera vez le pida una contraseña propia.
+- **Entregar una contraseña genérica** (la pone Edwar en Authentik, distinta por tanda y con
+  cambio obligatorio, y se entrega en persona): a quien ya tenía acceso, Coordinación le pone la marca
+  con **Pedir cambio de contraseña** (Administración → Usuarios, en la fila). Así, al entrar, no sigue
+  sin ponerse una propia. No llama a Authentik. Nunca se envía una contraseña por el chat o el correo.
+- **Cambio de contraseña con la API caída o la llave vencida:** ver «Revocar o perder una llave».
 - **Desactivar:** en Documenta, al guardar la ficha. La saca del grupo; su cuenta sigue viva para las otras
   apps. Reactivarla la devuelve al grupo. **No** se pone «Activo: No» dentro de Authentik: eso la
   bloquea en todas las aplicaciones, y es solo para quien sale de la empresa.
@@ -76,7 +82,102 @@ nuevo no alcanza para lo que ese código intentaba hacer (cambiar cuentas y cont
 - **Si Authentik falla al dar acceso:** queda en la auditoría y la fila dice «Falta en
   Authentik». Se reintenta con **Sincronizar con Authentik** en la fila (o guardando la ficha).
 - **El superadministrador** tiene además el acceso de emergencia (formulario plegado de la
-  pantalla de ingreso), con una contraseña que solo vive en Documenta.
+  pantalla de ingreso), con una contraseña que solo vive en Documenta (mínimo 12 caracteres; al cambiarla se cierran sus otras sesiones, lo que exige `SESSION_DRIVER=database`).
+
+## Cambio de contraseña desde Documenta (DOC-35)
+
+Cada persona cambia su contraseña de Authentik desde «Mi perfil». Documenta lo hace por la API,
+con una llave propia que solo sirve para eso. La regla de negocio está en
+`documentacion/specs/contrasena-personalizada/spec.md`.
+
+### La cuenta `documenta-cambio-contrasena`
+
+| Qué | Cómo debe quedar |
+|---|---|
+| Cuenta de servicio | `documenta-cambio-contrasena`, tipo «service account» |
+| Rol | Solo **Can reset user password** y **Can view User** (authentik Core). Nada más |
+| Grupo | Uno propio, como `repository-sync`, con el rol, sin padre y sin superusuario; su único miembro es la cuenta |
+| Llave | Directorio → Tokens → Crear, usuario `documenta-cambio-contrasena`, intención **API**, **con vencimiento** |
+| Variable | `AUTHENTIK_PASSWORD_TOKEN` en el `.env` (la lee solo `App\Services\AuthentikContrasena`) |
+
+**Dos llaves** (decisión de Edwar, 2026-12-07): una para Local y Pruebas, otra para Producción.
+
+| Entorno | `AUTHENTIK_PASSWORD_TOKEN` | Vencimiento |
+|---|---|---|
+| Local y Pruebas | La misma llave (rol `documenta-cambio-contrasena-pruebas`). Las pruebas automáticas nunca la usan: simulan Authentik. Sin llave, la pantalla dice «El cambio de contraseña no está disponible en este servidor…» | Corto |
+| Producción | Otra llave, distinta de la de Pruebas | 1 año |
+
+La llave va directo al `.env` del servidor, **nunca** al chat, al correo ni a un documento. Después,
+`php artisan config:clear`. Con un solo Authentik, la llave puede cambiar la contraseña de cualquier
+cuenta de cualquier app (riesgo aceptado en la spec): por eso solo vive en los servidores y se
+mantiene con vencimiento. Separar la de Producción permite revocar la de Local y Pruebas sin afectarla.
+
+**Llave de aprovisionamiento aparte:** `AUTHENTIK_API_TOKEN` (`repository-sync`) no puede cambiar
+contraseñas y la de cambio no puede crear cuentas, mover grupos ni generar enlaces de recuperación.
+
+### Renovar una llave (antes de que venza)
+
+1. Crear la llave nueva con vencimiento (misma cuenta, intención API).
+2. Ponerla en `AUTHENTIK_PASSWORD_TOKEN` del servidor y correr `php artisan config:clear`.
+3. Probar un cambio con una cuenta de prueba.
+4. Borrar la llave vieja en Directorio → Tokens.
+
+Anotar la fecha de vencimiento en un recordatorio propio: Documenta todavía no avisa (candidato C-08).
+
+### Revocar o perder una llave (R2)
+
+Si la llave vence, se revoca o se filtra, cada intento de cambio falla, y **quien tiene el cambio
+obligatorio queda atrapado** en la pantalla de cambio. Para evitarlo:
+
+1. Revocar la llave en Authentik (Directorio → Tokens).
+2. **Vaciar `AUTHENTIK_PASSWORD_TOKEN`** en el `.env` y correr `php artisan config:clear`. Sin llave,
+   la opción deja de ofrecerse y quien tiene la marca entra con el aviso de contraseña temporal.
+3. Poner la llave nueva cuando exista (ver «Renovar»).
+
+### Verificación en Pruebas (PWD-10)
+
+Con la llave de Pruebas en el `.env` del servidor de pruebas y una **cuenta de prueba** de Authentik
+(no la de una persona real). Los criterios están en la spec (CA-25 a CA-30).
+
+1. **Alcance de la llave (CA-25).** Con la llave: `GET /api/v3/core/users/{pk}/` y
+   `POST /api/v3/core/users/{pk}/set_password/` funcionan; crear una cuenta (`POST /api/v3/core/users/`),
+   `groups/{id}/add_user/` y `users/{pk}/recovery/` responden 403. La llave muestra «Expires» con
+   fecha; la de Producción es otra; revocar la de Pruebas no afecta a la de Producción
+   (`GET users/me/` con cada una).
+2. **Llave de aprovisionamiento (CA-26, PA-09).** Con `AUTHENTIK_API_TOKEN` de Pruebas,
+   `set_password` responde 403, y `documenta-api-token` ya no existe en Directorio → Tokens.
+3. **Cambio y uso (CA-27).** Cambiar la contraseña desde Documenta; entrar a Documenta y a MedTech
+   con la nueva; la anterior ya no sirve.
+4. **Reautenticación (CA-28).** Entrar, esperar 11 minutos con la sesión de Authentik abierta y pulsar
+   «Cambiar mi contraseña»: Authentik pide la contraseña (no pasa derecho) y vuelve al formulario.
+   Revisar que el `id_token` trae `auth_time`.
+5. **Evento (CA-29).** Authentik → Eventos: hay un evento de cambio de contraseña, sin la contraseña.
+6. **Recuperación (CA-30).** Crear un enlace de recuperación y usarlo; el segundo uso falla; uno
+   vencido falla. Comprobar que dura 48 horas.
+7. **Repetir contraseña (PA-04).** Poner la misma contraseña dos veces seguidas. Si Authentik la
+   rechaza (400), anotar el cuerpo para la tabla `MOTIVOS` de `AuthentikContrasena`; si la acepta,
+   queda como candidato C-07.
+8. **Recorrido en el navegador:** cambio voluntario, cambio obligatorio (dar acceso a una cédula nueva
+   y entrar con la genérica), «Pedir cambio de contraseña», aviso en la campana, Auditoría y
+   contraseña de emergencia; en claro, oscuro y celular.
+
+**Resultados:** por confirmar en PWD-10. Hasta que se anoten aquí, CA-25 a CA-30 **no** están
+cumplidos.
+
+| Punto | Resultado |
+|---|---|
+| PA-04: ¿Authentik rechaza repetir la contraseña por la API? | Por confirmar en PWD-10 |
+| R4: ¿el `id_token` trae `auth_time`? ¿`prompt=login` obliga a escribir la contraseña? | Por confirmar en PWD-10 |
+| Permiso exacto de `set_password` y versión de Authentik (R7) | Por confirmar en PWD-10 |
+
+### Condición antes de Producción (PA-09, PWD-12)
+
+**No se fusiona a `main` sin esto:**
+
+- con `AUTHENTIK_API_TOKEN` de Producción, `set_password` responde 403;
+- `documenta-api-token` está borrada, con su grupo y su rol (ver «Al final…», abajo);
+- la llave de cambio de Producción está en el `.env` de producción y es distinta de la de Pruebas;
+- se corrió `php artisan config:clear`.
 
 ## Pendiente: una aplicación por entorno
 
