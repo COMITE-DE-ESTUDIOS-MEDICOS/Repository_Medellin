@@ -9,16 +9,14 @@ use App\Models\CasoCctv;
 use App\Models\Colaborador;
 use App\Models\Documento;
 use App\Models\EnlaceTurno;
+use App\Models\Nodo;
 use App\Models\User;
+use App\Notifications\CasoCctvAtendido;
 use App\Services\AlmacenamientoDocumentos;
 use App\Services\Auditor;
 use App\Services\ContextoDependencia;
 use App\Services\Turnos\IdentificadorColaborador;
 use App\Services\Turnos\Marcador;
-use App\Notifications\CasoCctvAtendido;
-use App\Models\Nodo;
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +26,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -139,8 +139,8 @@ class SeguridadCctvController extends Controller
 
         $soporte = $caso->soporte()->withoutGlobalScopes()->with('versionActual')->first()?->versionActual;
 
-        // CA-31: sin nodo en el caso ni en la persona, se elige uno. Los nombres de nodo no son datos personales.
-        $nodos = $caso->nodo_id === null && $this->nodoDe($colaborador) === null ? $this->nodosActivos($caso) : null;
+        // CA-31: sin nodo en el caso ni en la persona, se elige uno (CA-18: si el componente no tiene nodos activos, no se manda la lista). Los nombres de nodo no son datos personales.
+        $nodos = $caso->nodo_id === null && $this->nodoDe($colaborador) === null ? ($this->nodosActivos($caso) ?: null) : null;
 
         // Solo lo necesario para atender: ni entidad, ni quién lo registró, ni a quién se le pasó, ni ids.
         return response()->json([
@@ -306,8 +306,12 @@ class SeguridadCctvController extends Controller
     }
 
     /** CA-31: nodo obligatorio, activo y del componente del caso. */
-    protected function nodoElegido(CasoCctv $caso, array $datos): int
+    protected function nodoElegido(CasoCctv $caso, array $datos): ?int
     {
+        if (! $caso->componente->usaNodos()) {
+            return null;
+        }
+
         return (int) Validator::make($datos, [
             'nodo_id' => ['required', 'integer', Rule::exists('nodos', 'id')->where('componente_id', $caso->componente_id)->where('activo', 1)],
         ], ['nodo_id.required' => 'Elige el nodo desde el que atiendes.', 'nodo_id.exists' => 'Elige un nodo de la lista.'], ['nodo_id' => 'nodo'])
