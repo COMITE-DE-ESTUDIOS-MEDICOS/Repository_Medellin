@@ -3,22 +3,30 @@ name: Desplegar
 on:
   push:
     branches: [main, develop]
+    # CHANGELOG.md sí despliega: de ahí sale el aviso de versión de la campana.
+    paths: ['**', '!docs/**', '!documentacion/**', '!*.md', 'CHANGELOG.md']
   workflow_dispatch:
 
 concurrency:
   group: despliegue-${{ github.ref_name }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Compilar y desplegar
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
+    timeout-minutes: 30
     env:
-      SSH_OPTS: -i ~/.ssh/id_deploy -o BatchMode=yes -o StrictHostKeyChecking=accept-new
+      COMPOSE: docker compose -p deploy-${{ github.run_id }} -f .github/ci/compose.yml
 
     steps:
       - name: Descargar el codigo
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Elegir el servidor segun la rama
         env:
@@ -41,28 +49,17 @@ jobs:
             echo "SITE_URL=https://documenta.botenterprise.com.co"           >> $GITHUB_ENV
           fi
 
-      - name: Instalar Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-
+      # PHP y Node van en el contenedor: en el servidor del runner no se instala nada.
       # filament.css importa los estilos de vendor/filament: sin las
       # dependencias de PHP, Vite no los encuentra y la compilación falla.
-      - name: Instalar PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: intl, zip
-          tools: composer:v2
-
-      - name: Instalar dependencias de PHP (solo para compilar)
-        run: composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress
-
       - name: Compilar assets
         run: |
-          npm ci
-          npm run build
+          export CI_UID=$(id -u) CI_GID=$(id -g)
+          $COMPOSE build
+          $COMPOSE run --rm -T app sh -ec '
+            composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress
+            npm ci
+            npm run build'
 
       - name: Configurar acceso SSH
         env:
@@ -74,18 +71,19 @@ jobs:
             echo "::error::No hay llave configurada para $ENTORNO"
             exit 1
           fi
-          mkdir -p ~/.ssh
+          umask 077
           if printf '%s' "$KEY" | grep -q "BEGIN OPENSSH"; then
-            printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/id_deploy
+            printf '%s\n' "$KEY" | tr -d '\r' > $RUNNER_TEMP/id_deploy
           else
-            printf '%s' "$KEY" | tr -d '\r\n ' | base64 -d > ~/.ssh/id_deploy
+            printf '%s' "$KEY" | tr -d '\r\n ' | base64 -d > $RUNNER_TEMP/id_deploy
           fi
-          chmod 600 ~/.ssh/id_deploy
-          if ! ssh-keygen -y -f ~/.ssh/id_deploy > /dev/null 2>&1; then
+          chmod 600 $RUNNER_TEMP/id_deploy
+          if ! ssh-keygen -y -f $RUNNER_TEMP/id_deploy > /dev/null 2>&1; then
             echo "::error::La llave de $ENTORNO no es valida"
             exit 1
           fi
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          ssh-keyscan -H "$SSH_HOST" >> $RUNNER_TEMP/known_hosts 2>/dev/null || true
+          echo "SSH_OPTS=-i $RUNNER_TEMP/id_deploy -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o BatchMode=yes -o StrictHostKeyChecking=accept-new" >> $GITHUB_ENV
           echo "Desplegando a $ENTORNO -> $SITE_URL"
 
       - name: Traer el codigo nuevo
@@ -113,4 +111,10 @@ jobs:
 
       - name: Borrar la llave
         if: always()
-        run: rm -f ~/.ssh/id_deploy
+        run: rm -f $RUNNER_TEMP/id_deploy $RUNNER_TEMP/known_hosts
+
+      - name: Limpiar el servidor
+        if: always()
+        run: |
+          CI_UID=$(id -u) CI_GID=$(id -g) $COMPOSE down -v --rmi local --remove-orphans || true
+          git clean -ffdxq

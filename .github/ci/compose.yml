@@ -1,0 +1,8 @@
+# Solo para GitHub Actions. Corre con el usuario del runner para que lo que
+# escriba en la carpeta (vendor, node_modules, public/build) se pueda borrar.
+services:
+  app:
+    build: .
+    user: "${CI_UID:?falta CI_UID}:${CI_GID:?falta CI_GID}"
+    volumes:
+      - ../..:/app

@@ -80,6 +80,17 @@ los archivos cambiados, no el informe de quien construyó. Ninguno hace commit n
   estrés de turnos: `php artisan turnos:simular-dia 2026-10-20 --personas=400`.
 - Desarrollo: `composer run dev` (o `php artisan serve`).
 
+## GitHub Actions
+
+Corre en el runner propio del VPS (`[self-hosted, vps]`), sin `sudo`: PHP y Node van en el
+contenedor de `.github/ci/`, que solo sirve para compilar y probar.
+
+- `ci.yml` (Pruebas): solo en PR a `main` y a mano. **En PR a `develop` y en push no corre
+  nada: la suite se corre en local antes de abrir el PR.**
+- `deploy.yml` (Desplegar): push a `develop` (pruebas) y a `main` (producción), y a mano. Un push
+  que solo cambia documentación no despliega; `CHANGELOG.md` sí, porque alimenta la campana.
+- Cada corrida borra al terminar sus contenedores, lo que compiló y la llave SSH.
+
 ## Reglas técnicas del proyecto
 
 - **Aislamiento por dependencia:** `DependenciaScope` (global scope) + `ContextoDependencia`.

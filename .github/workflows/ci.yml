@@ -1,0 +1,51 @@
+name: Pruebas
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ['docs/**', 'documentacion/**', '*.md']
+  workflow_dispatch:
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Pruebas
+    # Sin PR desde forks: el runner es un servidor propio.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, vps]
+    timeout-minutes: 30
+    env:
+      COMPOSE: docker compose -p ci-${{ github.run_id }} -f .github/ci/compose.yml
+
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Instalar y compilar
+        run: |
+          export CI_UID=$(id -u) CI_GID=$(id -g)
+          $COMPOSE build
+          $COMPOSE run --rm -T app sh -ec '
+            cp .env.example .env
+            composer install --no-interaction --prefer-dist --no-progress
+            php artisan key:generate
+            npm ci
+            npm run build'
+
+      # Base en memoria (phpunit.xml): no toca ninguna base de datos real.
+      - name: Correr las pruebas
+        run: CI_UID=$(id -u) CI_GID=$(id -g) $COMPOSE run --rm -T app php artisan test
+
+      - name: Limpiar el servidor
+        if: always()
+        run: |
+          CI_UID=$(id -u) CI_GID=$(id -g) $COMPOSE down -v --rmi local --remove-orphans || true
+          git clean -ffdxq
