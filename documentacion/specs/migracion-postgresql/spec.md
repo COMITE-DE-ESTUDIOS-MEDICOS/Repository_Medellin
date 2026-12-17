@@ -5,7 +5,7 @@
 | Historia | DOC-35 |
 | Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principio VII) y **cambios a DOC-32** (motor de la base de datos en AWS) |
 | Estado | **Borrador** |
-| Versión | 0.2 |
+| Versión | 0.3 |
 | Fuentes | Decisión de Edwar de **migrar a PostgreSQL con AWS**, **comunicada por Brandon el 2026-12-17; Edwar la ratifica al aprobar esta spec**. No hay todavía evidencia escrita en `fuentes/` (PA-13). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/` |
 | Base | DOC-32 (infraestructura y migración a AWS, Borrador v0.6, en especial §3, §5, PA-10, PA-11, PA-24 y C-07) y la comparación `infraestructura/comparacion-aws-kvm8.md` |
 | Redactó | Claude |
@@ -65,8 +65,9 @@ modifica**: propone sus cambios abajo y Edwar los aprueba junto con ella.
 | Zona horaria | La aplicación trabaja con la hora de Bogotá (`America/Bogota` en `.env.example` y en el horario hábil de `config/repositorio.php`; la de cada servidor se confirma, PA-12). La conexión a MySQL no fija zona: usa la del servidor de MySQL |
 | Fechas y horas | Dos maneras: la mayoría de las columnas (creado, marcada, atendida, respondida…) usan un tipo que MySQL convierte según la zona de la conexión; otras (la visita de supervisión, las horas de los casos de Seguridad CCTV, el ingreso y el egreso de las estadías) se guardan tal cual. Además hay fechas solas (fecha del documento, ausencias) y horas solas (hora del requerimiento, horario de los tipos de turno) |
 | Sí/no | Unas treinta columnas, guardadas por MySQL como 0 y 1. Tres pueden quedar sin respuesta: EPP recibidos, «¿Se cumplió?» y «¿Se hizo la derivación?» |
-| Datos en formato JSON | Seis columnas: la configuración y los módulos del componente, los días de los tipos de turno, los días de descanso de las personas de campo, los roles de los avisos y los datos de la auditoría. **Ninguna consulta busca dentro de ellas**: se leen enteras |
+| Datos en formato JSON | Seis columnas: la configuración y los módulos del componente, los días de los tipos de turno, los días de descanso de las personas de campo, los roles de los avisos y los datos de la auditoría. Ninguna consulta busca dentro de esas seis: se leen enteras. **Pero sí se busca dentro de los avisos de la campana**, que la base guarda como texto y no como JSON: al atender una derivación se retiran sus recordatorios buscando el número de la derivación dentro del aviso (corregido en v0.3; el diagnóstico lo encontró) |
 | `enum` y datos binarios | **No hay.** Los estados y tipos se guardan como texto; los archivos están en el disco, no en la base |
+| Números «sin signo» | Unas treinta columnas de números están declaradas «sin signo». En MySQL eso impide guardar negativos y da el doble de rango; **PostgreSQL no tiene ese tipo**: acepta negativos y el tope se reduce a la mitad. Solo importa en seis columnas pequeñas (tiempo en calle en años, meses y semanas, minutos tarde de una marca y dos de orden), que pasan de 65 535 a 32 767. El tiempo en calle acepta hoy hasta 65 535 a propósito (DOC-26 CA-11) |
 | Borrado lógico | Solo las derivaciones (RN-35) |
 | Consultas escritas a mano | Unos 17 lugares |
 | Búsquedas con LIKE | Unas 30 en el código, más los buscadores de las tablas hechas con Filament |
@@ -191,9 +192,20 @@ aparecieron al leer el código:
   (MySQL)» y por eso confirma el usuario aparte. El comportamiento (tal cual, DOC-22) no cambia.
 - **Migraciones escritas paso a paso para MySQL**, como la que quitó la bandeja de enlaces y
   recepciones: las 65 deben poder correr de cero en un PostgreSQL vacío, **sin editar una migración
-  ya desplegada** (constitución VIII, PA-08).
+  ya desplegada** (constitución VIII, PA-08). **Diagnóstico del 2026-12-17: las 65 corren de cero
+  en PostgreSQL 18 sin cambios** ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)).
 - **Direcciones con códigos:** en PostgreSQL, buscar un código mal formado por la dirección da
   error en vez de «No encontrado»: debe seguir dando «No encontrado».
+- **Recordatorios de derivaciones:** al atender un caso, sus avisos de la campana se retiran. En
+  PostgreSQL esa búsqueda falla, porque mira dentro de un aviso guardado como texto, y el caso no se
+  puede atender. Debe seguir retirándolos.
+- **Números «sin signo»:** lo que hoy se acepta se sigue aceptando (el tiempo en calle, hasta
+  65 535) y lo que hoy se rechaza se sigue rechazando (los negativos), aunque PostgreSQL ya no lo
+  frene por su cuenta.
+- **Un error de la base a mitad de una operación:** en MySQL, si una consulta falla dentro de una
+  transacción, las siguientes se pueden seguir haciendo; en PostgreSQL no, todo lo que sigue falla
+  hasta deshacerla. Donde hoy se atrapa un error de la base para dar un mensaje amable (por ejemplo,
+  un dato repetido) y se sigue, el usuario debe recibir el mismo mensaje, no un error.
 
 **Mientras producción siga en MySQL, todo lo que se publique funciona en los dos motores.** Los
 arreglos para PostgreSQL no pueden romper producción antes del corte.
@@ -261,13 +273,17 @@ No es parte del comportamiento; es lo que el arquitecto debe mirar primero. El p
 | Bloqueo con conteo o máximo (`lockForUpdate()->max('numero')`, `->count()`) | `CasoDerivacionController` (nuevo caso), `SeguridadCctv\CasoController` (nuevo caso), `CargaMasivaCasosController`, `SedesIngresos::cambiarActiva` | PostgreSQL rechaza `FOR UPDATE` con funciones de agregado: **error al crear un caso** o al desactivar una sede. SQLite no bloquea y por eso las pruebas pasan |
 | `casos_escalados = 1` | `Admin\Turnos\SupervisionController::analitica` | Un sí/no no se compara con un número: la consulta falla |
 | Código de error `'23000'` | `UsuarioHcController::repetido` | PostgreSQL usa `23505` para el único repetido: el mensaje amable se vuelve un error 500 |
-| LIKE sin distinguir mayúsculas ni tildes | ~30 lugares en 15 archivos (`DocumentoController`, `Documento::scopeBuscar`, `ColaboradorController::buscar`, `MarcacionController`, `DerivacionController::consulta`, `SupervisionController`, `AuditoriaController`, `SeguridadCctv\ReporteController`, `Livewire\Usuarios`, `Livewire\Turnos\EnTurno`, …) y los `->searchable()` de Filament | Distingue mayúsculas y tildes |
+| LIKE sin distinguir mayúsculas ni tildes | ~30 lugares en 15 archivos (`DocumentoController`, `Documento::scopeBuscar`, `ColaboradorController::buscar`, `MarcacionController`, `DerivacionController::consulta`, `SupervisionController`, `AuditoriaController`, `SeguridadCctv\ReporteController`, `Livewire\Usuarios`, `Livewire\Turnos\EnTurno`, …) y los `->searchable()` de Filament | Distingue mayúsculas y tildes. El diagnóstico lo confirma con una sola prueba (`AdminColaboradoresTest::test_tambien_busca_por_nombre`: «restrepo» ya no encuentra «María Restrepo»); **ninguna prueba cubre las tildes**, así que hacen falta las de CA-01 |
 | Únicos que hoy ignoran mayúsculas y tildes | Índices y `Rule::unique` de `sedes`, `grupos_custodia`, `tipos_documento`, `puntos_criticos`, `tipos_turno.codigo`, `users.email/documento/usuario`; comentario de `SedesIngresos::guardando` | Dejan pasar «Belén» y «belen» |
 | `orWhere('email', $valor)` en el ingreso de emergencia | `User::porIdentificador` | Distingue mayúsculas del correo |
 | Direcciones por `uuid` y por número sin `whereNumber` | `Documento`, `Carpeta`, `Recepcion` (`getRouteKeyName`), rutas de `turnos-admin.php` y `web.php` | Un valor mal formado da error 500 en vez de 404 |
 | Prueba que solo corre en MySQL | `tests/Feature/SeguridadCctv/EnlaceTest.php` (`test_doc33_ca11_…`, `markTestSkipped` si no es `mysql`) | Se saltaría en PostgreSQL |
 | Columnas `timestamp` y `dateTime` mezcladas, conexión sin zona | Migraciones; `config/database.php` | Riesgo de horas corridas al copiar |
 | Configuración por defecto | `config/database.php` (`default` = `sqlite`), `.env.example` (`mysql`, puerto 3306) | Se ajusta en el plan |
+| Buscar dentro del aviso (`where('data->derivacion_id', …)`) | `App\Notifications\DerivacionPendiente::retirar` | `notifications.data` es `text`, no JSON: el operador `->>` no existe para texto y **atender una derivación da error**. Lo encontró el diagnóstico (v0.3) |
+| Columnas `unsigned` | `unsignedSmallInteger`: `usuario_hc_caracterizaciones.calle_anios/calle_meses/calle_semanas`, `marcaciones.minutos_tarde` y dos `orden`; `unsignedInteger` y `unsignedTinyInteger` en otras ~25 | PostgreSQL ignora el «sin signo»: `smallint` llega a 32 767 (65 535 en MySQL) y la validación de tiempo en calle deja pasar 65 535 → **error 500**; además ninguna columna rechaza negativos por su cuenta. `integer` (hasta 2 147 483 647) no tiene riesgo práctico |
+| Errores atrapados dentro de una transacción | General; por ejemplo `UsuarioHcController::repetido` | `SQLSTATE[25P02]`: después del primer error, todo falla hasta el `rollback`. Atrapar el error y seguir exige un punto de guardado (*savepoint*) o hacerlo fuera de la transacción. En el diagnóstico aparece en 3 pruebas que atrapan a propósito el error de una restricción y siguen consultando (`VersionadoTest`, dos de `UsuariosHcModeloTest`): **la restricción sí funcionó**; hay que adaptar la prueba, no la aplicación |
+| Migraciones | `database/migrations` (65) | **Corren de cero en PostgreSQL 18 sin cambios** (diagnóstico del 2026-12-17) |
 | Ya independiente del motor | Búsqueda de Usuarios HC (columnas normalizadas); comparaciones en PHP de duplicados de derivaciones, días de estadía y mediana de CCTV | Nada que hacer |
 
 ## Enmienda propuesta a la constitución
@@ -346,7 +362,7 @@ se actualiza al aprobar.
 | PA-05 | **La «ñ».** Hoy, con la intercalación de MySQL, «pena» encuentra «Peña» y «peña» encuentra «Pena». ¿Se conserva? ¿Y en el orden alfabético? | **En la búsqueda, igual que hoy** (se confirma en el ensayo con la intercalación real, PA-12). En el orden basta que la «ñ» quede junto a la «n» (regla del español), aunque algún empate cambie de lugar | Sí (el plan) |
 | PA-06 | **¿Lo que hoy es repetido sin mayúsculas ni tildes se sigue rechazando?** Sedes, grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno, y el correo, el documento y el alias de las cuentas (también al entrar por el formulario de emergencia con el correo en otras mayúsculas) | **Sí, igual que hoy**, con el mismo mensaje. El usuario de Authentik sigue comparándose tal cual (DOC-22). Las personas de campo y Usuarios HC ya comparan cédulas y documentos normalizados: sin cambio | Sí (el plan) |
 | PA-07 | **¿Cómo queda el principio VII?** (1) SQLite y verificación a mano contra PostgreSQL, como hoy con MySQL; (2) SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria; (3) todo en PostgreSQL, también en local | **(2)** (§7). Hoy ningún flujo corre las pruebas: hay que crearlo. Durante la transición, también en MySQL | **Sí** |
-| PA-08 | **Migraciones que no corran en PostgreSQL.** La constitución VIII prohíbe editar una migración ya desplegada | No se edita ninguna. Si alguna de las 65 no corre de cero en PostgreSQL, se arma un **punto de partida del esquema** para PostgreSQL (la foto de todas las tablas al día del corte, de la que arrancan los ambientes nuevos y las pruebas; las migraciones nuevas siguen desde ahí), con la viñeta del principio VIII propuesta arriba. Editar una migración desplegada solo como excepción escrita por Edwar | Sí (el plan) |
+| PA-08 | **Migraciones que no corran en PostgreSQL.** La constitución VIII prohíbe editar una migración ya desplegada | No se edita ninguna. Si alguna de las 65 no corre de cero en PostgreSQL, se arma un **punto de partida del esquema** para PostgreSQL (la foto de todas las tablas al día del corte, de la que arrancan los ambientes nuevos y las pruebas; las migraciones nuevas siguen desde ahí), con la viñeta del principio VIII propuesta arriba. Editar una migración desplegada solo como excepción escrita por Edwar. **Diagnóstico del 2026-12-17: las 65 corren de cero en PostgreSQL 18 sin cambios, así que hoy no hace falta el punto de partida**; se vuelve a comprobar con cada migración nueva (CA-16) | Sí (el plan) |
 | PA-09 | **¿Alguna otra app, reporte o persona lee directo la base de Documenta?** ¿SISPAM comparte el servidor de MySQL de producción? | En el código no hay rastro (§8). Edwar lo confirma; en el primer ensayo se listan las cuentas de MySQL de producción con acceso a la base de Documenta. Si aparece alguna, entra en esta spec. Si SISPAM comparte el servidor de MySQL, la vuelta atrás y la baja del servidor viejo (DOC-32 C-02) no tocan su base | **Sí (corte)** |
 | PA-10 | **¿Dónde y quién hace los ensayos con copia de producción?** (Ley 1581, DOC-32 PA-15b y PA-16) | **En la cuenta de AWS aprobada** (después de DOC-32 PA-16 y PA-18), **los hace Edwar** (tiene el acceso a producción). La conversión corre dentro de AWS o en el servidor actual, nunca en un equipo personal ni en un servicio externo. Las copias se borran al terminar cada ensayo, con constancia en el historial. Sin el concepto de PA-16 no hay ensayo con copia de producción, y sin ensayo no hay corte | **Sí** |
 | PA-11 | **¿Cuánto dura el periodo de vuelta atrás y cómo se vuelve después de abrir?** | El de DOC-32 PA-09 (dos semanas sin incidentes): la MySQL de origen intacta y sin escrituras de Documenta; el procedimiento para copiar de vuelta los datos nuevos de PostgreSQL a MySQL, escrito antes del corte y **ensayado una vez** (en el segundo ensayo). Al cerrarlo, una copia final de la MySQL se guarda como respaldo el tiempo de DOC-32 PA-23 y la base de Documenta en el servidor viejo se da de baja | **Sí (corte)** |
@@ -375,6 +391,8 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 | CA-10 | Usuarios HC: dos fichas con el mismo documento guardadas al mismo tiempo: la segunda recibe el mensaje de documento repetido, no un error | Por construir (`test_ca10_ficha_repetida_a_la_vez_da_el_mensaje`) |
 | CA-11 | Authentik liga el usuario tal cual («ADMINDOCUMENTA» no entra como «adminDocumenta», DOC-22); el ingreso de emergencia encuentra la cuenta por documento, alias o correo como hoy (el correo según PA-06) | Por construir (`test_ca11_el_ingreso_compara_como_hoy`) |
 | CA-12 | Cierre de turnos sin salida, «no registró entrada» y aviso de derivación vencida: sus pruebas pasan en PostgreSQL y, la primera noche después del corte, corren a su hora sin avisos dobles ni cierres que falten | Por construir (pruebas existentes en PostgreSQL + verificación en producción, con DOC-32 CA-25) |
+| CA-30 | En PostgreSQL, al atender un caso de derivación vencido, sus avisos salen de la campana de todos los que los tenían, igual que hoy (DOC-20 CA-11); atender no da error | Por construir (`test_ca30_atender_retira_los_avisos_del_caso_en_postgresql`) |
+| CA-31 | En PostgreSQL, el tiempo en calle acepta hasta 65 535 y rechaza negativos, decimales y lo que pase del tope con el mismo mensaje de hoy (DOC-26 CA-11); los minutos tarde y los campos de orden no aceptan negativos; ningún valor que la pantalla deje pasar termina en error 500 | Por construir (`test_ca31_los_numeros_sin_signo_se_validan_igual_en_postgresql`) |
 
 ### Migración de los datos
 
@@ -502,5 +520,6 @@ spec):**
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.3 | 2026-12-17 | Diagnóstico en PostgreSQL 18 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)): las 65 migraciones corren sin cambios (PA-08); 50 pruebas fallan solo en PostgreSQL. Se corrige §0 (sí se busca dentro de los avisos de la campana) y se agregan los números «sin signo» y los errores dentro de una transacción (§0, §6, «Lo encontrado en el código»); nuevos CA-30 y CA-31 |
 | 0.2 | 2026-12-17 | Quien comunicó la decisión es Brandon (no Geancarlo). Edwar pide la migración **de inmediato**: queda en «Decisiones» y en PA-01. La versión es **PostgreSQL 18** (PA-03) |
 | 0.1 | 2026-12-17 | Borrador. Parte de la decisión de migrar a PostgreSQL con AWS, comunicada por Brandon el 2026-12-17 (Edwar la ratifica al aprobar esta spec), de DOC-32 §5 y de la lectura del código. Propone la enmienda a la constitución (Stack, VII y, según PA-08, VIII) y los cambios a DOC-32, sin modificarlos |
