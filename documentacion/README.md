@@ -85,6 +85,6 @@ geolocalización, interfaz, puesta en marcha) y se enlazan desde aquí; no se du
 | Infraestructura: Docker y monitoreo en pruebas, migración a AWS (Ohio) en enero de 2027 | DOC-32 | [Borrador](specs/infraestructura/spec.md) | Por aprobar |
 | Seguridad CCTV (Calle): casos, enlace de atención, cierre por responsable y reporte | DOC-33 | [Aprobada v1.0](specs/seguridad-cctv/spec.md) | En construcción |
 | Cargar evidencias desde la ficha (Derivaciones y Seguridad CCTV) | DOC-34 | [Aprobada v1.0](specs/evidencias-desde-la-ficha/spec.md) | En construcción |
-| Migración de la base de datos de MySQL a PostgreSQL, en AWS | DOC-39 | [Borrador](specs/migracion-postgresql/spec.md) | Borrador v0.5 · piloto local terminado; falta el recorrido a mano de Brandon |
+| Migración de la base de datos de MySQL a PostgreSQL, en AWS | DOC-39 | [Borrador](specs/migracion-postgresql/spec.md) | Borrador v0.6 · piloto revisado el 2026-12-18 y aprobado con pendientes (recorrido a mano y sección 2, de Brandon; decisiones de Edwar) |
 | Habitante de Calle: plan de trabajo (calendario y alcance de DOC-25 a DOC-31) | — | [Plan de trabajo](specs/habitante-de-calle/plan-de-trabajo.md) | Borrador |
 Seguimiento: en el repositorio (`tasks.md`). Notion queda para cuando se conecte.
