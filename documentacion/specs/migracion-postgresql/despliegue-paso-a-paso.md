@@ -497,7 +497,7 @@ copia de producción (PA-11).
 | Qué falta | Responsable | Dónde |
 |---|---|---|
 | ~~Recorrido a mano~~ **Hecho el 2026-12-18:** casos de derivación y de CCTV creados y atendidos, sede con personas rechazada, sede vacía desactivada y reactivada; todo como se esperaba. La carga masiva no se pudo a mano: se cerró el 2026-11-30 | Brandon | Piloto §3; DOC-39 v0.7, su fila |
-| Repetir la sección 2 (migraciones y suite en PostgreSQL) con cada entrega de DOC-37 y de DOC-38 que llegue a `develop`. Cinco tareas de DOC-37 llegaron el 2026-12-18 | Brandon | DOC-39, su fila |
+| Repetir la sección 2 (migraciones y suite en PostgreSQL) con cada entrega de DOC-37 y de DOC-38 que llegue a `develop`. **La del 2026-12-18 ya se probó:** sin fallas nuevas propias de PostgreSQL, y con los arreglos 1480 de 1480 | Brandon | DOC-39 v0.8, su fila |
 | La autorización por escrito de los cambios de código, con su alcance: solo la rama `ensayo/postgresql`, sin fusión | Edwar (lo pide Brandon) | DOC-39, «Decisiones» |
 | Confirmar que en producción la cuenta de demostración no existe o tiene otra contraseña | Edwar | Trampa 3 |
 | Las lecturas de conexiones: el pico de la MySQL de producción y el límite de PHP de cada servidor | Edwar | 2.3 |
