@@ -158,7 +158,7 @@ class UsuarioHcController extends Controller
         $ficha = UsuarioHc::normalizarCodigo($d['numero_ficha'] ?? '');
         $conNombre = $nombre !== '' && $apellido !== '';
 
-        $base = fn () => UsuarioHc::query()->with('componenteRegistro')->orderBy('nombre_completo');
+        $base = fn () => UsuarioHc::query()->with('componenteRegistro')->orderBy('nombre_completo')->orderBy('id');
 
         // Primero lo exacto (documento, ficha, alias), con su propio tope: muchos nombres
         // parecidos no lo pueden dejar por fuera.

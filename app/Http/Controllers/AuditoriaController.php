@@ -47,7 +47,7 @@ class AuditoriaController extends Controller
             ->when($request->filled('desde'), fn ($q) => $q->whereDate('created_at', '>=', $request->date('desde')))
             ->when($request->filled('hasta'), fn ($q) => $q->whereDate('created_at', '<=', $request->date('hasta')))
             ->with('usuario')
-            ->latest()
+            ->latest()->latest('id')
             ->paginate(50)
             ->withQueryString();
 

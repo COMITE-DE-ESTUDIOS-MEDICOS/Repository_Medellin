@@ -34,7 +34,7 @@ class Dependencia extends Model
         static::whereKey($id)->lockForUpdate()->firstOrFail();
 
         return (int) $modelo::withoutGlobalScopes()->where('dependencia_id', $id)
-            ->orderByDesc('numero')->lockForUpdate()->value('numero');
+            ->whereNotNull('numero')->orderByDesc('numero')->lockForUpdate()->value('numero');
     }
 
     public function usuarios(): BelongsToMany

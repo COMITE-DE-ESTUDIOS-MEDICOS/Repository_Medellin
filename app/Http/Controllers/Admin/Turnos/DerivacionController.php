@@ -514,6 +514,9 @@ class DerivacionController extends Controller
     /** Sirve un archivo de una derivación a quien tenga el enlace firmado del reporte. */
     public function archivo(string $documento)
     {
+        // En PostgreSQL un uuid mal formado es un error de SQL, no «no encontrado».
+        abort_unless(Str::isUuid($documento), 404);
+
         $documento = Documento::withoutGlobalScopes()->where('uuid', $documento)->with('versionActual')->firstOrFail();
 
         $deUnaDerivacion = Derivacion::withoutGlobalScopes()->withTrashed()
@@ -558,7 +561,8 @@ class DerivacionController extends Controller
             })
             ->orderByRaw('estado = ? desc', [Derivacion::PENDIENTE])
             ->orderByDesc('fecha_requerimiento')
-            ->orderByDesc('hora_requerimiento');
+            ->orderByDesc('hora_requerimiento')
+            ->orderByDesc('id');
     }
 
     protected function nombreArchivo(Request $request, string $extension): string

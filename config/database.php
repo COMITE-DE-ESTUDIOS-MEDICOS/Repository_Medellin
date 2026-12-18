@@ -99,6 +99,34 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
+        /*
+        | DOC-39: la otra base del comando `datos:copiar` (origen de la copia, o
+        | destino de la vuelta atrás). MySQL por defecto; COPIA_DB_CONNECTION=pgsql
+        | para PostgreSQL. Sin la opción `timezone` a propósito: así lee las horas
+        | con la misma zona de sesión que usa la aplicación (la del servidor), y
+        | una hora no se corre al pasar de una base a otra.
+        */
+        'copia' => array_merge([
+            'driver' => env('COPIA_DB_CONNECTION', 'mysql'),
+            'url' => env('COPIA_DB_URL'),
+            'host' => env('COPIA_DB_HOST', '127.0.0.1'),
+            'port' => env('COPIA_DB_PORT', env('COPIA_DB_CONNECTION', 'mysql') === 'pgsql' ? '5432' : '3306'),
+            'database' => env('COPIA_DB_DATABASE', 'laravel'),
+            'username' => env('COPIA_DB_USERNAME', 'root'),
+            'password' => env('COPIA_DB_PASSWORD', ''),
+            'charset' => env('COPIA_DB_CHARSET', env('COPIA_DB_CONNECTION', 'mysql') === 'pgsql' ? 'utf8' : 'utf8mb4'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+        ], env('COPIA_DB_CONNECTION', 'mysql') === 'pgsql' ? [
+            'search_path' => 'public',
+            'sslmode' => env('COPIA_DB_SSLMODE', 'prefer'),
+        ] : [
+            'unix_socket' => '',
+            'collation' => 'utf8mb4_unicode_ci',
+            'strict' => true,
+            'engine' => null,
+        ]),
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

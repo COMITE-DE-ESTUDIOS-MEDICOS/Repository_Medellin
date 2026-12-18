@@ -216,6 +216,6 @@ class SupervisionController extends Controller
                 $q->where(fn ($q) => $q->whereHas('dinamizador1', fn ($d) => $d->where('documento', $cc))
                     ->orWhereHas('dinamizador2', fn ($d) => $d->where('documento', $cc)));
             })
-            ->latest('visita_at');
+            ->latest('visita_at')->latest('id');
     }
 }

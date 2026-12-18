@@ -40,7 +40,7 @@ class MarcacionController extends Controller
             ->with(['colaborador', 'componente', 'nodo', 'foto', 'registrador', 'anulador'])
             ->tap(fn (Builder $q) => $this->filtrar($q, $request))
             ->whereBetween('marcada_at', [$desde, $hasta])
-            ->latest('marcada_at')
+            ->latest('marcada_at')->latest('id')
             ->paginate(config('repositorio.por_pagina'))
             ->withQueryString();
 

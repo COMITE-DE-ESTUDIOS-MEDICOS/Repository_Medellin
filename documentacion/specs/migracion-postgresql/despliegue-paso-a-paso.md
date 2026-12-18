@@ -52,7 +52,9 @@ las pruebas y 1 min 42 s en Docker), también si solo cambia la documentación.
    de la corrida queda un archivo `junit-postgresql` con el detalle de cada prueba.
 
 **Primera corrida (2026-12-17, commit `739f7c0`): todo en verde.** 1447 pruebas, 0 fallas,
-0 omitidas; las 15 direcciones del recorrido dieron lo esperado.
+0 omitidas; las 15 direcciones del recorrido dieron lo esperado. Con los arreglos H, I y J, la suite
+local tiene 1459 pruebas y pasa sin fallas en PostgreSQL, MySQL y SQLite. Al subirlos, la corrida
+debe dar 1461 (1459 más las 2 de la cola), en verde.
 
 El flujo también se puede correr a mano desde Actions con **Run workflow**, eligiendo la rama
 `ensayo/postgresql`. No usa secretos ni toca ningún servidor.
@@ -165,19 +167,40 @@ sudo systemctl reload apache2       # producción
 `postgresql-client-18` viene del repositorio oficial de PostgreSQL (apt.postgresql.org); el de
 Ubuntu trae una versión más vieja.
 
-### 2.4 Ensayo con copia de producción (pendiente)
+**Conexiones.** PostgreSQL admite 100 conexiones por defecto (MySQL, 151; en RDS depende del
+tamaño). Cada proceso de PHP abierto usa una, más el cron y la cola. Si se agotan, cualquier
+pantalla, también la de entrar, muestra «500 Server Error» hasta que se liberen; se probó en el
+piloto, y la aplicación vuelve sola. Por eso `pm.max_children` de php-fpm (o los procesos de
+Apache) más el cron y la cola debe quedar por debajo de `max_connections`, con margen. Si no
+alcanza, se sube `max_connections` o se pone un agrupador de conexiones (PgBouncer o RDS Proxy).
+
+### 2.4 La herramienta de copia y el ensayo con copia de producción
+
+La copia la hace `php artisan datos:copiar` (rama de ensayo, fila H de `ensayo-cambios.md`):
+
+- Copia **solo datos** desde la conexión `copia` (la MySQL de origen, en las variables
+  `COPIA_DB_*`) hacia la base de la aplicación, que debe estar **recién creada con `migrate` y
+  vacía**; si no, no empieza. Tampoco empieza si las dos bases no tienen las mismas migraciones y
+  las mismas columnas.
+- No copia `migrations` (ver la trampa 1), `sessions`, `cache` ni `cache_locks`, ni la cola de
+  trabajos (`jobs`, `job_batches`, `failed_jobs`), como dice DOC-39 §3. Hoy la aplicación no pone
+  nada en la cola. Si el origen tuviera trabajos pendientes, no copia nada y pide dejarlos terminar;
+  los trabajos fallidos solo se avisan y quedan en la base de origen.
+- Todo va en **una sola transacción**: si algo falla, el destino queda vacío, se dice qué tabla y
+  qué fila falló, y se repite desde cero.
+- Ajusta los contadores de los id y después **verifica**: filas y contenido de cada tabla,
+  contadores, fechas en el futuro (horas corridas) y tildes dañadas. Termina con código 0 solo si
+  todo coincide; si no, dice «NO abra el sitio».
+- `--solo-verificar` repite la verificación sin copiar.
+- Sirve también **al revés** (de PostgreSQL a una MySQL nueva): así se vuelve después de abrir
+  (2.6).
+
+> No pongas `COPIA_DB_CHARSET` ni `COPIA_DB_URL`. La conexión ya lee en `utf8mb4` y con la misma
+> zona horaria que la aplicación; cambiarlas es justo lo que daña tildes y horas.
 
 Antes de tocar ningún servidor de verdad se ensaya la copia completa con datos reales, donde diga
-PA-10 (en AWS o en el servidor actual, **nunca en un equipo personal**), y se mide cuánto dura.
-
-Pendiente, del piloto local (§4 y §5 de `piloto-local.md`):
-
-- **La herramienta que copia los datos** de MySQL a PostgreSQL. Debe copiar solo datos, sobre las
-  tablas que ya creó `migrate`; no copiar `migrations`, `sessions`, `cache` ni `cache_locks`;
-  convertir los 0/1 de MySQL en falso o verdadero; y contar las filas de cada tabla en las dos
-  bases.
-- La comparación de cifras de los reportes y los Excel en MySQL y en PostgreSQL (§3 del piloto).
-- Los diez peores casos (§5 del piloto).
+PA-10 (en AWS o en el servidor actual, **nunca en un equipo personal**), y se mide cuánto dura. En
+el piloto, con los datos de demostración (unas 1 000 filas), tardó 8 s.
 
 Si en ese ensayo la copia se detiene por un valor «repetido» (dos textos que solo se diferencian
 en mayúsculas o tildes, en una columna que no admite repetidos), se corrige el dato en MySQL antes
@@ -226,9 +249,32 @@ Servidor de pruebas: carpeta `/var/www/documenta`, sitio https://documenta.boten
    SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND collation_name = 'documenta_ci_ai';
    -- En el ensayo local fueron 181 columnas; con migraciones nuevas pueden ser más.
    ```
-5. Copia los datos con la herramienta de 2.4 (**pendiente**) y compara el conteo de filas.
-6. Ajusta los contadores de los id. Sin esto, el siguiente registro chocaría con un id que ya
-   existe. Probado en la base local de ensayo, donde ajustó 46 contadores:
+5. Copia y verifica con la herramienta de 2.4. Agrega al `.env`, solo mientras dure la copia, los
+   datos de la MySQL de origen (los mismos que estaban en `DB_*` antes del paso 3):
+   ```
+   COPIA_DB_CONNECTION=mysql
+   COPIA_DB_HOST=<servidor de MySQL>
+   COPIA_DB_PORT=3306
+   COPIA_DB_DATABASE=<base de MySQL>
+   COPIA_DB_USERNAME=<usuario>
+   COPIA_DB_PASSWORD=<la contraseña>
+   ```
+   ```bash
+   php artisan config:clear
+   php artisan datos:copiar copia --force
+   ```
+   Debe terminar con «Todo coincide». Si dice «NO abra el sitio», no se sigue: se lee qué tabla
+   falló. Si la copia se detuvo, el destino quedó vacío y basta corregir la causa y repetir. Si la
+   copia terminó pero la verificación encontró diferencias, se borra lo copiado con
+   `php artisan migrate:fresh --force` (**solo con `DB_CONNECTION=pgsql`**: con MySQL borraría
+   la base de origen) y se repite desde el paso 4.
+   La MySQL de origen debe estar quieta (sitio en mantenimiento): un inicio de sesión durante la
+   copia agrega una fila de auditoría y la verificación la marca como diferencia.
+   Al terminar, **borra las líneas `COPIA_DB_*` del `.env`**.
+6. La herramienta ya deja los contadores de los id en «máximo + 1», y la verificación lo revisa.
+   Si alguna vez `datos:copiar copia --solo-verificar` dijera que un contador quedó atrás (en el
+   piloto se provocó: la persona ve «500 Server Error» al guardar y no se guarda nada), este SQL
+   los ajusta todos:
    ```sql
    DO $$
    DECLARE r record;
@@ -261,9 +307,8 @@ Servidor de pruebas: carpeta `/var/www/documenta`, sitio https://documenta.boten
 8. Desde aquí, «Desplegar» a `develop` funciona igual que antes: `bin/deploy.sh` corre
    `migrate --force` contra PostgreSQL porque lee el `.env` del servidor.
 
-**Volver a MySQL en pruebas:** `cp .env.backup .env`, `php artisan config:cache`. La MySQL quedó
-intacta desde el paso 1, pero lo creado en PostgreSQL después se pierde, salvo que se copie de
-vuelta (PA-11, pendiente).
+**Volver a MySQL en pruebas:** igual que en producción (2.6, «Si algo sale mal antes de abrir» o
+«después de abrir»).
 
 ### 2.6 Producción (el corte)
 
@@ -285,14 +330,15 @@ https://documenta.comitedeestudiosmedicos.com.co.
 **La noche del corte**, en el mismo orden de 2.5:
 
 1. `php artisan down --retry=60 --secret=<palabra>` y apagar el cron (como en 2.5, paso 1).
-2. Si la cola usa la base de datos, esperar a que quede vacía (la tabla `jobs` sin filas).
+2. La cola de trabajos no se copia. Si la tabla `jobs` tuviera filas, `datos:copiar` no empieza:
+   se dejan terminar con `php artisan queue:work --stop-when-empty`.
 3. `cp .env .env.backup` y el respaldo con `mysqldump` (como en 2.5, paso 2).
 4. Cambiar la conexión en el `.env` (2.5, paso 3).
 5. `php artisan config:clear`, `php artisan migrate --force` y comprobar la intercalación (2.5,
    paso 4).
-6. Copiar los datos y comparar el conteo de filas (**pendiente**, 2.4). Si alguna tabla no
-   coincide, **no se sigue**: se vuelve a MySQL (abajo).
-7. Ajustar los contadores de los id (2.5, paso 6).
+6. Copiar y verificar con `php artisan datos:copiar copia --force` (2.5, paso 5). Si no termina
+   en «Todo coincide», **no se sigue**: se vuelve a MySQL (abajo).
+7. Borrar las líneas `COPIA_DB_*` del `.env` y `php artisan config:clear`.
 8. Regenerar las cachés y recorrer las pantallas de la lista de 2.5, paso 7, con la aplicación
    aún en mantenimiento, entrando por `https://<el sitio>/<palabra>`. Hay que iniciar sesión de
    nuevo: las sesiones no se copian.
@@ -311,9 +357,26 @@ crontab -e    # volver a encender el cron
 
 La MySQL de producción no recibió ninguna escritura desde el paso 1, así que no se pierde nada.
 
-**Si algo sale mal después de abrir:** lo creado en PostgreSQL ya no está en MySQL. Se vuelve con
-el procedimiento de PA-11 (copiar de vuelta los datos nuevos), que debe estar escrito y ensayado
-antes del corte. **Pendiente.**
+**Si algo sale mal después de abrir:** lo creado en PostgreSQL ya no está en la MySQL original.
+Se vuelve con la misma herramienta, al revés, copiando **todo** PostgreSQL a una MySQL **nueva**
+(la original no se toca: sigue siendo el respaldo de antes del corte). Probado en el piloto: con
+una derivación y tres sedes creadas en PostgreSQL después de copiar, todas las tablas llegaron
+iguales a la MySQL nueva en 7 s y la siguiente derivación quedó en el número que seguía. Con la
+versión final de la herramienta (46 tablas, sin la cola), la ida tardó 7 s y la vuelta 5 s.
+
+1. `php artisan down --retry=60 --secret=<palabra>` y apagar el cron.
+2. Crear una base MySQL vacía, por ejemplo `documenta_vuelta`, con `utf8mb4` y
+   `utf8mb4_unicode_ci`, para el mismo usuario de la aplicación.
+3. En el `.env`: `DB_*` apuntando a esa MySQL nueva (`DB_CONNECTION=mysql`), y `COPIA_DB_*`
+   apuntando al PostgreSQL (`COPIA_DB_CONNECTION=pgsql`, `COPIA_DB_PORT=5432` y, con RDS,
+   `COPIA_DB_SSLMODE=require`).
+4. `php artisan config:clear`, `php artisan migrate --force` (crea las tablas en la MySQL nueva)
+   y `php artisan datos:copiar copia --force`. Debe terminar con «Todo coincide».
+5. Borrar las líneas `COPIA_DB_*`, regenerar las cachés, revisar con la palabra secreta,
+   `php artisan up` y encender el cron.
+
+Tarda lo mismo que la copia de ida (lo medido en 2.4). Antes del corte se ensaya una vez con la
+copia de producción (PA-11).
 
 ### 2.7 Después del corte
 
@@ -326,6 +389,13 @@ antes del corte. **Pendiente.**
   deba ser única debe llevar la intercalación `documenta_ci_ai` (lo detalla el plan).
 - **No usar `ILIKE` ni expresiones regulares** sobre las columnas con esa intercalación:
   PostgreSQL no lo admite. Un `LIKE` normal ya ignora mayúsculas y tildes.
+- **Ordenar por una columna que admite vacíos (NULL):** PostgreSQL pone los vacíos primero al
+  ordenar de mayor a menor y MySQL los pone al final. Hay que dejarlos donde la regla los
+  espera: `whereNotNull(...)` o `orderByRaw('col is null')` antes del orden. Así se encontró
+  el error de la numeración DC/CCTV (arreglo J).
+- **Desempatar siempre con el `id`:** si se ordena por una fecha o un nombre que se puede
+  repetir, se agrega el `id` como último criterio. Si no, cada motor desempata a su manera y
+  una fila puede salir dos veces, o ninguna, al cambiar de página (arreglo I).
 
 ---
 
@@ -333,10 +403,12 @@ antes del corte. **Pendiente.**
 
 | Qué falta | Dónde |
 |---|---|
-| Herramienta de copia de datos de MySQL a PostgreSQL, probada con los datos de demostración | Piloto §4 (Brandon, 2026-12-18) |
-| Mismas cifras en reportes y Excel en MySQL y en PostgreSQL | Piloto §3 |
-| Los diez peores casos | Piloto §5 |
-| Revisión de `qa` de los cambios de la rama de ensayo | `ensayo-cambios.md` |
-| Procedimiento para volver a MySQL después de abrir, escrito y ensayado | DOC-39 PA-11 |
+| Ensayar la copia (ida y vuelta) con una copia de producción, donde diga PA-10, y medir el tiempo | DOC-39 PA-10, PA-11 |
+| Recorrido a mano de Brandon (crear casos, carga masiva, atender, desactivar sede) | Piloto §3 |
+| Llevar los arreglos de la rama de ensayo al flujo normal (spec, plan, tareas, QA) | 2.2 |
 | Decisiones de Edwar de 2.1 | DOC-39 |
 | Que Edwar deje por escrito la autorización de cambiar código en la rama de ensayo | `ensayo-cambios.md` |
+
+Ya resuelto en el piloto local (2026-12-17): la herramienta de copia (§4), las mismas cifras en
+reportes y Excel (§3), los diez peores casos (§5) y el procedimiento para volver a MySQL después
+de abrir. El detalle está en la tabla «Resultado del piloto local» de `spec.md`.

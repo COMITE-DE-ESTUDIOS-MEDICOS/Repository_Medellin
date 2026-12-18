@@ -38,7 +38,7 @@ class AvisoController extends Controller
             // Los de esta dependencia y los de versión, que fueron para todos.
             'avisos' => Aviso::with('autor')
                 ->where(fn ($q) => $q->where('dependencia_id', $this->contexto->id())->orWhereNull('dependencia_id'))
-                ->latest()
+                ->latest()->latest('id')
                 ->limit(30)
                 ->get(),
         ]);
