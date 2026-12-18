@@ -102,11 +102,11 @@ contenedores `documenta-pg` y `documenta-mysql`, aplica las migraciones y deja D
 
 | Qué | Dónde | Por qué importa aquí |
 |---|---|---|
-| Si se migra, cuándo y en qué orden (motor primero en los servidores actuales, o junto con la mudanza a AWS) | DOC-39 PA-01 | Decide en qué servidor se hacen 2.4 y 2.5 |
+| Si se migra, cuándo y en qué orden (motor primero en los servidores actuales, o junto con la mudanza a AWS). **Pendiente: Edwar la revisa la semana del 21 de diciembre de 2026, con el piloto completo** | DOC-39 PA-01 | Decide en qué servidor se hacen 2.4 y 2.5 |
 | EC2 con Docker y RDS, o Fargate | DOC-39 PA-02 | Cambia cómo se instala PostgreSQL y el cron |
-| Versión y uso del RDS PostgreSQL que ya existe | DOC-39 PA-03 | Debe ser PostgreSQL 18, o al menos una versión que se haya ensayado |
+| Versión y uso del RDS PostgreSQL que ya existe. **Resuelta el 2026-12-18:** PostgreSQL 18 en todos los ambientes; Edwar lee la versión y la región en la consola de AWS, y si no es la 18 o no está en `us-east-2`, decide antes del primer ensayo | DOC-39 PA-03 | Debe ser PostgreSQL 18, o al menos una versión que se haya ensayado |
 | Otras aplicaciones que lean la base (¿SISPAM?) | DOC-39 PA-09 | Si las hay, también se mudan o se rompen |
-| Quién y dónde hace los ensayos con copia de producción | DOC-39 PA-10 | Ley 1581: nunca en un equipo personal |
+| Quién y dónde hace los ensayos con copia de producción. **Resuelta el 2026-12-18:** los hace Edwar en la cuenta de AWS aprobada, después del concepto legal de DOC-32 PA-16; las copias se borran al terminar, con constancia | DOC-39 PA-10 | Ley 1581: nunca en un equipo personal |
 | Duración del periodo de vuelta atrás y cómo volver después de abrir | DOC-39 PA-11 | Hay que escribirlo y ensayarlo antes del corte |
 | Zona horaria, intercalación de cada tabla, versión y tamaño de la MySQL de producción | DOC-39 PA-12 | Sin eso no se estima el corte ni se elige cómo copiar |
 | Concepto legal de la mudanza a AWS | DOC-32 PA-16 | Solo si PostgreSQL va en AWS |
@@ -238,8 +238,9 @@ abajo.
    SHOW GLOBAL STATUS LIKE 'Max_used_connections';   -- el pico desde que se encendió MySQL
    SHOW GLOBAL STATUS LIKE 'Uptime';                 -- cuántos segundos lleva encendida
    ```
-   Si esa MySQL la usan también otras aplicaciones (PA-09), el pico las incluye. Si pasa de 20,
-   `pm.max_children` sube a pico × 1,5 y se rehace la cuenta.
+   Si esa MySQL la usan también otras aplicaciones (PA-09), el pico las incluye.
+   **Regla (Edwar, 2026-12-18): si el pico pasa de 20, el límite es pico × 1,5** (en php-fpm,
+   `pm.max_children`; en Apache, `MaxRequestWorkers`), y se rehace la cuenta.
 2. El límite de PHP de cada servidor:
    ```bash
    grep -E '^pm(\.max_children)?\s*=' /etc/php/8.3/fpm/pool.d/*.conf      # php-fpm
@@ -498,10 +499,10 @@ copia de producción (PA-11).
 |---|---|---|
 | ~~Recorrido a mano~~ **Hecho el 2026-12-18:** casos de derivación y de CCTV creados y atendidos, sede con personas rechazada, sede vacía desactivada y reactivada; todo como se esperaba. La carga masiva no se pudo a mano: se cerró el 2026-11-30 | Brandon | Piloto §3; DOC-39 v0.7, su fila |
 | Repetir la sección 2 (migraciones y suite en PostgreSQL) con cada entrega de DOC-37 y de DOC-38 que llegue a `develop`. **La del 2026-12-18 ya se probó:** sin fallas nuevas propias de PostgreSQL, y con los arreglos 1480 de 1480 | Brandon | DOC-39 v0.8, su fila |
-| La autorización por escrito de los cambios de código, con su alcance: solo la rama `ensayo/postgresql`, sin fusión | Edwar (lo pide Brandon) | DOC-39, «Decisiones» |
+| ~~La autorización por escrito de los cambios de código, con su alcance: solo la rama `ensayo/postgresql`, sin fusión~~ **Hecho el 2026-12-18** (arreglos A a J) | Edwar | DOC-39 v0.9, «Decisiones» |
 | Confirmar que en producción la cuenta de demostración no existe o tiene otra contraseña | Edwar | Trampa 3 |
 | Las lecturas de conexiones: el pico de la MySQL de producción y el límite de PHP de cada servidor | Edwar | 2.3 |
-| Las decisiones de 2.1 (PA-01, PA-03, PA-10 y las demás) | Edwar | DOC-39 |
+| Las decisiones de 2.1: PA-03 y PA-10 resueltas el 2026-12-18; PA-01 se revisa la semana del 21 de diciembre; faltan las demás | Edwar | DOC-39 |
 | Rehacer los arreglos por el flujo normal, en el orden de 2.2 | Quien asigne Edwar, si decide migrar | 2.2 |
 | El ensayo con copia de producción (ida y vuelta) y su lista de mediciones | Edwar (PA-10) | 2.4 |
 
