@@ -92,6 +92,8 @@ class AlmacenamientoDocumentos
 
         $copia = Documento::create([
             'carpeta_id' => $carpetaId,
+            // En la raíz conserva el componente del original; en una carpeta toma el de ella (DOC-37, CA-09).
+            'componente_id' => $carpetaId ? null : $documento->componente_id,
             'creado_por' => auth()->id(),
             'actualizado_por' => auth()->id(),
         ] + $documento->only(['dependencia_id', 'tipo_documento_id', 'nombre', 'descripcion', 'fecha_documento']));
@@ -125,6 +127,8 @@ class AlmacenamientoDocumentos
             $nueva = Carpeta::create([
                 'dependencia_id' => $original->dependencia_id,
                 'carpeta_id' => $padre,
+                // En la raíz conserva el componente de la original; dentro de otra carpeta toma el de ella (CA-09).
+                'componente_id' => $padre ? null : $original->componente_id,
                 'nombre' => $original->nombre,
                 'descripcion' => $original->descripcion,
                 'creado_por' => auth()->id(),
