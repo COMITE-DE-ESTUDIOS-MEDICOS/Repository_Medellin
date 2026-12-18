@@ -47,6 +47,7 @@
                 </div>
             </div>
         @else
+            @if($usaNodos)
             <div>
                 <label for="nodo_id" class="{{ $etiqueta }}">Nodo que atiende *</label>
                 <select id="nodo_id" name="nodo_id" required class="{{ $campo }}">
@@ -55,6 +56,7 @@
                     @endforeach
                 </select>
             </div>
+            @endif
             <div>
                 <label for="entidad" class="{{ $etiqueta }}">Entidad que solicita *</label>
                 <input id="entidad" name="entidad" type="text" required maxlength="255" value="{{ old('entidad', $derivacion->entidad) }}" class="{{ $campo }}">

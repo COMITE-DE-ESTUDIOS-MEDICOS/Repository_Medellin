@@ -165,6 +165,7 @@ class QaV13Test extends TestCase
     {
         $this->persona();
         $this->caso();
+        $this->nodo(); // con nodos activos el nodo es obligatorio (CA-19)
 
         $this->atender([
             'evidencia2' => $this->archivoJpg('dos.jpg'),

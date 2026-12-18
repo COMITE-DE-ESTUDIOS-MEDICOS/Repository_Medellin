@@ -24,13 +24,13 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Support\Enums\Width;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Livewire\Component;
@@ -73,7 +73,7 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(Componente::query()->withCount(['nodos', 'colaboradores']))
+            ->query(self::lista())
             ->defaultSort('nombre')
             ->columns([
                 TextColumn::make('nombre')->label('Componente')->searchable()->sortable()->weight('semibold'),
@@ -88,10 +88,20 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                     ->badge()
                     ->placeholder('Libres')
                     ->toggleable(),
-                IconColumn::make('activo')->label('Activo')->boolean(),
+                TextColumn::make('modulos')
+                    ->label('Módulos')
+                    ->state(fn (Componente $c) => collect($c->modulos ?? [])->map(fn ($m) => Componente::MODULOS[$m][0] ?? $m)->all() ?: null)
+                    ->badge()
+                    ->placeholder('Ninguno')
+                    ->toggleable(),
+                TextColumn::make('estado')
+                    ->label('Estado')
+                    ->state(fn (Componente $c) => $c->activo ? 'Activo' : 'Inactivo')
+                    ->badge()
+                    ->color(fn (string $state) => $state === 'Activo' ? 'success' : 'danger'),
             ])
             ->filters([
-                TernaryFilter::make('activo')->label('Activo')->default(true),
+                TernaryFilter::make('activo')->label('Activo'),
             ])
             ->headerActions([
                 CreateAction::make()
@@ -151,8 +161,29 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                         ['cambios' => array_keys($record->getChanges())],
                     )),
             ])
-            ->emptyStateHeading('Aún no hay componentes')
-            ->emptyStateDescription('Los componentes (Calle, Básica, Estabilización…) los crea el superadministrador.');
+            ->emptyStateHeading('Aún no hay componentes para mostrar')
+            ->emptyStateDescription('Aquí salen los componentes (Calle, Básica, Estabilización…) que puedes ver. Crea uno con «Nuevo componente».');
+    }
+
+    /**
+     * DOC-37 (CA-32): todos los de la dependencia para Administración y el superadministrador;
+     * Coordinación, el suyo y los que creó. Solo se quita ComponenteScope: DependenciaScope y
+     * el borrado lógico siguen. La fila no abre datos: sus conteos y lo demás van detrás de su propio filtro.
+     */
+    private static function lista(): Builder
+    {
+        $usuario = auth()->user(); // sin sesión falla: no se muestran los componentes sin dueño
+        $contexto = app(ContextoDependencia::class);
+        $sinComponente = fn ($q) => $q->withoutGlobalScope(ComponenteScope::class);
+
+        return Componente::withoutGlobalScope(ComponenteScope::class)
+            ->withCount(['nodos' => $sinComponente, 'colaboradores' => $sinComponente])
+            ->unless(
+                $usuario->puedeAdministrarEn($contexto->id()),
+                fn (Builder $q) => $q->where(fn (Builder $q) => $q
+                    ->where('componentes.id', $contexto->componenteId())
+                    ->orWhere('componentes.creado_por', $usuario->id)),
+            );
     }
 
     /** El mismo formulario para crear y para editar. */

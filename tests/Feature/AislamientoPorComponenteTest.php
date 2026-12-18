@@ -149,8 +149,14 @@ class AislamientoPorComponenteTest extends TestCase
             [route('admin.turnos.tipos-turno'), 'tipo', fn ($r) => $r->nombre],
             [route('admin.turnos.puntos-criticos'), 'punto', fn ($r) => $r->nombre],
             [route('admin.turnos.colaboradores.create'), 'nodo', fn ($r) => $r->nombre],
-            [route('admin.turnos.componentes.index'), 'nodo', fn ($r) => $r->componente_id === $this->calle->id ? 'Calle Uno' : 'Básica Dos'],
+            // DOC-37 (CA-32): Administración y el superadministrador ven todos los componentes en la lista; los demás, solo el suyo.
+            ...($yo->puedeAdministrarEn($this->dependencia->id) ? [] : [[route('admin.turnos.componentes.index'), 'nodo', fn ($r) => $r->componente_id === $this->calle->id ? 'Calle Uno' : 'Básica Dos']]),
         ];
+        // La lista de componentes los trae todos a quien administra, pero sin los datos de dentro (CA-33).
+        if ($yo->puedeAdministrarEn($this->dependencia->id)) {
+            $this->get(route('admin.turnos.componentes.index'))->assertOk()->assertDontSee(e($ajeno['nodo']->nombre));
+        }
+
         foreach ($listados as [$url, $clave, $texto]) {
             $propio = $texto($mio[$clave]);
             $otro = $texto($ajeno[$clave]);

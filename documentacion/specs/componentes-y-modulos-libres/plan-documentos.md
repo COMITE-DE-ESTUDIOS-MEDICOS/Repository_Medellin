@@ -1,6 +1,7 @@
 # Plan: Documentos por componente, entrega 3+4 (DOC-37)
 
-> **Estado: Por aprobar (Edwar).** No se escribe código de este plan hasta esa aprobación.
+> **Estado: Aprobado (Edwar, 2026-12-17)**, con las siete recomendaciones de «Preguntas para Edwar». El
+> mantenimiento para el llenado en Producción es de noche, después de las 11 p. m.
 > Cubre la **entrega 3+4** de la spec (D-13): Documentos amarrados a Calle por dentro y, después,
 > abiertos a los demás componentes con sus carpetas iniciales.
 
@@ -453,7 +454,7 @@ raíz.
 | 2 | Un componente que ya usa Turnos tiene la carpeta «Turnos · Básica», hecha por el sistema. Al encender Documentos, ¿recibe las cuatro iniciales? CA-22 dice que si ya tiene carpetas no se crea nada | **Sí, las recibe.** Cuentan solo las hechas por una persona. Si no, casi ningún equipo que ya trabaja las recibiría |
 | 3 | ¿Las carpetas sin documentos impiden eliminar un componente creado por error? | **No**, se tratan como los nodos. Si hay un documento, un enlace, una recepción o un grupo, no se elimina |
 | 4 | La spec pide el ensayo en el servidor de Pruebas; la copia no debe salir de su equipo. ¿Dónde se hace? | **En su equipo**, con el mismo MySQL 8.4. En Pruebas se repite el procedimiento con los datos que ya tiene |
-| 5 | ¿Se puede poner Producción en mantenimiento mientras se llena? | **Sí**, a una hora sin cambio de turno. El sábado se mide cuánto dura |
+| 5 | ¿Se puede poner Producción en mantenimiento mientras se llena? | **Sí, de noche, después de las 11 p. m.** (Edwar, 2026-12-17). El sábado se mide cuánto dura |
 | 6 | ¿La auditoría vieja sin componente queda marcada como de Calle? Se escribe solo ese dato | **Sí.** La alternativa es una regla especial para siempre |
 | 7 | Si el viernes al cierre Documentos no está terminado y con qa, ¿el lunes sale solo la entrega 1? | **Sí** (opción C), y decidirlo el viernes, no el lunes |
 

@@ -132,11 +132,13 @@ novedades, tipos de turno, puntos críticos, nodos, derivaciones, supervisiones 
 Seguridad CCTV. Un dato de
 otro componente da «No encontrado» o «No tienes permiso», también por dirección directa, y no
 sale en listas, contadores ni reportes. Administración y el superadministrador ven el
-componente que eligen en el menú (RN-50). Quien no tiene componente no ve ningún dato. Los
+componente que eligen en el menú (RN-50). Desde DOC-37, en «Componentes y nodos» ven **todos** los
+componentes de la dependencia, con su estado y sus cantidades, y Coordinación, el suyo y los que
+creó; los datos de cada uno siguen aislados. Quien no tiene componente no ve ningún dato. Los
 documentos, carpetas y enlaces de carga no tienen componente (RN-51). La vía pública (enlaces
 por cédula) no cambia. **Excepción:** las fichas de Usuarios HC se buscan entre los componentes
 con el módulo (RN-52).
-*Origen:* F-02, DOC-25 · *Código:* `DependenciaScope`, `ComponenteScope`, trait `DelComponente`, `ContextoDependencia`, `EstablecerDependencia`.
+*Origen:* F-02, DOC-25, DOC-37 · *Código:* `DependenciaScope`, `ComponenteScope`, trait `DelComponente`, `ContextoDependencia`, `EstablecerDependencia`.
 
 **RN-02. Rol por dependencia, dentro de un componente.** El rol (Lectura, Edición,
 Coordinación, Administración) se asigna por dependencia. Nadie gestiona a un usuario con rol

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Componente;
 use App\Models\Nodo;
+use App\Models\Scopes\ComponenteScope;
 use App\Models\User;
 use App\Services\ContextoDependencia;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,6 +27,13 @@ class GuardarColaboradorRequest extends FormRequest
 
         if ($this->filled('nodo_id') && ! $this->filled('componente_id')) {
             $this->merge(['componente_id' => Nodo::find($this->input('nodo_id'))?->componente_id]);
+        }
+
+        // Sin nodos activos el campo llega vacío: al editar se conserva el nodo que tenía (nada se borra),
+        // salvo que la pase a otro componente, donde queda sin nodo.
+        $persona = $this->route('colaborador');
+        if ($persona && ! $this->usaNodos()) {
+            $this->merge(['nodo_id' => $persona->componente_id == $this->input('componente_id') ? $persona->nodo_id : null]);
         }
     }
 
@@ -73,10 +81,12 @@ class GuardarColaboradorRequest extends FormRequest
             ],
             // El nodo tiene que ser del componente elegido, y por lo tanto de
             // esta dependencia: el id de un nodo ajeno no pasa.
-            'nodo_id' => [
-                'required',
-                Rule::exists('nodos', 'id')->where('componente_id', $this->input('componente_id')),
-            ],
+            // Sin nodos activos en el componente (DOC-37, CA-18) no se pide, y solo queda
+            // el que la persona ya tenía; con nodos, como siempre (CA-19).
+            'nodo_id' => $this->usaNodos()
+                ? ['required', Rule::exists('nodos', 'id')->where('componente_id', $this->input('componente_id'))]
+                : ['nullable', Rule::exists('nodos', 'id')->where('componente_id', $this->input('componente_id'))
+                    ->where('id', $this->route('colaborador')?->nodo_id ?? 0)],
             // Lo habitual: con su turno se sabe a qué hora esperarla cada día.
             'tipo_turno_id' => [
                 'nullable',
@@ -89,6 +99,14 @@ class GuardarColaboradorRequest extends FormRequest
             'dias_descanso' => ['nullable', 'array', 'max:6'],
             'dias_descanso.*' => ['integer', 'between:1,7'],
         ];
+    }
+
+    /** La carga masiva ya sabe la respuesta por componente y la pasa aquí para no preguntar por fila. */
+    public ?bool $usaNodos = null;
+
+    protected function usaNodos(): bool
+    {
+        return $this->usaNodos ?? Componente::withoutGlobalScope(ComponenteScope::class)->find($this->input('componente_id'))?->usaNodos() ?? true;
     }
 
     /** @return list<string>|null null cuando el componente no restringe los cargos */

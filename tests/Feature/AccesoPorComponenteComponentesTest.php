@@ -99,7 +99,8 @@ class AccesoPorComponenteComponentesTest extends TestCase
 
         // Sigue parado en Calle.
         $this->assertSame($this->calle->id, app(ContextoDependencia::class)->componenteId());
-        $tabla->assertCanSeeTableRecords([$this->calle])->assertCanNotSeeTableRecords([$nuevo]);
+        // DOC-37 (CA-32): la lista trae todos los componentes; el nuevo también se ve.
+        $tabla->assertCanSeeTableRecords([$this->calle, $nuevo]);
     }
 
     /** Si los nodos no se pueden guardar, el nombre queda libre para volver a intentarlo. */
