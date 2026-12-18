@@ -5,7 +5,7 @@
 | Para | Edwar (decide y tiene el acceso a los servidores) y Brandon (prepara y acompaña) |
 | Spec | DOC-39, `documentacion/specs/migracion-postgresql/spec.md` (rama `brandondev`) |
 | Cambios de código | `ensayo-cambios.md` (esta carpeta, rama `ensayo/postgresql`) |
-| Fecha | 2026-12-17 |
+| Fecha | 2026-12-17; ajustada el 2026-12-18 con la revisión del piloto |
 
 «Desplegar» tiene aquí dos momentos que no se mezclan:
 
@@ -113,10 +113,23 @@ contenedores `documenta-pg` y `documenta-mysql`, aplica las migraciones y deja D
 
 ### 2.2 Llevar los arreglos al código de siempre
 
-Los arreglos de la rama de ensayo (A a D en `ensayo-cambios.md`) **no se fusionan desde allí**.
+Los arreglos de la rama de ensayo (A a J en `ensayo-cambios.md`) **no se fusionan desde allí**.
 Se rehacen por el flujo normal: spec aprobada, plan, tareas, `backend`, `qa`, PR a `develop`, y
 después PR a `main`. Las pruebas del ensayo pasan en MySQL, así que **pueden llegar a producción
 antes del cambio de motor**, sin cambiar nada para los usuarios.
+
+Orden propuesto (el detalle y el porqué están en DOC-39, «Resultado del piloto local»):
+
+0. Antes, o a la par: la parte 3 de J y el ajuste «Pruebas». Solo tocan pruebas, y dejan pasando
+   las 7 de MySQL que hoy fallan en `develop`.
+1. A y la parte 1 de J, **juntas**: la numeración de los casos y el conteo de las sedes. J corrige
+   un fallo que trajo A; A sin J daría DC-001.
+2. B con la parte 2 de J. Primero el retiro de los avisos al atender una derivación.
+3. C y D: las dos migraciones que solo actúan en PostgreSQL.
+4. I: el desempate por `id`.
+5. H: la herramienta de copia, antes del ensayo con copia de producción.
+
+F y G son solo del ensayo y no se llevan.
 
 Con ellos van:
 
@@ -155,6 +168,17 @@ Con ellos van:
 4. Copias de seguridad de la base nueva: las automáticas de RDS, o `pg_dump` si es un
    PostgreSQL propio. Si hoy hay una tarea que respalda la MySQL, se cambia a la nueva.
 
+> **Trampa 3: nunca `db:seed`.** En el corte, la base de destino se deja vacía: solo
+> `php artisan migrate`, y **nunca se corre `php artisan db:seed`**, ni antes ni después de
+> copiar, ni en pruebas ni en producción. `bin/deploy.sh` solo corre `migrate --force`; `db:seed`
+> aparece únicamente en `docker/ensayo/entrypoint.sh`, que es del ensayo local.
+> El `DatabaseSeeder` crea la cuenta de superadministración de demostración, con un documento y
+> una contraseña que están escritos en el código. Si se sembrara antes de copiar, `datos:copiar` se
+> negaría («El destino no está vacío») y el corte se detendría. Si se sembrara después, esa cuenta
+> quedaría creada en producción, si allí no existe. Si ya existe, la siembra no le cambia la
+> contraseña, pero le da el rol de Administración en Inclusión Social.
+> **Edwar confirma que en producción esa cuenta no existe o tiene otra contraseña** (DOC-39).
+
 **Servidor de la aplicación** (el de pruebas usa nginx y php-fpm; el de producción, Apache):
 
 ```bash
@@ -168,11 +192,62 @@ sudo systemctl reload apache2       # producción
 Ubuntu trae una versión más vieja.
 
 **Conexiones.** PostgreSQL admite 100 conexiones por defecto (MySQL, 151; en RDS depende del
-tamaño). Cada proceso de PHP abierto usa una, más el cron y la cola. Si se agotan, cualquier
-pantalla, también la de entrar, muestra «500 Server Error» hasta que se liberen; se probó en el
-piloto, y la aplicación vuelve sola. Por eso `pm.max_children` de php-fpm (o los procesos de
-Apache) más el cron y la cola debe quedar por debajo de `max_connections`, con margen. Si no
-alcanza, se sube `max_connections` o se pone un agrupador de conexiones (PgBouncer o RDS Proxy).
+tamaño). Si se agotan, cualquier pantalla, también la de entrar, muestra «500 Server Error» hasta
+que se liberen. Se probó en el piloto, y la aplicación vuelve sola. Es el único ajuste obligatorio
+del servidor.
+
+Cada proceso de PHP que atiende una página usa a lo sumo una conexión, y la suelta al terminar.
+Documenta usa una sola conexión: la caché y las sesiones en la base van por la misma.
+
+| Quién se conecta | Cuántas, por servidor de la aplicación | De dónde sale |
+|---|---|---|
+| Las páginas | Una por proceso de PHP. Con php-fpm, `pm.max_children` (5 por defecto en Ubuntu y en la imagen oficial de PHP). Con Apache y `mod_php`, `MaxRequestWorkers` (150 por defecto) | La configuración de cada servidor |
+| El cron | Hasta 4; se cuentan 5. Las 4 tareas programadas van una tras otra y no se repiten (`withoutOverlapping`). Solo si una pasa del minuto se juntan dos `schedule:run`, cada uno con su tarea y su candado | `routes/console.php` |
+| La cola | 0: no hay trabajador y nada se encola. Si algún día se instala uno, se suma 1 por trabajador | DOC-32 PA-07 |
+| A mano | 5 de reserva: el `migrate` del despliegue, un `artisan` por SSH, `psql`, el respaldo y el monitoreo (DOC-39 CA-29) | — |
+
+Además, PostgreSQL guarda 3 conexiones para el administrador (`superuser_reserved_connections`),
+y RDS puede guardar alguna más para sí.
+
+**La cifra propuesta:** `pm.max_children = 20` en cada servidor de la aplicación. Con la carga
+conocida (las 400 personas que marcan en el cambio de turno, unos segundos cada una, y los Excel
+largos de la oficina), 20 procesos sobran; es una estimación, y se confirma con las lecturas de
+abajo.
+
+| | Cuenta | `max_connections` mínimo |
+|---|---|---|
+| Por servidor | 20 + 5 + 0 + 5 = 30; con 25 % de margen, 38 | — |
+| Pruebas y producción, cada una con su instancia de PostgreSQL | 38 + 3 | **41** |
+| Pruebas y producción en la misma instancia (por ejemplo, el RDS que ya existe, PA-03) | 2 × 38 + 3 | **79** |
+
+- **Las 100 de PostgreSQL alcanzan en los dos casos.**
+- En RDS, el valor por defecto depende de la memoria de la instancia (fórmula
+  `LEAST({DBInstanceClassMemory/9531392}, 5000)`, en el grupo de parámetros). Con 1 GB de memoria
+  queda cerca de 100 o por debajo: justo para el segundo caso. Con 2 GB o más, sobra. Si hace
+  falta, se fija `max_connections` en el grupo de parámetros.
+- **Lo que no cabe:** Apache con `mod_php` y `MaxRequestWorkers` en 150, su valor por defecto. Son
+  150 + 10 = 160, más que las 100. Hoy no se sabe cuál de los dos atiende producción (DOC-32
+  PA-04). Si es `mod_php`, antes del corte se baja `MaxRequestWorkers` o se pasa a php-fpm.
+- Si nada de eso alcanza: se sube `max_connections` o se pone un agrupador de conexiones
+  (PgBouncer o RDS Proxy).
+
+**Lecturas que confirman la cifra.** Las hace Edwar, sin compartir contraseñas:
+
+1. El pico real de hoy, en la MySQL de producción:
+   ```sql
+   SHOW GLOBAL STATUS LIKE 'Max_used_connections';   -- el pico desde que se encendió MySQL
+   SHOW GLOBAL STATUS LIKE 'Uptime';                 -- cuántos segundos lleva encendida
+   ```
+   Si esa MySQL la usan también otras aplicaciones (PA-09), el pico las incluye. Si pasa de 20,
+   `pm.max_children` sube a pico × 1,5 y se rehace la cuenta.
+2. El límite de PHP de cada servidor:
+   ```bash
+   grep -E '^pm(\.max_children)?\s*=' /etc/php/8.3/fpm/pool.d/*.conf      # php-fpm
+   apachectl -M 2>/dev/null | grep -E 'mpm|php'                            # producción: ¿mod_php?
+   grep -ri MaxRequestWorkers /etc/apache2/                                # producción
+   ```
+3. En el ensayo con copia de producción (2.4), en el PostgreSQL que se vaya a usar:
+   `SHOW max_connections;`.
 
 ### 2.4 La herramienta de copia y el ensayo con copia de producción
 
@@ -200,7 +275,21 @@ La copia la hace `php artisan datos:copiar` (rama de ensayo, fila H de `ensayo-c
 
 Antes de tocar ningún servidor de verdad se ensaya la copia completa con datos reales, donde diga
 PA-10 (en AWS o en el servidor actual, **nunca en un equipo personal**), y se mide cuánto dura. En
-el piloto, con los datos de demostración (unas 1 000 filas), tardó 8 s.
+el piloto, con los datos de demostración (unas 1 000 filas en 46 tablas), tardó 7 s.
+
+**Qué mide ese ensayo** (lo que el piloto no podía medir, sin copia de producción ni AWS). Cada
+punto se anota en DOC-39, sin datos personales:
+
+1. **Cuánto dura la copia** con los datos reales, de ida y de vuelta (DOC-39 CA-13). Con eso se
+   fija la franja del corte.
+2. **La intercalación y la zona horaria reales de producción** (PA-12). La copia no debe
+   detenerse por repetidos (ver abajo), y la verificación debe dar las horas iguales.
+3. **El RDS que ya existe** (PA-03): la versión, leída en la consola de AWS. Debe ser 18; en
+   versiones anteriores, las búsquedas sin tildes no funcionan.
+4. **Los QR impresos y los enlaces vigentes** (CA-06). Se toman de producción un QR de los que
+   están en la calle, un enlace `/t/…`, uno `/d/…`, el de Seguridad CCTV y un enlace de carga
+   vigente. Se abren contra la aplicación del ensayo y deben responder igual que hoy.
+5. **Las conexiones** (2.3): `SHOW max_connections;` en ese PostgreSQL, frente a la cuenta.
 
 Si en ese ensayo la copia se detiene por un valor «repetido» (dos textos que solo se diferencian
 en mayúsculas o tildes, en una columna que no admite repetidos), se corrige el dato en MySQL antes
@@ -236,7 +325,8 @@ Servidor de pruebas: carpeta `/var/www/documenta`, sitio https://documenta.boten
    DB_PASSWORD=<la contraseña>
    DB_SSLMODE=require        # solo con RDS
    ```
-4. Crea las tablas en la base vacía y comprueba la intercalación:
+4. Crea las tablas en la base vacía y comprueba la intercalación. Solo `migrate`; **nunca
+   `db:seed`** (trampa 3):
    ```bash
    php artisan config:clear
    php artisan migrate --force
@@ -319,7 +409,10 @@ https://documenta.comitedeestudiosmedicos.com.co.
 
 - Aviso por la campana: hora del mantenimiento, cuánto dura (lo medido en 2.4) y que todos
   deberán volver a iniciar sesión (DOC-39 CA-17). La franja la fija DOC-32 PA-08.
-- PostgreSQL de producción listo y vacío (2.3); `php8.3-pgsql` instalado en el servidor.
+- PostgreSQL de producción listo y vacío (2.3); `php8.3-pgsql` instalado en el servidor. En el
+  corte, la base de destino se deja vacía (solo `migrate`): **nunca se corre `db:seed`**
+  (trampa 3).
+- Los procesos de PHP ajustados a la cuenta de conexiones (2.3).
 - Los arreglos de 2.2 ya están en `main` y desplegados.
 - El procedimiento para volver después de abrir, escrito y ensayado una vez (PA-11).
 
@@ -401,14 +494,18 @@ copia de producción (PA-11).
 
 ## Pendientes para que la parte 2 sirva
 
-| Qué falta | Dónde |
-|---|---|
-| Ensayar la copia (ida y vuelta) con una copia de producción, donde diga PA-10, y medir el tiempo | DOC-39 PA-10, PA-11 |
-| Recorrido a mano de Brandon (crear casos, carga masiva, atender, desactivar sede) | Piloto §3 |
-| Llevar los arreglos de la rama de ensayo al flujo normal (spec, plan, tareas, QA) | 2.2 |
-| Decisiones de Edwar de 2.1 | DOC-39 |
-| Que Edwar deje por escrito la autorización de cambiar código en la rama de ensayo | `ensayo-cambios.md` |
+| Qué falta | Responsable | Dónde |
+|---|---|---|
+| Recorrido a mano: crear casos de derivación y de CCTV, carga masiva, atender una derivación y desactivar una sede, anotando qué ve la persona en cada paso. Ya se hizo subir y descargar un documento | Brandon | Piloto §3; DOC-39, su fila |
+| Repetir la sección 2 (migraciones y suite en PostgreSQL) con cada entrega de DOC-37 y de DOC-38 que llegue a `develop`. Cinco tareas de DOC-37 llegaron el 2026-12-18 | Brandon | DOC-39, su fila |
+| La autorización por escrito de los cambios de código, con su alcance: solo la rama `ensayo/postgresql`, sin fusión | Edwar (lo pide Brandon) | DOC-39, «Decisiones» |
+| Confirmar que en producción la cuenta de demostración no existe o tiene otra contraseña | Edwar | Trampa 3 |
+| Las lecturas de conexiones: el pico de la MySQL de producción y el límite de PHP de cada servidor | Edwar | 2.3 |
+| Las decisiones de 2.1 (PA-01, PA-03, PA-10 y las demás) | Edwar | DOC-39 |
+| Rehacer los arreglos por el flujo normal, en el orden de 2.2 | Quien asigne Edwar, si decide migrar | 2.2 |
+| El ensayo con copia de producción (ida y vuelta) y su lista de mediciones | Edwar (PA-10) | 2.4 |
 
 Ya resuelto en el piloto local (2026-12-17): la herramienta de copia (§4), las mismas cifras en
 reportes y Excel (§3), los diez peores casos (§5) y el procedimiento para volver a MySQL después
-de abrir. El detalle está en la tabla «Resultado del piloto local» de `spec.md`.
+de abrir. El detalle está en la tabla «Resultado del piloto local» de `spec.md`. La revisión del
+2026-12-18 lo dio por aprobado, con los pendientes de esta tabla.
