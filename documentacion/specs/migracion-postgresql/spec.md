@@ -5,8 +5,8 @@
 | Historia | DOC-39 (hasta la v0.3 se numeró DOC-35, que ya es «Contraseña personalizada») |
 | Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principio VII) y **cambios a DOC-32** (motor de la base de datos en AWS). **La migración no está aprobada:** el piloto local terminó, con el recorrido a mano hecho el 2026-12-18; la revisión de ese día lo dio por aprobado con pendientes, y Edwar decide con su resultado (PA-01) |
 | Estado | **Borrador** |
-| Versión | 0.8 |
-| Fuentes | **Edwar, 2026-12-17, por escrito:** «Piloto local: Documenta en PostgreSQL 18» (`piloto-local.md`, en la rama `eduDev`, commit `26aa203`; no se copia a esta rama). Dice: «Queremos saber qué pasaría si migramos, incluso en los peores casos. Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. **Comunicado de palabra por Brandon** el mismo día: la intención de migrar a PostgreSQL con AWS «de inmediato» y la versión 18 (PA-13); prevalece lo escrito. Diagnóstico del 2026-12-17 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/`. De otras ramas (leídas en copia, sin traerlas): el flujo «Pruebas» de `chore/ci-runner-propio` y las dos migraciones que llegaron a `develop` el 2026-12-17. Del piloto, en la rama `ensayo/postgresql` (leídas, sin traerlas): la bitácora de arreglos `ensayo-cambios.md` (A a J) y la guía `despliegue-paso-a-paso.md`. **Revisión del resultado del piloto, 2026-12-18** (texto que recibió Brandon) |
+| Versión | 0.9 |
+| Fuentes | **Edwar, 2026-12-17, por escrito:** «Piloto local: Documenta en PostgreSQL 18» (`piloto-local.md`, en la rama `eduDev`, commit `26aa203`; no se copia a esta rama). Dice: «Queremos saber qué pasaría si migramos, incluso en los peores casos. Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. **Comunicado de palabra por Brandon** el mismo día: la intención de migrar a PostgreSQL con AWS «de inmediato» y la versión 18 (PA-13); prevalece lo escrito. Diagnóstico del 2026-12-17 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/`. De otras ramas (leídas en copia, sin traerlas): el flujo «Pruebas» de `chore/ci-runner-propio` y las dos migraciones que llegaron a `develop` el 2026-12-17. Del piloto, en la rama `ensayo/postgresql` (leídas, sin traerlas): la bitácora de arreglos `ensayo-cambios.md` (A a J) y la guía `despliegue-paso-a-paso.md`. **Revisión del resultado del piloto, 2026-12-18** (texto que recibió Brandon). **Edwar, 2026-12-18, por escrito:** las decisiones de la sección «Decisiones» (autorización de los arreglos, PA-03, PA-10 y fecha de revisión de PA-01) |
 | Base | DOC-32 (infraestructura y migración a AWS, Borrador v0.6, en especial §3, §5, PA-10, PA-11, PA-24 y C-07) y la comparación `infraestructura/comparacion-aws-kvm8.md`. Para §9: DOC-37 (Aprobada v0.8) y DOC-38 (Aprobada v1.0), en la rama `eduDev` |
 | Redactó | Claude |
 | Aprobó (Dueño de Producto) | Pendiente (Edwar) |
@@ -407,19 +407,19 @@ se actualiza al aprobar.
 
 | PA | Pregunta | Propuesta | Bloquea |
 |---|---|---|---|
-| PA-01 | **¿Se migra, y si es así, cuándo y en qué orden?** Edwar, por escrito el 2026-12-17: «Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. Lo comunicado de palabra ese día («de inmediato») queda acotado por lo escrito: **lo inmediato es el piloto**. **Contexto, no respuesta** (lo analizado en la v0.3): (a) **junto con AWS**, la misma noche de la mudanza: un solo corte y un solo aviso, pero DOC-32 no lo quería así («si algo falla no se sabe si fue la mudanza o el motor»); lo atenúan que pruebas pase antes a PostgreSQL (por ejemplo, dos semanas), dos ensayos completos con copia de producción y una fecha de decisión antes del corte. (b) **Motor primero, en el servidor actual:** obliga a instalar PostgreSQL en el VPS que comparte SISPAM, trabajo que se pierde con la mudanza, y suma un corte. (c) **Después de la mudanza:** aísla los riesgos, pero cuesta dos cortes, dos avisos y armar RDS dos veces. No queda escrito si «motor primero en pruebas» quiere decir solo adelantar el servidor de pruebas (cabe en a) o también producción antes de AWS (b): Edwar lo precisa al decidir | **Decide Edwar, con el resultado del piloto** (sección «Resultado del piloto local»). Esta spec no propone orden ni fecha. Sea cual sea, se cumplen §3 y §4: ensayo con copia de producción antes del corte, vuelta atrás escrita antes de abrir y aviso por la campana | **Sí** |
+| PA-01 | **¿Se migra, y si es así, cuándo y en qué orden?** Edwar, por escrito el 2026-12-17: «Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. Lo comunicado de palabra ese día («de inmediato») queda acotado por lo escrito: **lo inmediato es el piloto**. **Contexto, no respuesta** (lo analizado en la v0.3): (a) **junto con AWS**, la misma noche de la mudanza: un solo corte y un solo aviso, pero DOC-32 no lo quería así («si algo falla no se sabe si fue la mudanza o el motor»); lo atenúan que pruebas pase antes a PostgreSQL (por ejemplo, dos semanas), dos ensayos completos con copia de producción y una fecha de decisión antes del corte. (b) **Motor primero, en el servidor actual:** obliga a instalar PostgreSQL en el VPS que comparte SISPAM, trabajo que se pierde con la mudanza, y suma un corte. (c) **Después de la mudanza:** aísla los riesgos, pero cuesta dos cortes, dos avisos y armar RDS dos veces. No queda escrito si «motor primero en pruebas» quiere decir solo adelantar el servidor de pruebas (cabe en a) o también producción antes de AWS (b): Edwar lo precisa al decidir | **Sigue abierta (Edwar, 2026-12-18): la decide la semana del 21 de diciembre de 2026, con el piloto completo, incluido el recorrido a mano de Brandon.** **Decide Edwar, con el resultado del piloto** (sección «Resultado del piloto local»). Esta spec no propone orden ni fecha. Sea cual sea, se cumplen §3 y §4: ensayo con copia de producción antes del corte, vuelta atrás escrita antes de abrir y aviso por la campana | **Sí** |
 | PA-02 | **¿EC2 con Docker y RDS para PostgreSQL** (solo cambia el motor) **o la propuesta completa de Fargate** de la comparación (contenedores administrados, PostgreSQL Multi-AZ, balanceador, WAF…)? | **EC2 con Docker y RDS para PostgreSQL**, salvo que Edwar diga otra cosa. Fargate cambia además el cron y obliga a sacar los archivos del disco (DOC-32 C-06) en la misma mudanza. El tamaño de RDS y si va en dos zonas lo deciden DOC-32 PA-01 y PA-18 | **Sí** |
-| PA-03 | **¿Qué versión de PostgreSQL y cómo queda el ambiente local?** El piloto de Edwar usa **PostgreSQL 18** (`piloto-local.md`); que sea la versión de todos los ambientes se comunicó de palabra (PA-13). **En AWS ya hay un RDS PostgreSQL**, del que esta spec no conoce la versión, la región ni para qué ambiente es; y el piloto prohíbe conectarse a él | **PostgreSQL 18 en local, GitHub Actions, pruebas y producción**, la misma versión mayor en todos. **La versión, la región y el uso del RDS que ya existe los informa Edwar (o quien lo creó) leyéndolos en la consola de AWS, sin conectarse a la base y sin compartir contraseñas.** Si no es la 18 o no está en Ohio (`us-east-2`), Edwar decide antes del primer ensayo si se cambia o si todos los ambientes usan la del RDS; mientras tanto, el piloto sigue en 18. Se confirma también que la versión elegida tiene soporte estándar en RDS. En local, PostgreSQL de Laragon o el contenedor de la configuración de Docker de DOC-32; lo eligen Edwar y José en el plan. Los datos locales no se copian (son de demostración). La MySQL local sirve, mientras pruebas siga en MySQL, para verificar a mano lo que va a `develop` (PA-15); deja de hacer falta al cerrar el periodo de vuelta atrás (C-03) | **Sí** |
+| PA-03 | **¿Qué versión de PostgreSQL y cómo queda el ambiente local?** El piloto de Edwar usa **PostgreSQL 18** (`piloto-local.md`); que sea la versión de todos los ambientes se comunicó de palabra (PA-13). **En AWS ya hay un RDS PostgreSQL**, del que esta spec no conoce la versión, la región ni para qué ambiente es; y el piloto prohíbe conectarse a él | **Resuelta (Edwar, 2026-12-18).** **PostgreSQL 18 en local, GitHub Actions, pruebas y producción**, la misma versión mayor en todos. **La versión, la región y el uso del RDS que ya existe los lee Edwar en la consola de AWS, sin conectarse a la base y sin compartir contraseñas.** Si no es la 18 o no está en Ohio (`us-east-2`), Edwar decide antes del primer ensayo si se cambia o si todos los ambientes usan la del RDS; mientras tanto, el piloto sigue en 18. Se confirma también que la versión elegida tiene soporte estándar en RDS. En local, PostgreSQL de Laragon o el contenedor de la configuración de Docker de DOC-32; lo eligen Edwar y José en el plan. Los datos locales no se copian (son de demostración). La MySQL local sirve, mientras pruebas siga en MySQL, para verificar a mano lo que va a `develop` (PA-15); deja de hacer falta al cerrar el periodo de vuelta atrás (C-03) | **Sí** |
 | PA-04 | **¿Cómo se ignoran las tildes en PostgreSQL?** Es un requisito de comportamiento (§1, CA-01) | La técnica la elige el plan. Hay tres familias: guardar una versión del texto sin tildes ni mayúsculas para buscar (lo que ya hace Usuarios HC, y se prueba también en SQLite); una función de PostgreSQL que quita las tildes al comparar; o una intercalación que no las distinga. Esta spec solo pide el resultado, que se pruebe en PostgreSQL y que una búsqueda no se vuelva notablemente más lenta | Sí (el plan) |
 | PA-05 | **La «ñ».** Hoy, con la intercalación de MySQL, «pena» encuentra «Peña» y «peña» encuentra «Pena». ¿Se conserva? ¿Y en el orden alfabético? | **En la búsqueda, igual que hoy** (se confirma en el ensayo con la intercalación real, PA-12). En el orden basta que la «ñ» quede junto a la «n» (regla del español), aunque algún empate cambie de lugar | Sí (el plan) |
 | PA-06 | **¿Lo que hoy es repetido sin mayúsculas ni tildes se sigue rechazando?** Sedes, grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno, y el correo, el documento y el alias de las cuentas (también al entrar por el formulario de emergencia con el correo en otras mayúsculas) | **Sí, igual que hoy**, con el mismo mensaje. El usuario de Authentik sigue comparándose tal cual (DOC-22). Las personas de campo y Usuarios HC ya comparan cédulas y documentos normalizados: sin cambio | Sí (el plan) |
 | PA-07 | **¿Cómo queda el principio VII?** (1) SQLite y verificación a mano contra PostgreSQL, como hoy con MySQL; (2) SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria; (3) todo en PostgreSQL, también en local. **Edwar decidió por escrito el 2026-12-17 que las pruebas en GitHub van solo en los PR a `main`** | **(2), en los PR a `main`** (§7): la suite completa en PostgreSQL y, durante la transición, también en MySQL, cada una con una base de usar y tirar; un fallo impide fusionar. Se suma al flujo «Pruebas» de la rama `chore/ci-runner-propio` (sin fusionar), que ya corre solo en PR a `main` y a mano; hoy corre la suite en SQLite. Los PR a `develop`: PA-15 | **Sí** |
 | PA-08 | **Migraciones que no corran en PostgreSQL.** La constitución VIII prohíbe editar una migración ya desplegada | No se edita ninguna. Si alguna de las 65 no corre de cero en PostgreSQL, se arma un **punto de partida del esquema** para PostgreSQL (la foto de todas las tablas al día del corte, de la que arrancan los ambientes nuevos y las pruebas; las migraciones nuevas siguen desde ahí), con la viñeta del principio VIII propuesta arriba. Editar una migración desplegada solo como excepción escrita por Edwar. **Diagnóstico del 2026-12-17: las 65 corren de cero en PostgreSQL 18 sin cambios, así que hoy no hace falta el punto de partida**; se vuelve a comprobar con cada migración nueva (CA-16) | Sí (el plan) |
 | PA-09 | **¿Alguna otra app, reporte o persona lee directo la base de Documenta?** ¿SISPAM comparte el servidor de MySQL de producción? | En el código no hay rastro (§8). Edwar lo confirma; en el primer ensayo se listan las cuentas de MySQL de producción con acceso a la base de Documenta. Si aparece alguna, entra en esta spec. Si SISPAM comparte el servidor de MySQL, la vuelta atrás y la baja del servidor viejo (DOC-32 C-02) no tocan su base | **Sí (corte)** |
-| PA-10 | **¿Dónde y quién hace los ensayos con copia de producción?** (Ley 1581, DOC-32 PA-15b y PA-16) | **En la cuenta de AWS aprobada** (después de DOC-32 PA-16 y PA-18), **los hace Edwar** (tiene el acceso a producción). La conversión corre dentro de AWS o en el servidor actual, nunca en un equipo personal ni en un servicio externo. Las copias se borran al terminar cada ensayo, con constancia en el historial. Sin el concepto de PA-16 no hay ensayo con copia de producción, y sin ensayo no hay corte | **Sí** |
+| PA-10 | **¿Dónde y quién hace los ensayos con copia de producción?** (Ley 1581, DOC-32 PA-15b y PA-16) | **Resuelta (Edwar, 2026-12-18).** **En la cuenta de AWS aprobada** (después del concepto legal de DOC-32 PA-16 y de PA-18), **los hace Edwar** (tiene el acceso a producción). La conversión corre dentro de AWS o en el servidor actual, nunca en un equipo personal ni en un servicio externo. Las copias se borran al terminar cada ensayo, con constancia en el historial. Sin el concepto de PA-16 no hay ensayo con copia de producción, y sin ensayo no hay corte | **Sí** |
 | PA-11 | **¿Cuánto dura el periodo de vuelta atrás y cómo se vuelve después de abrir?** | El de DOC-32 PA-09 (dos semanas sin incidentes): la MySQL de origen intacta y sin escrituras de Documenta; el procedimiento para copiar de vuelta los datos nuevos de PostgreSQL a MySQL, escrito antes del corte y **ensayado una vez** (en el segundo ensayo). Al cerrarlo, una copia final de la MySQL se guarda como respaldo el tiempo de DOC-32 PA-23 y la base de Documenta en el servidor viejo se da de baja | **Sí (corte)** |
 | PA-12 | **Datos de producción que faltan:** zona horaria de la aplicación y del servidor de MySQL, intercalación de cada tabla, versión de MySQL (DOC-32 PA-01) y tamaño de la base y de sus tablas más grandes (auditoría, marcaciones, notificaciones) | Edwar los informa **sin compartir el `.env` ni contraseñas**. Con eso el plan elige cómo copiar y estima el corte; el ensayo lo confirma (CA-05, CA-13) | **Sí (ensayo)** |
-| PA-13 | **Lo del 2026-12-17, ¿qué está escrito?** Ya hay evidencia escrita de Edwar: `piloto-local.md`, en la rama `eduDev` (commit `26aa203`). Pide el piloto, fija sus reglas y dice que no aprueba la migración ni su fecha. No está en `fuentes/`. Lo que solo se comunicó de palabra (migrar «de inmediato» y PostgreSQL 18 como versión de todos los ambientes) no lo escribió Edwar | **Prevalece lo escrito.** Lo comunicado de palabra no se toma como decisión hasta que Edwar lo escriba o lo ratifique al aprobar esta spec. Si Edwar quiere, `piloto-local.md` se registra como fuente (F-NN) o como decisión (D-NN) en `fuentes/` (esta spec no escribe en `fuentes/`) | No |
+| PA-13 | **Lo del 2026-12-17, ¿qué está escrito?** Ya hay evidencia escrita de Edwar: `piloto-local.md`, en la rama `eduDev` (commit `26aa203`). Pide el piloto, fija sus reglas y dice que no aprueba la migración ni su fecha. No está en `fuentes/`. Lo que solo se comunicó de palabra (migrar «de inmediato» y PostgreSQL 18 como versión de todos los ambientes) no lo escribió Edwar el 2026-12-17; **el 2026-12-18 sí escribió la versión 18 (PA-03) y la autorización de los arreglos de la rama de ensayo (sección «Decisiones»)**. Queda solo de palabra lo de migrar «de inmediato», acotado por lo escrito | **Prevalece lo escrito.** Lo comunicado de palabra no se toma como decisión hasta que Edwar lo escriba o lo ratifique al aprobar esta spec. Si Edwar quiere, `piloto-local.md` se registra como fuente (F-NN) o como decisión (D-NN) en `fuentes/` (esta spec no escribe en `fuentes/`) | No |
 | PA-14 | **¿Alcanza el calendario?** Hoy es 17/12. Edwar revisa el resultado del piloto la semana del 21 de diciembre, y el piloto no toca la entrega del lunes 21. La mudanza es en la segunda quincena de enero (DOC-32 PA-19), con fiestas de por medio y DOC-26, DOC-27, DOC-33, DOC-34, DOC-37 y DOC-38 en construcción con las mismas personas | El plan estima el trabajo sin inventar cifras aquí; Edwar lo tiene en cuenta al decidir PA-01 | No |
 | PA-15 | **¿La suite en PostgreSQL también debe correr en los PR a `develop`?** Edwar decidió que en GitHub van solo en los PR a `main`. Pero `develop` despliega solo al servidor de pruebas, y lo que falla solo en PostgreSQL (crear un caso, atender una derivación: §6) no lo ve SQLite: con pruebas ya en PostgreSQL, un PR a `develop` podría dejar ese servidor sin crear casos hasta que alguien lo note. Y si alguna prueba corre solo en PostgreSQL (PA-04), con SQLite en local nadie la corre antes de fusionar a `develop`, aunque la constitución VII pide que todas pasen antes de fusionar | **Mientras pruebas siga en MySQL, no**: basta lo que decidió Edwar y, como hoy con MySQL, verificar a mano contra PostgreSQL las consultas con agrupación, JSON, bloqueos o búsquedas (el flujo «Pruebas» se puede correr a mano sobre una rama). **Desde que pruebas pase a PostgreSQL, sí**: también en los PR a `develop`, solo la suite en PostgreSQL (la de MySQL sigue solo en los PR a `main`). Lo decide Edwar | Antes de que pruebas pase a PostgreSQL |
 
@@ -551,8 +551,8 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
   arregles el código todavía. Si necesitas un cambio mínimo para seguir probando, déjalo solo en la
   rama de ensayo y anótalo». La rama tiene diez arreglos (A a J), algunos más que mínimos: una
   herramienta de copia, Documenta en Docker y un flujo de GitHub. Brandon comunicó el 2026-12-17
-  que Edwar los autorizó; mientras Edwar no lo escriba, prevalece lo escrito (PA-13). Ninguno sale
-  de la rama de ensayo sin su decisión.
+  que Edwar los autorizó, y **Edwar lo dejó por escrito el 2026-12-18** (sección «Decisiones»):
+  los diez, solo en esa rama. Ninguno sale de la rama de ensayo sin su decisión.
 - **La intercalación que ignora mayúsculas y tildes (arreglo D) trae reglas propias:**
   - en las columnas que la llevan, PostgreSQL **no admite `ILIKE` ni expresiones regulares**. El
     código hoy no los usa; un `LIKE` normal ya ignora mayúsculas y tildes;
@@ -580,6 +580,9 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
   defecto alcanzan. **No cabe** Apache con `mod_php` y sus 150 procesos por defecto: hoy no se sabe
   cuál de los dos atiende producción (DOC-32 PA-04). El pico real se confirma en la MySQL de
   producción (`Max_used_connections`).
+- **Cuenta de demostración del `DatabaseSeeder`:** pendiente de la confirmación de Edwar, que la
+  revisa en producción el 2026-12-18 (la guía de despliegue, trampa 3, deja claro que el corte nunca
+  siembra). Esta spec no anota el resultado ni datos de la cuenta. Spec aparte: C-06.
 - **Pruebas de MySQL que fallaban en `develop` sin que nadie lo notara:** 6 de Usuarios HC y 1 que
   fallaba a veces (arreglo J). CA-21 y CA-28 piden que la suite de MySQL pase en cada PR a `main`;
   hoy nadie la corre de forma automática, y esto muestra que correrla a mano no basta.
@@ -629,38 +632,71 @@ mientras no las escriba o las ratifique al aprobar esta spec, PA-13):
   el piloto; la migración y su fecha, según su resultado (PA-01).
 - PostgreSQL 18 en todos los ambientes. El piloto de Edwar usa esa versión; la del RDS que ya
   existe se confirma en PA-03.
-- Edwar autorizó los cambios de código en la rama de ensayo, más allá del «cambio mínimo» que dice
-  `piloto-local.md` (ver «Resultado del piloto local», «Arreglos en la rama de ensayo»). Conviene
-  que Edwar lo deje escrito. **Pendiente:** la revisión del 2026-12-18 pide que Edwar la escriba, con
-  su alcance: solo la rama `ensayo/postgresql`, sin fusión. Lo que cambia esa rama frente a su base
-  en `develop` (`047f609`): 52 archivos, con 2 773 líneas nuevas y 44 quitadas. De la aplicación son
-  26 archivos y 989 líneas: la herramienta de copia (H) suma 694, las dos migraciones que solo
-  actúan en PostgreSQL (C y D) 186, y el resto son 22 archivos y unas 110 líneas. Además, 16
-  archivos de pruebas (858 líneas) y 10 que solo usa el ensayo (Docker, GitHub y documentación, 926
-  líneas). Las cifras de 151 archivos y unas 10 800 líneas comparan con `main`, que todavía no tiene
-  lo que ya está en `develop`.
+- Se le comunicó a Brandon que Edwar autorizó los cambios de código en la rama de ensayo: **lo
+  dejó por escrito el 2026-12-18** (bloque siguiente).
 
 **Revisión del resultado del piloto, 2026-12-18** (texto que recibió Brandon):
 
-- Da el piloto por aprobado, con pendientes: el recorrido a mano, la autorización escrita, la
-  cuenta de demostración, el límite de conexiones, la sección 2 y el orden de los arreglos.
+- Da el piloto por aprobado, con pendientes: el recorrido a mano, la autorización escrita (ya
+  escrita, ver el bloque siguiente), la cuenta de demostración, el límite de conexiones, la
+  sección 2 y el orden de los arreglos.
 - Si se migra, los arreglos A a J **se rehacen por el flujo normal** (spec, plan, tareas, QA); no
   se pasan tal cual. Primero la numeración con vacíos (J) y el retiro de los avisos al atender una
   derivación (B). El orden propuesto está al final de «Resultado del piloto local».
 - C-05 lo toman en DOC-37.
-- Siguen siendo de Edwar: PA-01, PA-03 y PA-10.
+- Siguen siendo de Edwar: PA-01, PA-03 y PA-10 (las tres, tratadas el 2026-12-18 en el bloque
+  siguiente).
+
+**Edwar, 2026-12-18, por escrito:**
+
+- **Autoriza los arreglos A a J de `ensayo-cambios.md`, solo en la rama `ensayo/postgresql`**,
+  nombrados uno por uno (los títulos son los de «Arreglos en la rama de ensayo»):
+  - **A** · Numerar los casos (derivaciones, Seguridad CCTV y carga masiva) y contar las personas
+    dentro de una sede sin pedir el bloqueo junto con el conteo.
+  - **B** · La analítica de supervisión, el retiro de los avisos al atender una derivación, las
+    direcciones mal escritas que dan «No encontrado» y el mensaje de documento repetido en Usuarios HC.
+  - **C** · Los números «sin signo» (migración que solo actúa en PostgreSQL).
+  - **D** · Buscar, repetir y ordenar sin distinguir mayúsculas ni tildes (migración que solo actúa
+    en PostgreSQL).
+  - **E** · «Pruebas»: el ajuste en la preparación de las pruebas para que la suite completa no se
+    corte a los 300 s en Windows. En la bitácora esa fila no lleva letra (está entre D y F).
+  - **F** · Documenta en Docker con PostgreSQL 18.
+  - **G** · El flujo «Ensayo PostgreSQL 18» en GitHub y el candado para que «Desplegar» no corra
+    desde esta rama.
+  - **H** · La herramienta de copia `php artisan datos:copiar`, de ida y de vuelta.
+  - **I** · El número de identificación como último criterio de orden, en 11 controladores.
+  - **J** · Lo que encontró QA: la numeración con vacíos, la dirección del archivo de una
+    derivación mal escrita y las pruebas que fallaban en MySQL.
+- **Alcance:** sin fusión ni PR, sin datos de producción, sin conectarse al RDS y sin usar
+  «Desplegar». Si se migra, se rehacen por el flujo normal (spec, plan, tareas, QA) antes de llegar
+  a `develop`. Lo que cambia la rama frente a su base en `develop` (`047f609`): 52 archivos, con
+  2 773 líneas nuevas y 44 quitadas. De la aplicación son 26 archivos y 989 líneas: la herramienta
+  de copia (H) suma 694, las dos migraciones que solo actúan en PostgreSQL (C y D) 186, y el resto
+  son 22 archivos y unas 110 líneas. Además, 16 archivos de pruebas (858 líneas) y 10 que solo usa
+  el ensayo (Docker, GitHub y documentación, 926 líneas). Las cifras de 151 archivos y unas 10 800
+  líneas comparan con `main`, que todavía no tiene lo que ya está en `develop`.
+- **PA-03, resuelta:** PostgreSQL 18 en local, GitHub Actions, pruebas y producción. La versión, la
+  región y el uso del RDS que ya existe los lee Edwar en la consola de AWS, sin conectarse a la
+  base. Si no es la 18 o no está en `us-east-2`, decide antes del primer ensayo.
+- **PA-10, resuelta como propone la spec:** los ensayos con copia de producción se hacen en la
+  cuenta de AWS aprobada, después del concepto legal de DOC-32 PA-16. Los hace Edwar, nunca en un
+  equipo personal ni en un servicio externo, y las copias se borran al terminar, con constancia.
+- **PA-01 sigue abierta:** la decide Edwar la semana del 21 de diciembre de 2026, con el piloto
+  completo, incluido el recorrido a mano de Brandon.
+- **Cuenta de demostración del seeder:** la revisa Edwar en producción el 2026-12-18; está
+  pendiente de su confirmación (ver «Contradicciones y riesgos»).
+- **Límite de conexiones:** las lecturas y la regla (si el pico pasa de 20, el límite es pico × 1,5)
+  están en la guía de despliegue, 2.3, en la rama de ensayo.
 
 **Propuesto y pendiente de Edwar** (no son decisiones todavía):
 
 - Si se migra, cuándo y en qué orden: **sin propuesta**; lo decide Edwar con el resultado del
   piloto (PA-01).
 - EC2 con Docker y RDS para PostgreSQL, no Fargate (PA-02).
-- Misma versión de PostgreSQL en todos los ambientes (PA-03).
 - Búsqueda y repetidos como hoy, sin distinguir mayúsculas ni tildes (PA-05, PA-06).
 - SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria en los PR a
   `main` (PA-07); en los PR a `develop`, desde que pruebas pase a PostgreSQL (PA-15).
 - No editar migraciones desplegadas; punto de partida del esquema si hace falta (PA-08).
-- Ensayos en la cuenta de AWS aprobada, por Edwar, con borrado de las copias (PA-10).
 
 ## Candidatos para la siguiente versión
 
@@ -671,6 +707,7 @@ mientras no las escriba o las ratifique al aprobar esta spec, PA-13):
 | C-03 | Al cerrar el periodo de vuelta atrás: quitar la suite en MySQL de GitHub Actions, `pdo_mysql` de la imagen de PHP y las menciones a MySQL que queden en la documentación |
 | C-04 | Revisar si la auditoría y la configuración de los componentes ganan algo con el tipo JSON propio de PostgreSQL, si algún día se busca dentro de ellas |
 | C-05 | **Hallazgo para DOC-37, fuera del piloto; no depende del motor.** Al revisar si el nombre de un componente ya existe, no se cuentan los componentes eliminados (`Componentes::nombreUnico` no usa `withTrashed`), pero la regla de la base que impide repetir el nombre en la dependencia (índice único `(dependencia_id, slug)`) sí los cuenta. Cuando exista la acción de eliminar, crear un componente con el nombre de uno eliminado dará error del servidor en vez de «Ya existe un componente con ese nombre». Se lleva a DOC-37. **Lo toman en DOC-37** (revisión del 2026-12-18): sale del alcance de esta spec |
+| C-06 | **Spec corta aparte, para después del lunes 2026-12-21:** que el `DatabaseSeeder` deje de crear una contraseña fija en la cuenta de demostración. No depende del motor |
 
 ## Resultado del piloto local
 
@@ -781,8 +818,8 @@ funcionando igual en MySQL. Los tres commits (`739f7c0`, `9bd7fdb` y `981a342`) 
 
 **Autorización.** La regla escrita de Edwar es «No arregles el código todavía. Si necesitas un
 cambio mínimo para seguir probando, déjalo solo en la rama de ensayo y anótalo». Brandon comunicó el
-2026-12-17 que Edwar autorizó los cambios de código en la rama de ensayo; **conviene que Edwar lo
-deje escrito** (ver «Contradicciones y riesgos»). **Ninguno llega a `develop` ni a `main` sin su
+2026-12-17 que Edwar autorizó los cambios de código en la rama de ensayo; **Edwar lo dejó por
+escrito el 2026-12-18** (ver «Decisiones»). **Ninguno llega a `develop` ni a `main` sin su
 decisión:** si decide migrar, cada uno se rehace por el flujo normal (spec aprobada, plan, tareas,
 QA).
 
@@ -820,6 +857,7 @@ pruebas en PostgreSQL de los PR a `main` las pide CA-21.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.9 | 2026-12-18 | **Decisiones de Edwar, 2026-12-18, por escrito.** (1) Autoriza los arreglos A a J de la rama de ensayo, solo allí; ya no es un comunicado de palabra. (2) PA-03 resuelta: PostgreSQL 18 en todos los ambientes; la versión y la región del RDS las lee en la consola de AWS. (3) PA-10 resuelta como proponía la spec. (4) PA-01 sigue abierta; la decide la semana del 21 de diciembre con el piloto completo. (5) Lecturas de conexiones y regla (pico sobre 20: pico × 1,5) en la guía de despliegue. (6) Cuenta de demostración del seeder: pendiente de su confirmación; candidato C-06. **Sin cambios en los criterios de aceptación.** Edwar decide; redactó el especificador |
 | 0.8 | 2026-12-18 | **La sección 2, repetida con lo que llegó a `develop` el 2026-12-18** (commit `273d71b`: CLI-05 y CLI-11 a CLI-14 de DOC-37). Las 67 migraciones, de cero y revertidas, sin error. Sin los arreglos, en PostgreSQL fallan las mismas 50 y 3 de las 19 pruebas nuevas, por las causas 1 y 3 ya conocidas; ninguna causa nueva. Con los arreglos, 1480 de 1480. En SQLite no falla ninguna. La repetición queda como tarea de Brandon para cada entrega nueva de DOC-37 y DOC-38. **Sin cambios en el estado, las preguntas abiertas ni los criterios de aceptación** |
 | 0.7 | 2026-12-18 | **El recorrido a mano de Brandon, hecho** (rama `ensayo/postgresql` con los arreglos, PostgreSQL 18.7): la derivación DC-001 creada y atendida, el caso de Seguridad CCTV-001 creado y atendido, la sede con personas dentro rechazada y la sede vacía desactivada y vuelta a activar; todo como se esperaba, con los registros de la auditoría. La carga masiva no se pudo probar a mano: se cerró el 2026-11-30. La causa 3 suma que la atención quedó completa. Queda una tarea de Brandon: la sección 2. **Sin cambios en el estado, las preguntas abiertas ni los criterios de aceptación** |
 | 0.6 | 2026-12-18 | **Respuesta a la revisión del resultado del piloto** (2026-12-18). (1) Recorrido a mano: a mano solo se subió y se descargó un documento; lo demás queda pendiente, con responsable. (2) Autorización: se pide por escrito, con su alcance, y se dan las cifras reales de la rama frente a `develop` (52 archivos; las de 151 comparaban con `main`). (3) Cuenta de demostración: el despliegue no siembra, y la guía lo deja escrito como trampa 3: nunca `db:seed` en el corte. Falta la confirmación de Edwar. (4) Conexiones: la cuenta con números, con `pm.max_children = 20` y `max_connections` de al menos 41 o 79. (5) Sección 2: tarea con responsable, y lo que ya llegó a `develop` el 2026-12-18. (6) Orden propuesto para rehacer los arreglos. **Corrección:** el fallo DC-001 lo trajo el arreglo A y hoy no pasa en producción, que numera con `max`. La lista de lo que mide el ensayo con copia de producción. C-05 lo toman en DOC-37. La tercera corrida en GitHub dio 1461 de 1461. **Sin cambios en el estado, las preguntas abiertas ni los criterios de aceptación** |
