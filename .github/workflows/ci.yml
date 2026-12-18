@@ -28,6 +28,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0 # Pint compara con main
 
       - name: Instalar y compilar
         run: |
@@ -40,12 +41,20 @@ jobs:
             npm ci
             npm run build'
 
-      # Base en memoria (phpunit.xml): no toca ninguna base de datos real.
+      # Avisa y no bloquea: el repositorio tiene archivos viejos con otro estilo.
+      - name: Revisar el estilo de lo cambiado (Pint)
+        continue-on-error: true
+        run: CI_UID=$(id -u) CI_GID=$(id -g) $COMPOSE run --rm -T app vendor/bin/pint --test --diff=origin/main
+
+      # MySQL del contenedor (compose.yml): no toca ninguna base de datos real.
       - name: Correr las pruebas
-        run: CI_UID=$(id -u) CI_GID=$(id -g) $COMPOSE run --rm -T app php artisan test
+        run: |
+          export CI_UID=$(id -u) CI_GID=$(id -g)
+          $COMPOSE up -d --wait mysql
+          $COMPOSE run --rm -T app php artisan test
 
       - name: Limpiar el servidor
         if: always()
         run: |
           CI_UID=$(id -u) CI_GID=$(id -g) $COMPOSE down -v --rmi local --remove-orphans || true
-          git clean -ffdxq
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete

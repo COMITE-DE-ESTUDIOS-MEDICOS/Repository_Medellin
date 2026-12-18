@@ -61,7 +61,9 @@ jobs:
             npm ci
             npm run build'
 
-      - name: Configurar acceso SSH
+      # Todo en un paso: la llave vive en una carpeta temporal y el trap la borra
+      # al salir, también si algo falla. Nunca en ~/.ssh del runner.
+      - name: Desplegar por SSH
         env:
           PROD_KEY: ${{ secrets.PROD_SSH_KEY }}
           TEST_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -72,33 +74,29 @@ jobs:
             exit 1
           fi
           umask 077
+          DIR=$(mktemp -d "$RUNNER_TEMP/ssh.XXXXXX")
+          trap 'rm -rf "$DIR"' EXIT
           if printf '%s' "$KEY" | grep -q "BEGIN OPENSSH"; then
-            printf '%s\n' "$KEY" | tr -d '\r' > $RUNNER_TEMP/id_deploy
+            printf '%s\n' "$KEY" | tr -d '\r' > "$DIR/llave"
           else
-            printf '%s' "$KEY" | tr -d '\r\n ' | base64 -d > $RUNNER_TEMP/id_deploy
+            printf '%s' "$KEY" | tr -d '\r\n ' | base64 -d > "$DIR/llave"
           fi
-          chmod 600 $RUNNER_TEMP/id_deploy
-          if ! ssh-keygen -y -f $RUNNER_TEMP/id_deploy > /dev/null 2>&1; then
+          if ! ssh-keygen -y -f "$DIR/llave" > /dev/null 2>&1; then
             echo "::error::La llave de $ENTORNO no es valida"
             exit 1
           fi
-          ssh-keyscan -H "$SSH_HOST" >> $RUNNER_TEMP/known_hosts 2>/dev/null || true
-          echo "SSH_OPTS=-i $RUNNER_TEMP/id_deploy -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o BatchMode=yes -o StrictHostKeyChecking=accept-new" >> $GITHUB_ENV
+          SSH="ssh -i $DIR/llave -o IdentitiesOnly=yes -o UserKnownHostsFile=$DIR/known_hosts -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+          DESTINO="$SSH_USER@$SSH_HOST"
           echo "Desplegando a $ENTORNO -> $SITE_URL"
 
-      - name: Traer el codigo nuevo
-        run: |
-          ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" \
-            "cd '$DEPLOY_PATH' && git fetch --all --prune && git reset --hard origin/$GITHUB_REF_NAME"
+          echo "==> Traer el codigo nuevo"
+          $SSH "$DESTINO" "cd '$DEPLOY_PATH' && git fetch --all --prune && git reset --hard origin/$GITHUB_REF_NAME"
 
-      - name: Subir los assets compilados
-        run: |
-          rsync -avz --delete -e "ssh $SSH_OPTS" \
-            public/build/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/public/build/"
+          echo "==> Subir los assets compilados"
+          rsync -avz --delete -e "$SSH" public/build/ "$DESTINO:$DEPLOY_PATH/public/build/"
 
-      - name: Ejecutar el despliegue
-        run: |
-          ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && bash bin/deploy.sh"
+          echo "==> Ejecutar el despliegue"
+          $SSH "$DESTINO" "cd '$DEPLOY_PATH' && bash bin/deploy.sh"
 
       - name: Verificar que el sitio responde
         run: |
@@ -109,12 +107,9 @@ jobs:
             exit 1
           fi
 
-      - name: Borrar la llave
-        if: always()
-        run: rm -f $RUNNER_TEMP/id_deploy $RUNNER_TEMP/known_hosts
-
       - name: Limpiar el servidor
         if: always()
         run: |
+          rm -rf "$RUNNER_TEMP"/ssh.* # por si el paso se cortó sin alcanzar el trap
           CI_UID=$(id -u) CI_GID=$(id -g) $COMPOSE down -v --rmi local --remove-orphans || true
-          git clean -ffdxq
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete

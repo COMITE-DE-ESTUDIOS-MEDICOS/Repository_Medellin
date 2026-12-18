@@ -277,7 +277,7 @@ class UsuariosHcCaracterizacionTest extends TestCase
         $this->guardar(['red_apoyo' => 'si'], '  Dato de la visita  ');
 
         $this->assertSame('Dato de la visita', CambioUsuarioHc::firstOrFail()->motivo);
-        $this->assertSame(['cambios' => ['Red de apoyo'], 'motivo' => 'Dato de la visita'], Auditoria::where('accion', AccionAuditoria::UsuarioHcActualizado->value)->firstOrFail()->datos);
+        $this->assertEquals(['cambios' => ['Red de apoyo'], 'motivo' => 'Dato de la visita'], Auditoria::where('accion', AccionAuditoria::UsuarioHcActualizado->value)->firstOrFail()->datos);
     }
 
     public function test_doc26_ca15_una_revision_vieja_se_rechaza_sin_guardar_nada(): void
@@ -430,7 +430,7 @@ class UsuariosHcCaracterizacionTest extends TestCase
         $registros = Auditoria::where('accion', AccionAuditoria::UsuarioHcActualizado->value)->orderBy('id')->get();
         $this->assertCount(2, $registros);
         $this->assertSame(['cambios' => ['Fecha de nacimiento', 'Tiempo en calle: años', 'Escolaridad', 'Sustancias de impacto']], $registros[0]->datos);
-        $this->assertSame(['cambios' => ['Escolaridad', 'Sustancias de impacto'], 'motivo' => 'Corrección sensible'], $registros[1]->datos);
+        $this->assertEquals(['cambios' => ['Escolaridad', 'Sustancias de impacto'], 'motivo' => 'Corrección sensible'], $registros[1]->datos);
 
         foreach ($registros as $r) {
             $todo = json_encode($r->toArray(), JSON_UNESCAPED_UNICODE);

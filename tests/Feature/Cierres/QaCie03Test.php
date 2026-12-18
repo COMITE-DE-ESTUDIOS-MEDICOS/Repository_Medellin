@@ -227,7 +227,7 @@ class QaCie03Test extends TestCase
         $this->reabrir($v2);
         $this->egresar($this->estadia('2026-12-21 08:00'), '2026-12-29T10:00');
 
-        $mensajes = $this->desactualizados($this->lider)->values();
+        $mensajes = $this->desactualizados($this->lider)->sortBy(fn ($m) => str_contains($m, 'cierre v2'))->values(); // mismo segundo: MySQL no garantiza el orden
         $this->assertCount(2, $mensajes);
         $this->assertStringContainsString('el cierre v1 quedó desactualizado', $mensajes[0]);
         $this->assertStringContainsString('el cierre v2 quedó desactualizado', $mensajes[1]);

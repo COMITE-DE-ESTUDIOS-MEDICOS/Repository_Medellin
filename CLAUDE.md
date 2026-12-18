@@ -85,11 +85,12 @@ los archivos cambiados, no el informe de quien construyó. Ninguno hace commit n
 Corre en el runner propio del VPS (`[self-hosted, vps]`), sin `sudo`: PHP y Node van en el
 contenedor de `.github/ci/`, que solo sirve para compilar y probar.
 
-- `ci.yml` (Pruebas): solo en PR a `main` y a mano. **En PR a `develop` y en push no corre
-  nada: la suite se corre en local antes de abrir el PR.**
+- **PR a `develop`: sin CI.** La suite se corre en local (SQLite) antes de abrir el PR.
+- **PR a `main`: con CI, y nunca se fusiona en rojo.** `ci.yml` (Pruebas) corre la suite contra
+  MySQL 8.4; también se puede lanzar a mano. Pint revisa lo cambiado y avisa, sin bloquear.
 - `deploy.yml` (Desplegar): push a `develop` (pruebas) y a `main` (producción), y a mano. Un push
   que solo cambia documentación no despliega; `CHANGELOG.md` sí, porque alimenta la campana.
-- Cada corrida borra al terminar sus contenedores, lo que compiló y la llave SSH.
+- Cada corrida borra al terminar sus contenedores, la llave SSH y toda su carpeta de trabajo.
 
 ## Reglas técnicas del proyecto
 

@@ -176,7 +176,7 @@ class UsuariosHcCausaFallecimientoTest extends TestCase
             [$filas[1]->antes, $filas[1]->despues, $filas[1]->motivo, $filas[1]->etiqueta]);
 
         $registro = Auditoria::where('accion', AccionAuditoria::UsuarioHcActualizado->value)->latest('id')->first();
-        $this->assertSame(['cambios' => ['Causa de fallecimiento'], 'motivo' => 'Certificado nuevo'], $registro->datos);
+        $this->assertEquals(['cambios' => ['Causa de fallecimiento'], 'motivo' => 'Certificado nuevo'], $registro->datos);
 
         $lider = $this->usuarioCon(RolDependencia::Administracion, $this->dependencia);
         $this->como($lider);
