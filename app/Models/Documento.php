@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceAComponente;
 use App\Models\Scopes\DependenciaScope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,17 +12,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 #[ScopedBy([DependenciaScope::class])]
 class Documento extends Model
 {
-    use HasFactory;
+    use HasFactory, PerteneceAComponente;
 
     protected $table = 'documentos';
 
     protected $fillable = [
         'dependencia_id',
+        'componente_id',
         'carpeta_id',
         'tipo_documento_id',
         'nombre',
@@ -42,6 +45,17 @@ class Documento extends Model
             'activo' => 'boolean',
             'inactivado_at' => 'datetime',
         ];
+    }
+
+    /**
+     * DOC-37 (D1): ¿documentos.componente_id ya no admite vacío? Lo pregunta a la base, no a un
+     * ajuste: mientras lo admita, Documentos se rige por la regla de antes (un solo componente).
+     */
+    public static function pertenenciaObligatoria(): bool
+    {
+        $columna = collect(Schema::getColumns('documentos'))->firstWhere('name', 'componente_id');
+
+        return $columna !== null && ! $columna['nullable'];
     }
 
     protected static function booted(): void

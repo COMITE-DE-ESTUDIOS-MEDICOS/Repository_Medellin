@@ -27,6 +27,8 @@ class RecepcionFactory extends Factory
             'enlace_carga_id' => null,
             'carpeta_sugerida_id' => null,
             'documento_id' => Documento::factory(),
+            'componente_id' => fn (array $a) => Documento::withoutGlobalScopes()->whereKey($a['documento_id'])->value('componente_id')
+                ?? ComponenteFactory::porDefecto($a, $a['carpeta_sugerida_id']),
 
             // Lo declara quien sube, no el enlace.
             'remitente_nombre' => fake()->name(),
@@ -54,6 +56,7 @@ class RecepcionFactory extends Factory
         return $this->state(fn () => [
             'documento_id' => $documento->id,
             'dependencia_id' => $documento->dependencia_id,
+            'componente_id' => $documento->componente_id,
             'carpeta_sugerida_id' => $documento->carpeta_id,
         ]);
     }
@@ -72,6 +75,7 @@ class RecepcionFactory extends Factory
         return $this->state(fn () => [
             'carpeta_sugerida_id' => $carpeta->id,
             'dependencia_id' => $carpeta->dependencia_id,
+            'componente_id' => $carpeta->componente_id,
         ]);
     }
 

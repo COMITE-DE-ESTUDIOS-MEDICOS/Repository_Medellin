@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceAComponente;
 use App\Models\Scopes\DependenciaScope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
@@ -17,9 +18,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[ScopedBy([DependenciaScope::class])]
 class GrupoCustodia extends Model
 {
+    use PerteneceAComponente;
+
     protected $table = 'grupos_custodia';
 
-    protected $fillable = ['dependencia_id', 'nombre', 'descripcion'];
+    protected $fillable = ['dependencia_id', 'componente_id', 'nombre', 'descripcion'];
+
+    protected function camposDelContenedor(): array
+    {
+        return [];
+    }
+
+    protected function componenteContenedor(): ?int
+    {
+        return null;
+    }
 
     public function usuarios(): BelongsToMany
     {

@@ -80,7 +80,7 @@ class CasosDerivacionAtenderTest extends TestCase
 
         if ($conSoporte) {
             $documento = Documento::withoutGlobalScopes()->create([
-                'dependencia_id' => $caso->dependencia_id, 'nombre' => "Soporte {$numero}",
+                'dependencia_id' => $caso->dependencia_id, 'componente_id' => $caso->componente_id, 'nombre' => "Soporte {$numero}",
             ]);
             app(AlmacenamientoDocumentos::class)->guardarVersion($documento, $this->archivoJpg('oficio.jpg'));
             $caso->update(['soporte_documento_id' => $documento->id]);

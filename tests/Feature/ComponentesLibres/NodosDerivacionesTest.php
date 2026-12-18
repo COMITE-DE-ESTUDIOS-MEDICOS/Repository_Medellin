@@ -38,7 +38,8 @@ class NodosDerivacionesTest extends TestCase
     /** @return array{0: Componente, 1: string, 2: Colaborador} */
     private function componente(bool $conNodo, string $documento = '1017000111'): array
     {
-        $componente = Componente::factory()->create(['dependencia_id' => $this->dependencia->id]);
+        // Solo el primero lleva Documentos: con dos, el componente de las evidencias no se podría saber (DOC-37, CLI-19).
+        $componente = Componente::factory()->create(['dependencia_id' => $this->dependencia->id, 'modulos' => $documento === '1017000111' ? array_keys(Componente::MODULOS) : ['derivaciones', 'turnos']]);
         $conNodo && Nodo::factory()->create(['componente_id' => $componente->id, 'activo' => true]);
         $persona = Colaborador::factory()->create([
             'dependencia_id' => $this->dependencia->id, 'componente_id' => $componente->id, 'documento' => $documento, 'nodo_id' => null,

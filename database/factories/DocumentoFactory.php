@@ -23,6 +23,7 @@ class DocumentoFactory extends Factory
         return [
             'dependencia_id' => Dependencia::factory(),
             'carpeta_id' => null,
+            'componente_id' => fn (array $a) => ComponenteFactory::porDefecto($a, $a['carpeta_id']),
             'tipo_documento_id' => null,
             'nombre' => 'Documento '.Str::upper(Str::random(6)),
             'descripcion' => null,
@@ -51,6 +52,7 @@ class DocumentoFactory extends Factory
         return $this->state(fn () => [
             'carpeta_id' => $carpeta->id,
             'dependencia_id' => $carpeta->dependencia_id,
+            'componente_id' => $carpeta->componente_id,
         ]);
     }
 

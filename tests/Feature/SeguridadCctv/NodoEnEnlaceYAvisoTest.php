@@ -81,7 +81,7 @@ class NodoEnEnlaceYAvisoTest extends TestCase
         $this->caso();
         $activo = $this->nodo(['nombre' => 'Nodo Norte']);
         $this->nodo(['nombre' => 'Nodo Viejo', 'activo' => false]);
-        $this->nodo(['nombre' => 'Nodo Ajeno'], Componente::factory()->create(['dependencia_id' => $this->dependencia->id]));
+        $this->nodo(['nombre' => 'Nodo Ajeno'], Componente::factory()->sinModulos()->create(['dependencia_id' => $this->dependencia->id]));
 
         $respuesta = $this->postJson(route('cctv.caso', ['token' => $this->token]), ['cedula' => '1017000111', 'numero' => '1'])->assertOk();
         $this->assertSame([['id' => $activo->id, 'nombre' => 'Nodo Norte']], $respuesta->json('nodos'));
@@ -101,7 +101,7 @@ class NodoEnEnlaceYAvisoTest extends TestCase
         $this->caso();
         $this->nodo(); // con un nodo activo el nodo es obligatorio (CA-19)
         $inactivo = $this->nodo(['activo' => false]);
-        $ajeno = $this->nodo([], Componente::factory()->create(['dependencia_id' => $this->dependencia->id]));
+        $ajeno = $this->nodo([], Componente::factory()->sinModulos()->create(['dependencia_id' => $this->dependencia->id]));
 
         foreach ([$inactivo->id, $ajeno->id, 99999, 'x'] as $id) {
             $this->atender(['nodo_id' => $id])->assertSessionHasErrors('nodo_id');
@@ -135,7 +135,7 @@ class NodoEnEnlaceYAvisoTest extends TestCase
         Notification::fake();
         $this->persona($this->nodo());
         $caso = $this->caso();
-        $otroComponente = Componente::factory()->create(['dependencia_id' => $this->dependencia->id]);
+        $otroComponente = Componente::factory()->sinModulos()->create(['dependencia_id' => $this->dependencia->id]);
 
         $responsable = $this->usuario(RolDependencia::Edicion, casilla: true);
         $coordinacion = $this->usuario(RolDependencia::Coordinacion);

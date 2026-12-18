@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceAComponente;
 use App\Models\Concerns\TieneTokenSecreto;
 use App\Models\Scopes\DependenciaScope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[ScopedBy([DependenciaScope::class])]
 class EnlaceCarga extends Model
 {
-    use HasFactory;
+    use HasFactory, PerteneceAComponente;
     use TieneTokenSecreto;
 
     protected $table = 'enlaces_carga';
@@ -33,6 +34,7 @@ class EnlaceCarga extends Model
         'dependencia_id',
         'carpeta_id',
         'componente_id',
+        'componente_dueno_id',
         'proposito',
         'activo',
         'expira_at',
@@ -41,6 +43,12 @@ class EnlaceCarga extends Model
         'enviado_at',
         'creado_por',
     ];
+
+    /** DOC-37: 'componente_id' ya significa otra cosa (quién envía se identifica con su cédula). */
+    public static function columnaComponente(): string
+    {
+        return 'componente_dueno_id';
+    }
 
     /** El token nunca sale en un array ni en un JSON por descuido. */
     protected $hidden = ['token_hash', 'token_cifrado'];
@@ -151,6 +159,12 @@ class EnlaceCarga extends Model
     public function componente(): BelongsTo
     {
         return $this->belongsTo(Componente::class);
+    }
+
+    /** El componente dueño del enlace: el de su carpeta. */
+    public function componenteDueno(): BelongsTo
+    {
+        return $this->belongsTo(Componente::class, 'componente_dueno_id');
     }
 
     public function creador(): BelongsTo

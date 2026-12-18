@@ -33,7 +33,7 @@ class ComentariosYNavegacionTest extends TestCase
 
         Storage::fake(config('repositorio.disco'));
         $this->dependencia = Dependencia::factory()->create();
-        $this->carpeta = Carpeta::create(['dependencia_id' => $this->dependencia->id, 'nombre' => 'Fotos de octubre']);
+        $this->carpeta = Carpeta::factory()->create(['dependencia_id' => $this->dependencia->id, 'nombre' => 'Fotos de octubre']);
         $this->editor = $this->usuarioCon(RolDependencia::Edicion, $this->dependencia);
         $this->coordinador = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
     }

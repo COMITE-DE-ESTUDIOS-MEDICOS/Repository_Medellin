@@ -20,6 +20,7 @@ class CarpetaFactory extends Factory
         return [
             'dependencia_id' => Dependencia::factory(),
             'carpeta_id' => null,
+            'componente_id' => fn (array $a) => ComponenteFactory::porDefecto($a, $a['carpeta_id']),
             'nombre' => 'Carpeta '.Str::upper(Str::random(6)),
             'descripcion' => null,
             'activa' => true,
@@ -39,6 +40,7 @@ class CarpetaFactory extends Factory
         return $this->state(fn () => [
             'carpeta_id' => $padre->id,
             'dependencia_id' => $padre->dependencia_id,
+            'componente_id' => $padre->componente_id,
         ]);
     }
 

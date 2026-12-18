@@ -77,13 +77,13 @@ class ModulosPorComponenteTest extends TestCase
     {
         $nodo = Nodo::factory()->create(['componente_id' => $c->id]);
         $persona = Colaborador::factory()->en($c, $nodo)->autoregistrado()->create(['documento' => (string) (8000 + $c->id)]);
-        $documento = Documento::factory()->create(['dependencia_id' => $this->dependencia->id]);
+        $documento = Documento::factory()->create(['dependencia_id' => $this->dependencia->id, 'componente_id' => $c->id]);
         $version = DocumentoVersion::factory()->conArchivoEnDisco('secreto de calle')->create(['documento_id' => $documento->id]);
 
         return [
             'documento' => $documento->getRouteKey(),
             'version' => $version->getRouteKey(),
-            'carpeta' => Carpeta::factory()->create(['dependencia_id' => $this->dependencia->id])->getRouteKey(),
+            'carpeta' => Carpeta::factory()->create(['dependencia_id' => $this->dependencia->id, 'componente_id' => $c->id])->getRouteKey(),
             'colaborador' => $persona->id,
             'enlace' => EnlaceTurno::factory()->create(['componente_id' => $c->id])->id,
             'derivacion' => Derivacion::create([
@@ -180,7 +180,7 @@ class ModulosPorComponenteTest extends TestCase
 
     public function test_doc25_ca07_sin_documentos_no_se_abre_ni_descarga_ni_se_cambia_nada_del_repositorio(): void
     {
-        $carpeta = Carpeta::factory()->create(['dependencia_id' => $this->dependencia->id]);
+        $carpeta = Carpeta::factory()->create(['dependencia_id' => $this->dependencia->id, 'componente_id' => $this->basica->id]);
         $documento = Documento::factory()->en($carpeta)->create();
         $version = DocumentoVersion::factory()->conArchivoEnDisco('acta reservada')->create(['documento_id' => $documento->id]);
         $enlace = EnlaceCarga::factory()->hacia($carpeta)->create();
@@ -221,10 +221,12 @@ class ModulosPorComponenteTest extends TestCase
             $this->assertFalse(Gate::forUser($admin)->allows($accion, $registro), $accion.' '.$registro::class);
         }
 
-        // Parado en Calle, lo mismo se abre.
+        // Parado en Calle, lo de Calle se abre (lo de Básica, ahora, no existe para Calle: DOC-37).
+        $deCalle = Documento::factory()->create(['dependencia_id' => $this->dependencia->id, 'componente_id' => $this->calle->id]);
+        DocumentoVersion::factory()->conArchivoEnDisco('acta de calle')->create(['documento_id' => $deCalle->id]);
         $this->actingAs($admin)->withSession(['componente_id' => $this->calle->id])
-            ->get(route('documentos.descargar', $documento))->assertOk();
-        $this->assertTrue(Gate::forUser($admin)->allows('download', $documento));
+            ->get(route('documentos.descargar', $deCalle))->assertOk();
+        $this->assertTrue(Gate::forUser($admin)->allows('download', $deCalle));
     }
 
     public function test_doc25_ca11_encender_un_modulo_lo_abre_y_apagarlo_lo_cierra_sin_tocar_el_programa(): void

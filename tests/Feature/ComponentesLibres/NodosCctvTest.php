@@ -76,7 +76,7 @@ class NodosCctvTest extends TestCase
     {
         $this->persona();
         $inactivo = $this->nodo(['activo' => false]);
-        $ajeno = Nodo::factory()->create(['componente_id' => Componente::factory()->create(['dependencia_id' => $this->componente->dependencia_id])->id]);
+        $ajeno = Nodo::factory()->create(['componente_id' => Componente::factory()->sinModulos()->create(['dependencia_id' => $this->componente->dependencia_id])->id]);
 
         $this->atender(['nodo_id' => $inactivo->id])->assertSessionHasNoErrors();
         $this->assertNull(CasoCctv::first()->nodo_id);
@@ -91,7 +91,7 @@ class NodosCctvTest extends TestCase
         // La persona tiene un nodo habitual inactivo: cuenta como sin nodo.
         $this->persona($this->nodo(['activo' => false]));
         $activo = $this->nodo(['nombre' => 'Nodo Norte']);
-        $ajeno = Nodo::factory()->create(['componente_id' => Componente::factory()->create(['dependencia_id' => $this->componente->dependencia_id])->id]);
+        $ajeno = Nodo::factory()->create(['componente_id' => Componente::factory()->sinModulos()->create(['dependencia_id' => $this->componente->dependencia_id])->id]);
 
         $this->assertSame([['id' => $activo->id, 'nombre' => 'Nodo Norte']], $this->consultar()->assertOk()->json('nodos'));
 

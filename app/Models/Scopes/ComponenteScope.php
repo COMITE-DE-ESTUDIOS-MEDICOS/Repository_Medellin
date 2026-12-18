@@ -17,7 +17,12 @@ use Illuminate\Database\Eloquent\Scope;
  */
 class ComponenteScope implements Scope
 {
-    public function __construct(protected string $columna = 'componente_id') {}
+    /**
+     * $conPendientes (DOC-37, CA-24): deja pasar también lo que aún no tiene componente,
+     * mientras el dato es opcional (Documentos antes del llenado). Con el dato obligatorio
+     * ya no hay pendientes y no cambia nada.
+     */
+    public function __construct(protected string $columna = 'componente_id', protected bool $conPendientes = false) {}
 
     public function apply(Builder $builder, Model $model): void
     {
@@ -30,8 +35,14 @@ class ComponenteScope implements Scope
         $id = $contexto->componenteId();
 
         // Calificada con la tabla: las consultas con juntas fallan en MySQL si no.
-        $id === null
-            ? $builder->whereRaw('1 = 0')
-            : $builder->where($model->getTable().'.'.$this->columna, $id);
+        $columna = $model->getTable().'.'.$this->columna;
+
+        if ($id === null) {
+            $builder->whereRaw('1 = 0');
+        } elseif ($this->conPendientes) {
+            $builder->where(fn (Builder $q) => $q->where($columna, $id)->orWhereNull($columna));
+        } else {
+            $builder->where($columna, $id);
+        }
     }
 }

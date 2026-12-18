@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EstadoEscaneo;
+use App\Models\Concerns\PerteneceAComponente;
 use App\Models\Concerns\TamanoLegible;
 use App\Models\Scopes\DependenciaScope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
@@ -22,13 +23,14 @@ use Illuminate\Support\Str;
 #[ScopedBy([DependenciaScope::class])]
 class Recepcion extends Model
 {
-    use HasFactory, TamanoLegible;
+    use HasFactory, PerteneceAComponente, TamanoLegible;
 
     /** El plural que toca: Eloquent adivinaría 'recepcions'. */
     protected $table = 'recepciones';
 
     protected $fillable = [
         'dependencia_id',
+        'componente_id',
         'enlace_carga_id',
         'colaborador_id',
         'carpeta_sugerida_id',
@@ -70,6 +72,19 @@ class Recepcion extends Model
         static::creating(function (self $recepcion) {
             $recepcion->uuid ??= (string) Str::uuid();
         });
+    }
+
+    protected function camposDelContenedor(): array
+    {
+        return ['documento_id', 'enlace_carga_id', 'carpeta_sugerida_id'];
+    }
+
+    /** El de su documento o, si no lo tiene, el de su enlace o su carpeta. */
+    protected function componenteContenedor(): ?int
+    {
+        return ($this->documento_id ? Documento::withoutGlobalScopes()->whereKey($this->documento_id)->value('componente_id') : null)
+            ?? ($this->enlace_carga_id ? EnlaceCarga::withoutGlobalScopes()->whereKey($this->enlace_carga_id)->value('componente_dueno_id') : null)
+            ?? ($this->carpeta_sugerida_id ? Carpeta::withoutGlobalScopes()->whereKey($this->carpeta_sugerida_id)->value('componente_id') : null);
     }
 
     public function getRouteKeyName(): string

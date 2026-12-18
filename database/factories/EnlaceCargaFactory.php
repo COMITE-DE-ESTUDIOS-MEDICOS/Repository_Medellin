@@ -26,6 +26,7 @@ class EnlaceCargaFactory extends Factory
             'token_cifrado' => $token,
             'dependencia_id' => Dependencia::factory(),
             'carpeta_id' => null,
+            'componente_dueno_id' => fn (array $a) => ComponenteFactory::porDefecto($a, $a['carpeta_id']),
             'proposito' => 'Actas del comité',
             'activo' => true,
             'expira_at' => null,
@@ -50,6 +51,7 @@ class EnlaceCargaFactory extends Factory
         return $this->state(fn () => [
             'carpeta_id' => $carpeta->id,
             'dependencia_id' => $carpeta->dependencia_id,
+            'componente_dueno_id' => $carpeta->componente_id,
         ]);
     }
 

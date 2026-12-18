@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\RolDependencia;
 use App\Models\Carpeta;
+use App\Models\Componente;
 use App\Models\Dependencia;
 use App\Models\TipoDocumento;
 use App\Models\User;
@@ -62,6 +63,10 @@ class DatabaseSeeder extends Seeder
             $inclusion->id => ['rol' => RolDependencia::Administracion->value],
         ]);
 
+        // DOC-37: las carpetas son de un componente, así que Calle nace antes que ellas.
+        $this->call(CalleSeeder::class);
+        $calle = Componente::withoutGlobalScopes()->where(['dependencia_id' => $inclusion->id, 'slug' => 'calle'])->firstOrFail();
+
         foreach (['Actas de comité', 'Informes', 'Normativa', 'Formatos'] as $nombre) {
             Carpeta::firstOrCreate([
                 'dependencia_id' => $inclusion->id,
@@ -69,10 +74,10 @@ class DatabaseSeeder extends Seeder
                 'nombre' => $nombre,
             ], [
                 'creado_por' => $admin->id,
+                'componente_id' => $calle->id,
             ]);
         }
 
-        $this->call(CalleSeeder::class);
         $this->call(AccesoPorComponenteSeeder::class);
 
         $this->command?->info('Usuario inicial — documento: 1234567890 / contraseña: Cambiar2026');

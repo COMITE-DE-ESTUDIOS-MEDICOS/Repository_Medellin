@@ -170,7 +170,7 @@ class CopiarMoverPorCheckTest extends TestCase
     public function test_un_documento_de_otra_dependencia_no_se_cuela(): void
     {
         $ajena = Dependencia::factory()->create();
-        $carpetaAjena = Carpeta::create(['dependencia_id' => $ajena->id, 'nombre' => 'Ajena']);
+        $carpetaAjena = Carpeta::factory()->create(['dependencia_id' => $ajena->id, 'nombre' => 'Ajena']);
         $docAjeno = Documento::factory()->en($carpetaAjena)->create(['dependencia_id' => $ajena->id]);
 
         $this->lote('mover', [$docAjeno])->assertSessionHasErrors('documentos');

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceAComponente;
 use App\Models\Scopes\DependenciaScope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,12 +17,13 @@ use Illuminate\Support\Str;
 #[ScopedBy([DependenciaScope::class])]
 class Carpeta extends Model
 {
-    use HasFactory;
+    use HasFactory, PerteneceAComponente;
 
     protected $table = 'carpetas';
 
     protected $fillable = [
         'dependencia_id',
+        'componente_id',
         'carpeta_id',
         'grupo_custodia_id',
         'nombre',
@@ -75,6 +77,26 @@ class Carpeta extends Model
     public function lideres(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'carpeta_lider')->withTimestamps();
+    }
+
+    /**
+     * DOC-37 (D3): la carpeta de un módulo («Turnos · Calle») de ese componente. Se busca por
+     * nombre y por componente: si otro componente toma un nombre que ya se usó, no comparte
+     * carpeta. Mientras el dato es opcional acepta también la que aún no tiene componente,
+     * para no duplicar la de antes del llenado.
+     */
+    public static function deModulo(Componente $componente, string $prefijo, array $extra = []): self
+    {
+        $donde = [
+            'dependencia_id' => $componente->dependencia_id,
+            'carpeta_id' => null,
+            'nombre' => $prefijo.' · '.$componente->nombre,
+        ];
+        $buscar = fn () => self::withoutGlobalScopes()->where($donde);
+
+        return $buscar()->where('componente_id', $componente->id)->first()
+            ?? (Documento::pertenenciaObligatoria() ? null : $buscar()->whereNull('componente_id')->first())
+            ?? self::withoutGlobalScopes()->create($donde + ['componente_id' => $componente->id] + $extra);
     }
 
     public function esLideradaPor(User $usuario): bool

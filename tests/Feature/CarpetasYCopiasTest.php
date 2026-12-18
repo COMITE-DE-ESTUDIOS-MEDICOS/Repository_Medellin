@@ -85,7 +85,7 @@ class CarpetasYCopiasTest extends TestCase
     public function test_no_se_copia_a_una_carpeta_de_otra_dependencia(): void
     {
         $documento = $this->subir('Acta');
-        $ajena = Carpeta::withoutGlobalScopes()->create([
+        $ajena = Carpeta::factory()->create([
             'dependencia_id' => Dependencia::factory()->create()->id,
             'nombre' => 'Ajena',
         ]);
