@@ -1,23 +1,29 @@
 # Cambios de Documenta
 
-Cada versión que llega a producción se anuncia sola por la campana a todos los
-usuarios, con el texto de su sección. Escribe la sección **antes** de fusionar a
-`main`: el número es el que tendrá (mira el menú lateral en pruebas: `v2.N-beta`
-quiere decir que la próxima es `v2.N`).
+La versión de Documenta es la **primera sección con número** de este archivo
+(por ejemplo, la que se titula con «v2.6»). No se cuenta nada más: ni fusiones ni
+etiquetas. «Sin publicar» no es un número y se salta.
 
-Mientras no se fusione a `main`, todo lo nuevo se suma a la misma sección: es una
-sola versión. La siguiente sección se abre después de esa fusión.
+Cómo se publica una versión:
 
-Cada viñeta, corta y para quien no programa.
+1. Mientras se trabaja, las novedades se escriben en «Sin publicar».
+2. Antes del PR a `main`, se crea debajo de «Sin publicar» la sección con el número que
+   muestra el menú en pruebas, sin `-beta.K` (`v2.7-beta.6` quiere decir que la
+   próxima es `v2.7`). **Se pasan a ella solo las viñetas que se publican.**
+3. Las novedades de módulos apagados se quedan en «Sin publicar», también en `main`.
+   Cuando el módulo se encienda, pasan a la sección de la siguiente versión.
+4. Al desplegar producción, la versión se anuncia una sola vez por la campana a todos los
+   usuarios activos, con el texto de su sección, sin marcas de formato. Lo que sigue en
+   «Sin publicar» no se anuncia, y el despliegue advierte cuántas novedades son. Pruebas
+   no anuncia.
+5. Una sección que ya se anunció queda cerrada: lo nuevo va en otra. Si se le agrega algo,
+   no se vuelve a anunciar.
 
-<!--
-  «Sin publicar» (DOC-25): al fusionar a main, cambia el título por el número de la versión;
-  el aviso de la campana solo lee secciones «## vN.N». Este comentario va fuera de la sección
-  para que no salga en el aviso.
--->
+Cada viñeta, corta y para quien no programa. Se puede usar negrita: en la campana se quita.
 
 ## Sin publicar
 
+- **Avisos de versión:** en la campana se leen sin asteriscos ni marcas de formato.
 - **Cambiar mi contraseña:** en «Mi perfil», sección «Contraseña», cada persona se pone una contraseña propia, sin salir de Documenta. Sirve para todas las aplicaciones del Comité. Por seguridad, si hace más de 10 minutos que escribiste tu contraseña, Authentik te la pide otra vez antes de dejarte cambiarla. Tiene mínimo 10 caracteres y no puede llevar tu cédula. Tras 5 intentos fallidos hay que esperar unos minutos.
 - **Cambio obligatorio:** quien entra por primera vez con una contraseña temporal tiene que ponerse una propia antes de seguir. Mientras no lo haga, solo ve esa pantalla y «Cerrar sesión».
 - **Aviso en la campana:** al cambiar tu contraseña llega un aviso con la fecha y la hora. Si no fuiste tú, avisa a tu coordinación.

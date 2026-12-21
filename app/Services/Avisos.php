@@ -7,6 +7,7 @@ use App\Models\Aviso;
 use App\Models\Dependencia;
 use App\Models\User;
 use App\Notifications\AvisoDelSistema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -65,7 +66,57 @@ class Avisos
             return null;
         }
 
-        return $this->enviar("Documenta se actualizó a {$version}", $novedades, version: $version);
+        // Todo o nada: si el reparto falla a la mitad, no queda como «anunciada».
+        return DB::transaction(fn () => $this->enviar("Documenta se actualizó a {$version}", $novedades, version: $version));
+    }
+
+    /** DOC-38: la primera sección «## vN.N» del CHANGELOG.md (la de «Sin publicar» se salta sola), o null. */
+    public function versionDe(string $changelog): ?string
+    {
+        return preg_match('/^##[ \t]+(v\d+\.\d+)(?=\s|$)/m', $changelog, $m) ? $m[1] : null;
+    }
+
+    /**
+     * La versión de pruebas: la propia si es mayor que la de producción; si no, la siguiente
+     * a la de producción. Con «-beta.K». Null si no se puede leer la de producción.
+     */
+    public function versionDePruebas(string $changelog, string $deProduccion, int $k): ?string
+    {
+        $produccion = $this->versionDe($deProduccion);
+
+        if ($produccion === null) {
+            return null;
+        }
+
+        $propia = $this->versionDe($changelog);
+        $numero = $propia !== null && $this->comparar($propia, $produccion) > 0
+            ? $propia
+            : preg_replace_callback('/^v(\d+)\.(\d+)$/', fn ($m) => "v{$m[1]}.".($m[2] + 1), $produccion);
+
+        return "{$numero}-beta.{$k}";
+    }
+
+    /** La mayor versión anunciada (se compara como número, no como texto), o null si no hay. */
+    public function ultimaAnunciada(): ?string
+    {
+        return Aviso::whereNotNull('version')->pluck('version')
+            ->reduce(fn ($mayor, $v) => $mayor === null || $this->comparar($v, $mayor) > 0 ? $v : $mayor);
+    }
+
+    /** Cuántas viñetas hay en «Sin publicar» (los subtítulos no cuentan). */
+    public function sinPublicar(string $changelog): int
+    {
+        if (! preg_match('/^##\s+Sin publicar[^\n]*\n(.*?)(?=^##\s|\z)/ms', $changelog, $m)) {
+            return 0;
+        }
+
+        return preg_match_all('/^[ \t]*[-*•][ \t]+/mu', $m[1]);
+    }
+
+    /** v2.10 > v2.9. */
+    public function comparar(string $a, string $b): int
+    {
+        return version_compare(ltrim($a, 'v'), ltrim($b, 'v'));
     }
 
     /**
@@ -83,7 +134,8 @@ class Avisos
         }
 
         $lineas = collect(preg_split('/\R/', $coincidencia[1]))
-            ->map(fn ($linea) => trim(ltrim(trim($linea), '-*• ')))
+            // Sin marcas de formato. El guion de la viñeta se quita con /u: ltrim trabaja por byte y dañaba letras como «“».
+            ->map(fn ($linea) => trim(preg_replace('/^[-*•]\s+/u', '', trim(str_replace(['**', '`'], '', $linea)))))
             ->filter();
 
         return $lineas->isEmpty() ? null : $lineas->join(' · ');

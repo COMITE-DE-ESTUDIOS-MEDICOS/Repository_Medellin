@@ -113,4 +113,30 @@ class AvisosTest extends TestCase
 
         $this->actingAs($usuario)->get(route('documentos.index'))->assertSee('v2.7');
     }
+
+    public function test_doc38_ca10_el_aviso_sale_sin_marcas_y_con_las_palabras_completas(): void
+    {
+        $changelog = "## v2.7\n\n- **Auditoría:** la página `ya` no falla.\n- Con **negrita** en medio.\n- “Comillas” al inicio.\n* Otra con asterisco.\n";
+
+        $texto = app(Avisos::class)->seccionDe('v2.7', $changelog);
+
+        $this->assertSame('Auditoría: la página ya no falla. · Con negrita en medio. · “Comillas” al inicio. · Otra con asterisco.', $texto);
+        $this->assertStringNotContainsString('**', $texto);
+        $this->assertStringNotContainsString('`', $texto);
+    }
+
+    public function test_doc38_ca11_los_avisos_de_administracion_salen_como_se_escribieron(): void
+    {
+        Notification::fake();
+        $dependencia = Dependencia::factory()->create();
+        $admin = $this->usuarioCon(RolDependencia::Administracion, $dependencia);
+        $antes = Aviso::create(['titulo' => 'Viejo', 'mensaje' => '**Auditoría:** como se guardó', 'version' => 'v2.3']);
+
+        $this->actingAs($admin)->post(route('admin.avisos.store'), [
+            'titulo' => 'Mantenimiento', 'mensaje' => '**Ojo:** el `sábado` no hay servicio.', 'componentes' => $this->componentesDe($dependencia),
+        ]);
+
+        $this->assertSame('**Ojo:** el `sábado` no hay servicio.', Aviso::where('titulo', 'Mantenimiento')->value('mensaje'));
+        $this->assertSame('**Auditoría:** como se guardó', $antes->fresh()->mensaje);
+    }
 }

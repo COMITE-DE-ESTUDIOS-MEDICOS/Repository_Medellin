@@ -721,9 +721,14 @@ descripción, la ubicación, la comuna y el soporte. El servidor revalida todo a
 nada se guarda en el navegador.
 *Origen:* DOC-20 (P-2, autorizada por Edwar), DOC-33 · *Código:* `Publico\DerivacionController::caso`, `soporte`, `Publico\SeguridadCctvController`.
 
-**RN-37. Avisos de versión.** Al desplegar, si `CHANGELOG.md` tiene la sección de esa
-versión, se anuncia una vez por la campana a todos los usuarios activos.
-*Origen:* F-03 §8.4, F-04 §4.
+**RN-37. Versión y aviso de versión.** La versión es la primera sección con número de
+`CHANGELOG.md`; no se cuentan fusiones. Pruebas muestra la que viene, con `-beta.K`. El menú, el
+manual y el aviso muestran el mismo número. Al desplegar producción, esa versión se anuncia una
+sola vez por la campana a todos los usuarios activos, en texto sin marcas de formato. Lo que
+está en «Sin publicar» (por ejemplo, módulos apagados) no se anuncia: el despliegue termina en
+verde y advierte cuántas novedades son. Si no hay sección con número, si es menor que el último
+anunciado o si el aviso no sale, el despliegue termina en rojo y dice la causa.
+*Origen:* F-03 §8.4, F-04 §4, DOC-38.
 
 **RN-38. Notificaciones por tipo.** La campana separa derivaciones, supervisión, turnos,
 documentos, **Usuarios HC**, Seguridad CCTV y avisos. La pestaña «Usuarios HC» lleva el aviso de

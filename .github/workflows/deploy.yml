@@ -103,6 +103,7 @@ jobs:
           ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && bash bin/deploy.sh"
 
       - name: Verificar que el sitio responde
+        if: ${{ !cancelled() }}
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$SITE_URL")
           echo "$ENTORNO respondio HTTP $code"

@@ -8,7 +8,19 @@ export COMPOSER_ALLOW_SUPERUSER=1
 cd "$(dirname "$0")/.."
 echo "==> Desplegando en $(pwd) — $(date '+%Y-%m-%d %H:%M:%S')"
 
-trap 'php artisan up >/dev/null 2>&1 || true' EXIT
+# El deploy corre como root: sin esto www-data no puede escribir y el sitio
+# revienta con 500 en la siguiente subida de documento. Se corre una sola vez,
+# al final normal o, si un comando falla (set -e), desde el trap de salida.
+PERMISOS=0
+devolver_permisos() {
+  [ "$PERMISOS" = 1 ] && return 0
+  PERMISOS=1
+  echo "==> Devolviendo la propiedad a www-data"
+  chown -R www-data:www-data .
+  # ug+rwX: la X mayuscula da permiso de ejecucion SOLO a las carpetas.
+  chmod -R ug+rwX storage bootstrap/cache
+}
+trap 'devolver_permisos || true; php artisan up >/dev/null 2>&1 || true' EXIT
 
 echo "==> Modo mantenimiento"
 php artisan down --retry=15 || true
@@ -19,24 +31,26 @@ composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 echo "==> Migraciones"
 php artisan migrate --force
 
-# La versión sale de las fusiones (PRs) desde la etiqueta v2.0, sin commits:
-#   main    -> v2.N            (N = fusiones a main)
-#   develop -> v2.(N+1)-beta.K (la próxima, con K fusiones aún no en main)
-# Va antes de config:cache, que es quien la lee de VERSION.
+# El número sale del CHANGELOG.md (php artisan version:calcular):
+#   main    -> la primera sección «## vN.N»
+#   develop -> la próxima, con -beta.K (K = pasos directos de develop que main no tiene)
+# Un fallo de versión o de aviso no corta el script: se anota en ERROR, se termina
+# todo el trabajo y solo al final sale en rojo. Va antes de config:cache, que lee VERSION.
+ERROR=""
+OPCIONES=()
 echo "==> Versión"
-if git rev-parse -q --verify "refs/tags/v2.0" >/dev/null; then
-  N=$(git rev-list --count --merges v2.0..origin/main)
-  if [ "$(git branch --show-current)" = "main" ]; then
-    VERSION="v2.$N"
-  else
-    K=$(git rev-list --count --merges origin/main..HEAD)
-    VERSION="v2.$((N + 1))-beta.$K"
-  fi
-else
-  VERSION="v2.0"
+if [ "$(git branch --show-current)" != "main" ]; then
+  MAIN=storage/app/changelog-main.md   # ignorado por git; se reescribe en cada despliegue
+  git show origin/main:CHANGELOG.md > "$MAIN" || true
+  OPCIONES=(--produccion="$MAIN" --k="$(git rev-list --count --first-parent origin/main..HEAD || echo 0)")
 fi
-echo "$VERSION" > VERSION
-echo "   $VERSION"
+if NUEVA=$(php artisan version:calcular "${OPCIONES[@]}") && [[ "$NUEVA" =~ ^v[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
+  echo "$NUEVA" > VERSION
+  echo "   $NUEVA"
+else
+  ERROR="${NUEVA:-No se pudo calcular la versión.} Se conserva $(cat VERSION 2>/dev/null || echo 'la anterior') y no se anunció nada."
+  echo "   $ERROR"
+fi
 
 echo "==> Enlace de storage"
 php artisan storage:link 2>/dev/null || true
@@ -47,20 +61,16 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# Si CHANGELOG.md trae la sección de esta versión, se anuncia una sola vez
-# por la campana. Que falle no tumba el despliegue.
+# Si CHANGELOG.md trae la sección de esta versión, se anuncia una sola vez por la campana.
 echo "==> Aviso de versión"
-php artisan avisos:version || true
+if [ -z "$ERROR" ]; then
+  php artisan avisos:version || ERROR="El aviso de $NUEVA no salió. La causa está arriba, en este registro."
+fi
 
 echo "==> Reiniciando trabajadores de cola"
 php artisan queue:restart || true
 
-# El deploy corre como root: sin esto www-data no puede escribir y el sitio
-# revienta con 500 en la siguiente subida de documento.
-echo "==> Devolviendo la propiedad a www-data"
-chown -R www-data:www-data .
-# ug+rwX: la X mayuscula da permiso de ejecucion SOLO a las carpetas.
-chmod -R ug+rwX storage bootstrap/cache
+devolver_permisos
 
 # Recarga solo lo que este corriendo en este servidor.
 echo "==> Recargando servicios web"
@@ -69,3 +79,7 @@ systemctl is-active --quiet apache2    && systemctl reload apache2    && echo " 
 systemctl is-active --quiet nginx      && systemctl reload nginx      && echo "   nginx"   || true
 
 echo "==> Despliegue completado"
+if [ -n "$ERROR" ]; then
+  echo "::error::El sitio quedó actualizado y funcionando. $ERROR"
+  exit 1
+fi

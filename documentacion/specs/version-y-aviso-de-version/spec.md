@@ -144,18 +144,18 @@ usa el método nuevo. Hasta entonces, cualquier otro PR a `main` se numera con e
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-01 | En producción, con viñetas en «Sin publicar» arriba y después `## v2.7` y `## v2.6`, la versión es v2.7 y el aviso trae solo las viñetas de v2.7 | Por construir (`test_ca01_…`) |
-| CA-02 | En pruebas, con producción en v2.6: si la primera sección con número es v2.6, muestra v2.7-beta.K; si es v2.8, muestra v2.8-beta.K | Por construir (`test_ca02_…`) |
-| CA-03 | v2.10 se toma como mayor que v2.9, y después de v2.9 sigue v2.10 | Por construir (`test_ca03_…`) |
-| CA-04 | Con el mismo `CHANGELOG.md`, la versión de producción es la misma con fusiones internas, con «Squash» y sin la etiqueta `v2.0`. En pruebas, un PR con fusiones internas sube K en uno | Por construir (`test_ca04_…`) |
-| CA-05 | El menú, el manual en pantalla, el manual en PDF y el título del aviso muestran el mismo número | Por construir (`test_ca05_…`) |
-| CA-06 | Una versión se anuncia una sola vez, aunque se despliegue de nuevo o se agregue texto a su sección; el segundo despliegue dice que ya se había anunciado. Una `-beta` no se anuncia | Por construir (`test_ca06_…`) |
-| CA-07 | En producción, con 7 viñetas en «Sin publicar», el despliegue termina en verde con una advertencia visible en GitHub que dice 7, haya o no versión nueva. Con «Sin publicar» vacía o sin esa sección, o en pruebas, no hay advertencia | Por construir (`test_ca07_…`) |
-| CA-08 | Sin ninguna sección con número, o con uno menor que el último anunciado, la versión anterior se conserva, no se anuncia nada y el despliegue termina en rojo con la causa | Por construir (`test_ca08_…`) |
-| CA-09 | Si el envío del aviso falla, el sitio queda funcionando y el despliegue termina en rojo diciendo que el aviso no salió | Por construir (`test_ca09_…`) |
-| CA-10 | Una sección con viñetas que empiezan en negrita, negrita en medio y acentos graves se anuncia sin ningún `**` ni acento grave, con las palabras completas y las viñetas unidas con « · » | Por construir (`test_ca10_…`) |
-| CA-11 | Los avisos enviados antes conservan su texto, y un aviso escrito por Administración sale tal como se escribió | Por construir (`test_ca11_…`) |
-| CA-12 | Al llegar `eduDev` a `main` con la sección «v2.7», producción muestra v2.7 y la anuncia sin las novedades de módulos apagados; el despliegue termina en verde y advierte cuántas siguen en «Sin publicar» | Por construir (verificación en Producción) |
+| CA-01 | En producción, con viñetas en «Sin publicar» arriba y después `## v2.7` y `## v2.6`, la versión es v2.7 y el aviso trae solo las viñetas de v2.7 | `test_doc38_ca01_la_version_es_la_primera_seccion_con_numero_y_anuncia_solo_esa` (`VersionTest`) |
+| CA-02 | En pruebas, con producción en v2.6: si la primera sección con número es v2.6, muestra v2.7-beta.K; si es v2.8, muestra v2.8-beta.K | `test_doc38_ca02_pruebas_muestra_la_que_viene_con_beta` (`VersionTest`) |
+| CA-03 | v2.10 se toma como mayor que v2.9, y después de v2.9 sigue v2.10 | `test_doc38_ca03_los_numeros_se_comparan_como_numeros` (`VersionTest`) |
+| CA-04 | Con el mismo `CHANGELOG.md`, la versión de producción es la misma con fusiones internas, con «Squash» y sin la etiqueta `v2.0`. En pruebas, un PR con fusiones internas sube K en uno | `test_doc38_ca04_la_version_no_depende_de_las_fusiones_y_un_pr_sube_k_en_uno` (`DespliegueTest`) |
+| CA-05 | El menú, el manual en pantalla, el manual en PDF y el título del aviso muestran el mismo número | `test_doc38_ca05_menu_manual_pdf_y_aviso_muestran_el_mismo_numero` (`VersionTest`) |
+| CA-06 | Una versión se anuncia una sola vez, aunque se despliegue de nuevo o se agregue texto a su sección; el segundo despliegue dice que ya se había anunciado. Una `-beta` no se anuncia | `test_doc38_ca06_se_anuncia_una_sola_vez_y_la_beta_no` (`VersionTest`) |
+| CA-07 | En producción, con 7 viñetas en «Sin publicar», el despliegue termina en verde con una advertencia visible en GitHub que dice 7, haya o no versión nueva. Con «Sin publicar» vacía o sin esa sección, o en pruebas, no hay advertencia | `test_doc38_ca07_advierte_cuantas_siguen_sin_publicar` (`VersionTest`) y `test_doc38_ca07_con_advertencia_el_despliegue_termina_en_verde` (`DespliegueTest`) |
+| CA-08 | Sin ninguna sección con número, o con uno menor que el último anunciado, la versión anterior se conserva, no se anuncia nada y el despliegue termina en rojo con la causa | `test_doc38_ca08_sin_numero_o_menor_que_la_ultima_dice_la_causa` (`VersionTest`) y `test_doc38_ca08_si_no_se_puede_calcular_conserva_la_version_termina_todo_y_sale_en_rojo` (`DespliegueTest`) |
+| CA-09 | Si el envío del aviso falla, el sitio queda funcionando y el despliegue termina en rojo diciendo que el aviso no salió | `test_doc38_ca09_si_el_envio_falla_no_queda_como_anunciada` (`VersionTest`) y `test_doc38_ca09_si_el_aviso_falla_el_sitio_queda_arriba_y_sale_en_rojo` (`DespliegueTest`) |
+| CA-10 | Una sección con viñetas que empiezan en negrita, negrita en medio y acentos graves se anuncia sin ningún `**` ni acento grave, con las palabras completas y las viñetas unidas con « · » | `test_doc38_ca10_el_aviso_sale_sin_marcas_y_con_las_palabras_completas` (`AvisosTest`) |
+| CA-11 | Los avisos enviados antes conservan su texto, y un aviso escrito por Administración sale tal como se escribió | `test_doc38_ca11_los_avisos_de_administracion_salen_como_se_escribieron` (`AvisosTest`) |
+| CA-12 | Al llegar `eduDev` a `main` con la sección «v2.7», producción muestra v2.7 y la anuncia sin las novedades de módulos apagados; el despliegue termina en verde y advierte cuántas siguen en «Sin publicar» | Verificación en Producción (VER-05) |
 
 ## Reglas que cambian
 

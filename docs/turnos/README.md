@@ -135,21 +135,33 @@ Las reglas de cada componente:
    * * * * * cd /ruta/del/proyecto && php artisan schedule:run >> /dev/null 2>&1
    ```
    Sin esto, los turnos sin salida no se cierran solos (todo lo demás funciona).
-2. **Etiqueta de versión** en `main`, para que el menú numere desde ahí:
-   ```
-   git tag v2.0 origin/main
-   git push origin v2.0
-   ```
-3. `php.ini`: `max_file_uploads = 50` (tandas de evidencias).
+2. `php.ini`: `max_file_uploads = 50` (tandas de evidencias).
+
+La versión ya no usa etiquetas de git (la `v2.0` se conserva, pero no se necesita).
 
 **En cada despliegue**, `bin/deploy.sh` hace solo:
 - las migraciones (incluidas las que crean Calle, sus nodos y sus cargos);
-- la **versión** (`VERSION`): `v2.N` en `main`, `v2.(N+1)-beta.K` en `develop`;
-- el **aviso de versión**: si `CHANGELOG.md` tiene la sección de la versión que se
-  despliega, se anuncia una vez por la campana.
+- la **versión** (`VERSION`), que se lee de `CHANGELOG.md` con `php artisan version:calcular`:
+  en `main`, la primera sección con número (`v2.N`); en `develop`, la que viene con
+  `-beta.K` (`v2.(N+1)-beta.K`, o la propia si es mayor que la de producción). K es la
+  cantidad de PR que están en `develop` y todavía no en `main`;
+- el **aviso de versión** (`php artisan avisos:version`): solo en producción, anuncia la
+  versión una sola vez por la campana, a todos los usuarios activos y sin marcas de formato.
 
-**Antes de fusionar a `main`:** escribe en `CHANGELOG.md` la sección de la versión que
-viene (el número es el de la beta en pruebas, sin `-beta`).
+**Antes de fusionar a `main`:** crea en `CHANGELOG.md`, debajo de «Sin publicar», la
+sección de la versión que viene (el número es el de la beta en pruebas, sin `-beta.K`) y
+pasa a ella solo las viñetas que se publican. Las de módulos apagados se quedan en «Sin
+publicar». Los pasos completos están en la cabecera de `CHANGELOG.md`.
+
+**Cómo termina el despliegue de producción** (siempre dice qué versión quedó):
+- **Verde:** versión nueva anunciada («v2.7 se anunció a N personas»), o «ya se había
+  anunciado» si no trae una versión nueva.
+- **Verde con advertencia** (visible en GitHub): «N novedades siguen en «Sin publicar» y no
+  se anunciaron». No es un fallo: sirve para notar un olvido si N es mayor de lo esperado.
+- **Rojo:** no hay sección con número, es menor que la última anunciada, la sección está
+  vacía o el aviso no salió. El sitio ya quedó actualizado y funcionando; el mensaje dice
+  la causa, y el número anterior se conserva. Se corrige el `CHANGELOG.md` y se relanza el
+  despliegue desde GitHub: el aviso solo sale una vez, y si falló no queda como anunciado.
 
 ## 5. Técnico
 
