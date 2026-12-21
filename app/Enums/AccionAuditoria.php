@@ -88,6 +88,7 @@ enum AccionAuditoria: string
     case CierreCreado = 'cierre.creado';
     case CierreReabierto = 'cierre.reabierto';
     case CierreDescargado = 'cierre.descargado';
+    case DocumentosAsignados = 'documentos.asignados';
     case EvidenciaCargadaDesdeFicha = 'caso.evidencia_ficha';
     case ContrasenaCambiada = 'contrasena.cambiada';
     case ContrasenaEmergenciaCambiada = 'contrasena.emergencia_cambiada';
@@ -184,6 +185,7 @@ enum AccionAuditoria: string
             self::CierreCreado => 'Cerró un periodo',
             self::CierreReabierto => 'Reabrió un periodo',
             self::CierreDescargado => 'Descargó un cierre',
+            self::DocumentosAsignados => 'Asignó el componente a lo que ya existía en Documentos',
         };
     }
 }
