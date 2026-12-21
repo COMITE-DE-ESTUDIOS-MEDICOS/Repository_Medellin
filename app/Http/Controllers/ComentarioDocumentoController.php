@@ -70,6 +70,7 @@ class ComentarioDocumentoController extends Controller
         return User::whereIn('id', $ids->filter()->unique())
             ->whereKeyNot($autor->id)
             ->get()
-            ->filter(fn (User $u) => $u->can('view', $documento));
+            ->filter(fn (User $u) => $documento->dependencia->puedeEnterarseDelComponente($u, $documento->componente_id)
+                && $u->can('view', $documento));
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AccionAuditoria;
 use App\Models\Auditoria;
 use App\Models\Componente;
+use App\Models\EnlaceCarga;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -28,7 +29,10 @@ class Auditor
             'dependencia_id' => $this->contexto->id(),
             // DOC-25: el del registro (vía pública, cierres automáticos) o, si
             // no tiene, aquel donde está parado el usuario.
-            'componente_id' => ($auditable instanceof Componente ? $auditable->getKey() : $auditable?->getAttribute('componente_id'))
+            // En un enlace de carga, 'componente_id' es otra cosa (cédula): el dueño es componente_dueno_id (DOC-37).
+            'componente_id' => ($auditable instanceof Componente
+                ? $auditable->getKey()
+                : $auditable?->getAttribute($auditable instanceof EnlaceCarga ? 'componente_dueno_id' : 'componente_id'))
                 ?? $this->contexto->componenteId(),
             'user_id' => auth()->id(),
             'accion' => $accion->value,

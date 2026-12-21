@@ -603,14 +603,12 @@ class Marcador
     /** La foto va al repositorio como documento, en «Turnos · <componente>». */
     protected function guardarFoto(Componente $componente, Colaborador $colaborador, TipoMarcacion $tipo, CarbonInterface $cuando, UploadedFile $archivo): Documento
     {
-        $carpeta = Carpeta::withoutGlobalScopes()->firstOrCreate([
-            'dependencia_id' => $componente->dependencia_id,
-            'carpeta_id' => null,
-            'nombre' => 'Turnos · '.$componente->nombre,
-        ]);
+        $carpeta = Carpeta::deModulo($componente, 'Turnos');
 
+        // El componente va explícito: por la vía pública no hay contexto y no se adivina (R8).
         $documento = Documento::create([
             'dependencia_id' => $componente->dependencia_id,
+            'componente_id' => $componente->id,
             'carpeta_id' => $carpeta->id,
             'nombre' => "{$tipo->etiqueta()} · {$colaborador->nombre} · {$cuando->fechaHora()}",
             'fecha_documento' => $cuando->toDateString(),

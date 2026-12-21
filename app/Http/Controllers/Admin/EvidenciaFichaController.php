@@ -71,6 +71,7 @@ class EvidenciaFichaController extends Controller
                 $usuario = (int) auth()->id();
                 $documento = Documento::create([
                     'dependencia_id' => $actual->dependencia_id,
+                    'componente_id' => $actual->componente_id,
                     'carpeta_id' => $caso::carpetaPara($actual->componente)->id,
                     'nombre' => "Caso {$actual->codigo()} · Evidencia {$n} · {$actual->nombre}",
                     'fecha_documento' => today()->toDateString(),

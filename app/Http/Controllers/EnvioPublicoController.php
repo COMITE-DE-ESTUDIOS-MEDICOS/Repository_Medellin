@@ -302,7 +302,10 @@ class EnvioPublicoController extends Controller
 
         // Una notificación por envío, no por archivo ni por tanda: nadie
         // quiere seis avisos porque alguien mandó 300 fotos.
-        if ($enlace->creador && (! $tanda || $tanda->esUltima())) {
+        // Solo si quien lo creó sigue siendo de ese componente (o líder/superadmin) y activo (D4).
+        if ($enlace->creador
+            && $enlace->dependencia->puedeEnterarseDelComponente($enlace->creador, $enlace->componente_dueno_id)
+            && (! $tanda || $tanda->esUltima())) {
             $enlace->creador->notify(new RecepcionRecibida($enlace, count($nombres), $remitente['nombre']));
         }
 

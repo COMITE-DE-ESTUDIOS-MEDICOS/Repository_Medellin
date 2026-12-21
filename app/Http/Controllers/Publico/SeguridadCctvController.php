@@ -367,6 +367,7 @@ class SeguridadCctvController extends Controller
     {
         $documento = Documento::create([
             'dependencia_id' => $caso->dependencia_id,
+            'componente_id' => $caso->componente_id,
             'carpeta_id' => CasoCctv::carpetaPara($caso->componente)->id,
             'nombre' => "Caso {$caso->codigo()} · Evidencia {$n} · {$caso->nombre}",
             'fecha_documento' => now()->toDateString(),

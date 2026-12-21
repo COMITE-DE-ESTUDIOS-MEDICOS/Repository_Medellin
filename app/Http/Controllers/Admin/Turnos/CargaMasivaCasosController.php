@@ -263,14 +263,11 @@ class CargaMasivaCasosController extends Controller
     {
         [$nombre, $fecha, $comentario] = $de;
 
-        $carpeta = Carpeta::withoutGlobalScopes()->firstOrCreate([
-            'dependencia_id' => $caso->dependencia_id,
-            'carpeta_id' => null,
-            'nombre' => 'Derivaciones · '.$caso->componente->nombre,
-        ]);
+        $carpeta = Carpeta::deModulo($caso->componente, 'Derivaciones');
 
         $documento = Documento::create([
             'dependencia_id' => $caso->dependencia_id,
+            'componente_id' => $caso->componente_id,
             'carpeta_id' => $carpeta->id,
             'nombre' => $nombre,
             'fecha_documento' => $fecha->toDateString(),

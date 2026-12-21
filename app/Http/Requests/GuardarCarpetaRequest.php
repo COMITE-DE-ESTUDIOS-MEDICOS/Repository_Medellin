@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\GrupoCustodia;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,8 +22,11 @@ class GuardarCarpetaRequest extends FormRequest
             ],
             // La custodia la asigna Coordinación (el controlador lo comprueba).
             'grupo_custodia_id' => [
-                'nullable',
+                'nullable', 'bail',
                 Rule::exists('grupos_custodia', 'id')->where('dependencia_id', $dependenciaId),
+                // Rule::exists es SQL crudo y no pasa por el filtro de componente: el modelo sí (D5, F2).
+                fn ($atributo, $valor, $falla) => GrupoCustodia::whereKey($valor)->exists()
+                    || $falla('Ese grupo de custodia es de otro componente.'),
             ],
         ];
     }

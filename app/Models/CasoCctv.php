@@ -134,15 +134,9 @@ class CasoCctv extends Model
      */
     public static function carpetaPara(Componente $componente): Carpeta
     {
-        $grupo = GrupoCustodia::withoutGlobalScopes()->firstOrCreate([
-            'dependencia_id' => $componente->dependencia_id,
-            'nombre' => self::GRUPO_CUSTODIA,
-        ]);
+        $grupo = GrupoCustodia::cctvDe($componente);
 
-        return Carpeta::withoutGlobalScopes()->firstOrCreate(
-            ['dependencia_id' => $componente->dependencia_id, 'carpeta_id' => null, 'nombre' => 'Seguridad CCTV · '.$componente->nombre],
-            ['grupo_custodia_id' => $grupo->id],
-        );
+        return Carpeta::deModulo($componente, 'Seguridad CCTV', ['grupo_custodia_id' => $grupo->id]);
     }
 
     public function componente(): BelongsTo

@@ -24,6 +24,7 @@ Artisan::command('inspire', function () {
 Artisan::command(
     'enlace:crear {carpeta : Nombre de la carpeta de destino}
                   {--dependencia= : Slug de la dependencia (por defecto, la primera activa)}
+                  {--componente= : Slug o nombre del componente dueño de la carpeta (si el nombre se repite)}
                   {--proposito= : Para qué es el enlace}
                   {--dias= : Días hasta el vencimiento}
                   {--usos= : Número máximo de envíos}',
@@ -42,9 +43,26 @@ Artisan::command(
         // en consola no hay middleware que lo llene.
         $contexto->establecer($dependencia);
 
-        $carpeta = Carpeta::where('dependencia_id', $dependencia->id)
+        $coincidencias = Carpeta::where('dependencia_id', $dependencia->id)
             ->where('nombre', $this->argument('carpeta'))
-            ->first();
+            ->get();
+        $componentes = \App\Models\Componente::where('dependencia_id', $dependencia->id)->get()->keyBy('id');
+
+        // DOC-37: el mismo nombre puede existir en varios componentes; se elige con --componente.
+        if ($this->option('componente')) {
+            $coincidencias = $coincidencias->filter(fn (Carpeta $c) => $componentes->has($c->componente_id)
+                && in_array($this->option('componente'), [$componentes[$c->componente_id]->slug, $componentes[$c->componente_id]->nombre], true));
+        } elseif ($coincidencias->pluck('componente_id')->unique()->count() > 1) {
+            $this->error('Hay carpetas con ese nombre en varios componentes. Indica cuál con --componente=:');
+
+            foreach ($coincidencias as $c) {
+                $this->line('  · '.($componentes[$c->componente_id]->slug ?? 'sin componente'));
+            }
+
+            return 1;
+        }
+
+        $carpeta = $coincidencias->first();
 
         if ($carpeta === null) {
             $this->error('No encontré esa carpeta en '.$dependencia->nombre.'. Carpetas disponibles:');
@@ -63,6 +81,8 @@ Artisan::command(
             'token_cifrado' => $token,
             'dependencia_id' => $dependencia->id,
             'carpeta_id' => $carpeta->id,
+            // El dueño es el componente de la carpeta (DOC-37); 'componente_id' es otra cosa y no se toca.
+            'componente_dueno_id' => $carpeta->componente_id,
             'proposito' => $this->option('proposito'),
             'activo' => true,
             'expira_at' => $this->option('dias') ? now()->addDays((int) $this->option('dias'))->endOfDay() : null,

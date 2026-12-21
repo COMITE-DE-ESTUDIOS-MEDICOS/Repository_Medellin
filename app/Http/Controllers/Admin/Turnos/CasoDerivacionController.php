@@ -184,14 +184,11 @@ class CasoDerivacionController extends Controller
     /** El soporte es un documento en «Derivaciones · <componente>», como en el enlace público. */
     protected function guardarSoporte(Derivacion $caso, UploadedFile $archivo): Documento
     {
-        $carpeta = Carpeta::withoutGlobalScopes()->firstOrCreate([
-            'dependencia_id' => $caso->dependencia_id,
-            'carpeta_id' => null,
-            'nombre' => 'Derivaciones · '.$caso->componente->nombre,
-        ]);
+        $carpeta = Carpeta::deModulo($caso->componente, 'Derivaciones');
 
         $documento = Documento::create([
             'dependencia_id' => $caso->dependencia_id,
+            'componente_id' => $caso->componente_id,
             'carpeta_id' => $carpeta->id,
             'nombre' => "Caso {$caso->codigo()} · Soporte",
             'fecha_documento' => $caso->fecha_requerimiento,

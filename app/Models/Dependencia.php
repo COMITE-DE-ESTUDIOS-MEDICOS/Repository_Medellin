@@ -35,6 +35,26 @@ class Dependencia extends Model
             ->orWhere('dependencia_usuario.rol', RolDependencia::Administracion->value));
     }
 
+    /**
+     * DOC-37 (D4): a quién avisar de algo de Documentos de un componente: quien hoy es de ese componente,
+     * el coordinador líder y el superadministrador, activos. Sin componente (lo pendiente), toda la dependencia.
+     */
+    public function puedeEnterarseDelComponente(User $usuario, ?int $componenteId): bool
+    {
+        if (! $usuario->activo) {
+            return false;
+        }
+
+        if ($usuario->es_superadmin || $componenteId === null) {
+            return true;
+        }
+
+        $pivote = $usuario->dependencias()->whereKey($this->id)->first()?->pivot;
+
+        return $pivote !== null
+            && ($pivote->rol === RolDependencia::Administracion->value || (int) $pivote->componente_id === $componenteId);
+    }
+
     public function carpetas(): HasMany
     {
         return $this->hasMany(Carpeta::class);

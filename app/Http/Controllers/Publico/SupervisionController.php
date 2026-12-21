@@ -321,16 +321,13 @@ class SupervisionController extends Controller
     /** Cada foto es un documento en «Supervisiones · <componente>», como las de derivaciones. */
     protected function guardar(Supervision $supervision, string $campo, UploadedFile $archivo): Documento
     {
-        $carpeta = Carpeta::withoutGlobalScopes()->firstOrCreate([
-            'dependencia_id' => $supervision->dependencia_id,
-            'carpeta_id' => null,
-            'nombre' => 'Supervisiones · '.$supervision->componente->nombre,
-        ]);
+        $carpeta = Carpeta::deModulo($supervision->componente, 'Supervisiones');
 
         $etiqueta = 'Evidencia '.substr($campo, -1);
 
         $documento = Documento::create([
             'dependencia_id' => $supervision->dependencia_id,
+            'componente_id' => $supervision->componente_id,
             'carpeta_id' => $carpeta->id,
             'nombre' => "Supervisión #{$supervision->id} · {$etiqueta} · {$supervision->supervisor_nombre}",
             'fecha_documento' => $supervision->visita_at->toDateString(),

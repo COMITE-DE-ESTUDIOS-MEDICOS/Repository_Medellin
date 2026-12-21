@@ -361,14 +361,11 @@ class DerivacionController extends Controller
     /** Cada evidencia es un documento en «Derivaciones · <componente>». */
     protected function guardarEvidencia(Derivacion $caso, int $n, UploadedFile $archivo): Documento
     {
-        $carpeta = Carpeta::withoutGlobalScopes()->firstOrCreate([
-            'dependencia_id' => $caso->dependencia_id,
-            'carpeta_id' => null,
-            'nombre' => 'Derivaciones · '.$caso->componente->nombre,
-        ]);
+        $carpeta = Carpeta::deModulo($caso->componente, 'Derivaciones');
 
         $documento = Documento::create([
             'dependencia_id' => $caso->dependencia_id,
+            'componente_id' => $caso->componente_id,
             'carpeta_id' => $carpeta->id,
             'nombre' => "Caso {$caso->codigo()} · Evidencia {$n} · {$caso->nombre}",
             'fecha_documento' => now()->toDateString(),

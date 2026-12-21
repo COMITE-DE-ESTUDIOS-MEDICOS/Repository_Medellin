@@ -237,6 +237,7 @@ class CasoController extends Controller
 
         $documento = Documento::create([
             'dependencia_id' => $caso->dependencia_id,
+            'componente_id' => $caso->componente_id,
             'carpeta_id' => $carpeta->id,
             'nombre' => "Caso {$caso->codigo()} · Soporte",
             'fecha_documento' => $caso->requerido_at->toDateString(),

@@ -82,7 +82,7 @@ class UsuarioController extends Controller
                 'componente_id' => $componente?->id,
             ],
         ]);
-        $this->sincronizarCustodiaCctv($usuario, $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente));
+        $this->sincronizarCustodiaCctv($usuario, $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente), $componente);
 
         $en = $componente ? " en {$componente->nombre}" : '';
 
@@ -169,7 +169,7 @@ class UsuarioController extends Controller
                 'componente_id' => $componente?->id,
             ],
         );
-        $this->sincronizarCustodiaCctv($usuario, $cctvDespues);
+        $this->sincronizarCustodiaCctv($usuario, $cctvDespues, $componente);
 
         $cambio = $antes?->id !== $componente?->id;
         $cambioCctv = $cctvAntes !== $cctvDespues;
@@ -253,21 +253,19 @@ class UsuarioController extends Controller
             .' y vuelve a guardar esta ficha para reintentarlo.';
     }
 
-    /** La casilla «Responsable de Seguridad CCTV» manda; el grupo de custodia solo protege el repositorio (D5). */
-    protected function sincronizarCustodiaCctv(User $usuario, bool $marcada): void
+    /**
+     * La casilla «Responsable de Seguridad CCTV» manda; el grupo de custodia solo protege el repositorio (D5).
+     * Cada componente tiene su grupo: la persona queda en el de su componente y sale de los demás.
+     */
+    protected function sincronizarCustodiaCctv(User $usuario, bool $marcada, ?Componente $componente = null): void
     {
-        $datos = ['dependencia_id' => $this->contexto->id(), 'nombre' => CasoCctv::GRUPO_CUSTODIA];
-        $grupo = $marcada
-            ? GrupoCustodia::withoutGlobalScopes()->firstOrCreate($datos)
-            : GrupoCustodia::withoutGlobalScopes()->where($datos)->first();
+        $dependenciaId = $this->contexto->id();
+        $grupos = GrupoCustodia::withoutGlobalScopes()->where('dependencia_id', $this->contexto->id())->where('nombre', CasoCctv::GRUPO_CUSTODIA);
+        $propio = $marcada && $componente !== null ? GrupoCustodia::cctvDe($componente) : null;
 
-        if ($grupo === null) {
-            return;
+        foreach ($grupos->get() as $grupo) {
+            $grupo->is($propio) ? $grupo->usuarios()->syncWithoutDetaching([$usuario->id]) : $grupo->usuarios()->detach($usuario->id);
         }
-
-        $marcada
-            ? $grupo->usuarios()->syncWithoutDetaching([$usuario->id])
-            : $grupo->usuarios()->detach($usuario->id);
     }
 
     protected function autorizar(): void
