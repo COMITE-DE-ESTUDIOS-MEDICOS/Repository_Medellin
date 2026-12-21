@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Auditoria;
+use App\Models\Documento;
 use App\Services\ContextoDependencia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -10,9 +11,7 @@ use Illuminate\View\View;
 
 class AuditoriaController extends Controller
 {
-    public function __construct(protected ContextoDependencia $contexto)
-    {
-    }
+    public function __construct(protected ContextoDependencia $contexto) {}
 
     public function index(Request $request): View
     {
@@ -34,7 +33,9 @@ class AuditoriaController extends Controller
         // tienen (anteriores a DOC-25 y los de documentos por enlace) son del
         // componente que tiene Documentos, que es uno solo.
         $componente = $this->contexto->componenteId() ?? 0;
-        $conDocumentos = $this->contexto->componente()?->tieneModulo('documentos') ?? false;
+        // DOC-37 (CA-17): lo viejo sin componente se ve solo mientras el dato no es obligatorio.
+        $conDocumentos = ! Documento::pertenenciaObligatoria()
+            && ($this->contexto->componente()?->tieneModulo('documentos') ?? false);
 
         $registros = Auditoria::query()
             ->where('dependencia_id', $dependencia->id)
