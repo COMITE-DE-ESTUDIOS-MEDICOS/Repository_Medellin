@@ -1,15 +1,22 @@
-# Spec: Migración de la base de datos de MySQL a PostgreSQL, en AWS
+# Spec: Mudanza de Documenta a AWS, con PostgreSQL y los archivos en S3
+
+> **Cómo leer la versión 0.12.** La spec sale **por entregas**. La **entrega 1** (arreglos de
+> compatibilidad) **está aprobada** y se construye sola, sin AWS y sin cambiar de motor. Las demás
+> siguen en Borrador y tienen preguntas abiertas. **En `fuentes/` no hay ninguna aprobación de la
+> mudanza:** José comunica (2026-12-25) que Edwar le dio aprobación completa, que las decisiones
+> las toma él y que aprobó la entrega 1 (ver «Decisiones»).
 
 | | |
 |---|---|
 | Historia | DOC-39 (hasta la v0.3 se numeró DOC-35, que ya es «Contraseña personalizada») |
 | Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principio VII) y **cambios a DOC-32** (motor de la base de datos en AWS). **La migración no está aprobada:** el piloto local terminó, con el recorrido a mano hecho el 2026-12-18; la revisión de ese día lo dio por aprobado con pendientes, y Edwar decide con su resultado (PA-01) |
-| Estado | **Borrador** |
-| Versión | 0.9 |
+| Estado | **Entrega 1: Aprobada.** El resto de la spec: **Borrador** |
+| Versión | 0.12 |
+| Fuentes (0.10) | **F-15**, «Mudanza de Documenta a AWS: esquema con réplica continua» (Ricardo Matheus, 2026-12-23): es una propuesta técnica, no una decisión. **Lo que comunica José** (2026-12-23 a 2026-12-25): mediciones de producción, lo ya hecho y decisiones de Edwar **que aún no están en `fuentes/`**. De la rama `ensayo/postgresql`: `despliegue-paso-a-paso.md` (§2.2; su parte 2 es un borrador no aprobado) y `ensayo-cambios.md`. De la rama `ensayo/aws`: `ensayo-cambios.md` («Ensayo en AWS») y DOC-40 (`specs/ensayo-archivos-s3/`, sin commit) |
 | Fuentes | **Edwar, 2026-12-17, por escrito:** «Piloto local: Documenta en PostgreSQL 18» (`piloto-local.md`, en la rama `eduDev`, commit `26aa203`; no se copia a esta rama). Dice: «Queremos saber qué pasaría si migramos, incluso en los peores casos. Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. **Comunicado de palabra por Brandon** el mismo día: la intención de migrar a PostgreSQL con AWS «de inmediato» y la versión 18 (PA-13); prevalece lo escrito. Diagnóstico del 2026-12-17 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/`. De otras ramas (leídas en copia, sin traerlas): el flujo «Pruebas» de `chore/ci-runner-propio` y las dos migraciones que llegaron a `develop` el 2026-12-17. Del piloto, en la rama `ensayo/postgresql` (leídas, sin traerlas): la bitácora de arreglos `ensayo-cambios.md` (A a J) y la guía `despliegue-paso-a-paso.md`. **Revisión del resultado del piloto, 2026-12-18** (texto que recibió Brandon). **Edwar, 2026-12-18, por escrito:** las decisiones de la sección «Decisiones» (autorización de los arreglos, PA-03, PA-10 y fecha de revisión de PA-01) |
 | Base | DOC-32 (infraestructura y migración a AWS, Borrador v0.6, en especial §3, §5, PA-10, PA-11, PA-24 y C-07) y la comparación `infraestructura/comparacion-aws-kvm8.md`. Para §9: DOC-37 (Aprobada v0.8) y DOC-38 (Aprobada v1.0), en la rama `eduDev` |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Pendiente (Edwar) |
+| Aprobó (Dueño de Producto) | **Entrega 1:** José, 2026-12-25, con la aprobación que le dio Edwar (lo comunica José; no está en `fuentes/`). **Resto:** pendiente |
 
 ## Problema
 
@@ -43,6 +50,85 @@ parte, de cómo se comporta MySQL:
 
 La constitución («Stack aprobado» y principio VII) y DOC-32 dicen MySQL. Esta spec **no los
 modifica**: propone sus cambios abajo, y se aplican solo si Edwar decide migrar.
+
+**Desde la 0.10 esta spec cubre la mudanza completa**, no solo el motor: el 2026-12-23 llegó el
+esquema F-15, que cambia a la vez **motor, proveedor y lugar de los archivos**. Si esta spec manda
+sobre DOC-32 en eso lo decide Edwar (PA-20).
+
+## Entregas
+
+| Entrega | Qué trae | Necesita AWS | Depende de | Estado |
+|---|---|---|---|---|
+| **1. Compatibilidad** | Los arreglos A a J del piloto (sin F ni G): Documenta funciona en los dos motores | No | Nada | **Aprobada** (2026-12-25, lo comunica José); sin preguntas abiertas que la bloqueen |
+| **2. Datos** | Pasar la base de MariaDB a PostgreSQL y demostrar que quedó igual | Sí | 1 | Con preguntas abiertas |
+| **3. Archivos** | Documenta guarda y lee los archivos en S3; los de producción quedan copiados | Sí | Nada de 2 | Con preguntas abiertas |
+| **4. Documenta en AWS** | La versión de producción, las tareas programadas, lo compartido y la seguridad | Sí | 1 y 3 | Con preguntas abiertas |
+| **5. Ensayo, corte y vuelta atrás** | El ensayo completo, la noche del corte y las dos semanas siguientes | Sí | 1 a 4 | Con preguntas abiertas |
+
+Cada entrega lleva su plan, sus tareas, QA y sus PR. Aprobar una no aprueba las siguientes.
+
+## El esquema F-15 y lo que cambió
+
+**Lo que propone F-15:** PostgreSQL 18 en RDS sin acceso desde internet y archivos en S3. Los
+datos pasan con el **binlog** (el registro de cambios) de MariaDB, leído por **AWS DMS** (un
+servicio de AWS que copia una base en otra y la mantiene al día) hacia tablas creadas con las
+migraciones, sin sesiones, caché ni colas. Un servicio en el VPS sube cada archivo al guardarse y
+hay una pasada completa cada noche. Todas las conexiones salen del VPS; MariaDB no se abre. Las
+pruebas van sobre un clon, con el dominio puesto en el archivo `hosts` del equipo, cron apagado,
+correo atrapado y sin escribir en Authentik. El corte es una noche y la vuelta atrás dura dos
+semanas, con copia inversa.
+
+**Desde la 0.11 los datos no pasan así:** van con una copia única en la ventana, sin DMS (§3 bis).
+El resto del esquema sigue como referencia.
+
+F-15 deja a Edwar tres decisiones (concepto jurídico, copia permanente en AWS y los tres cambios a
+la vez) y al arquitecto dos (copia inversa y prueba en celulares).
+
+**Lo que cambió frente a F-15** (lo comunica José, 2026-12-25):
+
+| F-15 decía | Hoy |
+|---|---|
+| Un servidor EC2 en `us-east-1` | **Fargate** (contenedores que administra AWS, ARM64) en **`us-east-2`**, la única región permitida en la cuenta, con balanceador, dominio y certificado |
+| PostgreSQL 18 en RDS | **PostgreSQL 18.3, Multi-AZ**. El RDS **lo comparte PQRSD**, en una base aparte |
+| Fase 3: un trigger que convierte las rutas de las fotos | **No hace falta:** las rutas ya son relativas |
+
+## Medido en producción y ya hecho
+
+Todo lo de esta sección **lo comunica José**; se midió o se hizo entre el 23 y el 25 de diciembre
+de 2026.
+
+**MariaDB (no MySQL: PA-22).** Versión 10.11.14; zona horaria `SYSTEM`, que es UTC; 53 tablas,
+todas `utf8mb4_unicode_ci` y con llave primaria; la base pesa unos 132 MB. `usuarios_hc` tiene 0
+filas. Sesiones, caché y cola están en la base; la cola está vacía. Casi no hay marcaciones entre
+las 22:00 y las 03:00.
+
+**Archivos.** Solo `storage/app/private/documentos`. El 24-dic a las 23:23 UTC había **52 189
+archivos y 49 231 621 798 bytes**; entran unos mil por día; 13 pasan de 8 MB y el mayor pesa
+14 MB.
+
+**Tareas programadas.** **El cron de Documenta no corre en producción desde el 2026-11-11.** El
+último aviso de derivaciones fue ese día a las 19:44, hay 0 novedades «sin entrada» y 10 casos
+pendientes quedaron sin aviso (PA-32).
+
+**Ya hecho:**
+
+| Cuándo | Qué |
+|---|---|
+| 23-dic, 22:00 | Binlog encendido: formato ROW, imagen FULL, solo `repository_medellin`, 10 días, `log_bin_trust_function_creators` en 1. Crece unos 28 MB por día. MariaDB se reinició sola el 24-dic a las 06:03 UTC y volvió con el binlog; **la causa no está confirmada**. Se encendió para DMS, que ya no se usa (PA-39) |
+| 24-dic | Ensayo en AWS con datos de demostración (rama `ensayo/aws`), con la base `cem_app1` aislada de PQRSD |
+| 24-dic | El bucket de producción quedó solo para Documenta. El interruptor `DocumentaFotosReales` está en «no»: hasta el corte nadie lee ni borra. Solo sube una identidad del VPS, a `documentos/*`, desde su IP, y vence el 2027-03-31. Hay un bucket de pruebas aparte. SISPAM perdió su permiso sobre el bucket, con el visto bueno de José |
+| 24-dic | **Primera copia de los archivos de producción a S3**, completa y verificada por los dos lados (ver el aviso de abajo). La llave de subida se borró el 25-dic |
+| 25-dic | DOC-40 construida y en verificación en AWS (imagen `ensayo-2`). La verificación (ARS-07) va a medias |
+
+**Todavía no existen** el servicio que sube cada archivo al guardarse ni la pasada nocturna: lo
+que entra a producción desde la primera copia no está en S3.
+
+> **Contradicción abierta (PA-25).** La copia de los archivos de producción a AWS **ya se hizo**.
+> Pero DOC-32 (PA-16 y CA-21) y esta spec (§5, PA-10 y CA-20) dicen que ninguna copia sale a AWS
+> antes del concepto jurídico sobre la Ley 1581, y las fotos de personas son datos personales
+> (constitución V). DOC-40 (rama `ensayo/aws`) dice además que ningún dato ni foto de producción
+> va a AWS. José comunica que el 24-dic Edwar aplazó el concepto y autorizó empezar la subida; **no
+> está escrito en `fuentes/`**. Esta spec no la resuelve.
 
 ## Palabras que se usan en esta spec
 
@@ -86,6 +172,48 @@ modifica**: propone sus cambios abajo, y se aplican solo si Edwar decide migrar.
 | Pruebas en GitHub Actions | **Ninguna en las ramas fusionadas.** El único flujo (`deploy.yml`) compila y despliega. Las pruebas se corren a mano antes de fusionar, y la verificación contra MySQL también (por ejemplo, con `DB_CONNECTION=mysql` y `--filter`). La rama `chore/ci-runner-propio`, **sin fusionar**, agrega un flujo «Pruebas» que corre la suite en SQLite en memoria, **solo en los PR a `main` y a mano**, en un servidor propio en el VPS y dentro de Docker |
 | AWS | En AWS ya hay un RDS PostgreSQL (Edwar, 2026-12-17). Documenta no lo usa: todos sus ambientes siguen en MySQL. Su versión y para qué ambiente es no se conocen (PA-03) |
 | Otras aplicaciones | Documenta tiene **una sola conexión**, a su propia base. Las apps comparten las cuentas de Authentik por la API de Authentik (DOC-22), no la base de datos. Producción comparte el VPS con SISPAM (`docs/context/project.md`): no se sabe si comparten también el servidor de MySQL (PA-09) |
+
+### Entrega 1. Compatibilidad con los dos motores
+
+**Aprobada** (José, 2026-12-25, con la aprobación que le dio Edwar; lo comunica José).
+
+Se rehacen por el flujo normal los arreglos que el piloto hizo en la rama `ensayo/postgresql`. El
+código de allí **no se fusiona**. Funcionan igual con el motor de hoy, así que pueden llegar a
+`develop` y a `main` **antes** del cambio de motor, sin AWS y sin importar cómo se pasen los datos.
+Sin esta entrega en `main` no se puede ensayar la copia con datos reales.
+
+**En este orden** (guía `despliegue-paso-a-paso.md` §2.2, rama `ensayo/postgresql`):
+
+| Paso | Arreglo | Qué queda funcionando en PostgreSQL | ¿Cambia algo hoy? |
+|---|---|---|---|
+| 0 | J, parte 3, y «Pruebas» | Las pruebas que fallaban en MySQL (7, medidas el 2026-12-17) vuelven a pasar y la suite completa no se corta a los 5 minutos en Windows | No: solo pruebas |
+| 1 | A y J parte 1, **juntas** | Se crean casos de derivación y de Seguridad CCTV, la carga masiva, y se desactivan sedes, sin repetir códigos aunque haya casos viejos sin número | No |
+| 2 | B y J parte 2 | Atender una derivación (primero), la analítica de supervisión, «No encontrado» ante una dirección mal escrita y el mensaje de documento repetido en Usuarios HC | Casi nada: ver abajo |
+| 3 | C y D | Números sin signo, y buscar, repetir y ordenar sin distinguir mayúsculas ni tildes. Son dos migraciones que **con el motor de hoy no hacen nada** | No |
+| 4 | I | Las filas empatadas salen siempre en el mismo orden | Sí, apenas: ver abajo |
+| 5 | H | La herramienta que copia todos los datos de un motor al otro, en los dos sentidos, y comprueba que quedaron iguales | No: es para quien opera el servidor |
+
+**F y G (Docker y GitHub del ensayo) no se llevan.**
+
+**Con ellos van** (guía §2.2): las dos migraciones de C y D; la suite en PostgreSQL en GitHub
+Actions en los PR a `main` (CA-21, PA-07); `pdo_pgsql` en la lista de producción de
+`CLAUDE.md`; y, anotadas para quien programe, las reglas que deja D (§2.7 de la guía): toda columna
+de texto nueva lleva la misma regla de comparación, no se usa `ILIKE`, se cuida dónde quedan los
+vacíos al ordenar y los empates se resuelven con el número de identificación.
+
+**Lo que deben notar los usuarios: nada.** No lleva entrada en `CHANGELOG.md`. Dos detalles, para
+que Edwar los conozca:
+
+- **Orden entre empates (I).** En auditoría, marcaciones, derivaciones, novedades y otras listas y
+  sus Excel, dos registros con la misma fecha y hora pueden salir en un orden distinto al de hoy.
+  A partir de ahí salen siempre igual. No cambia ningún criterio de orden.
+- **Dirección mal escrita (B).** La bitácora dice que con el motor de hoy ya daba «No encontrado».
+  Leyendo el código, un número seguido de letras podría hoy abrir ese registro; con el arreglo da
+  «No encontrado». Ningún enlace, QR ni dirección legítima cambia. Se comprueba al construir.
+
+**El código avanzó desde el piloto.** Lo que haya entrado a `develop` después del 2026-12-18
+(consultas, listas, columnas de texto o números nuevos) también debe cumplir los criterios de
+esta entrega: no basta con copiar los cambios de la rama de ensayo.
 
 ### 1. Lo que los usuarios no deben notar
 
@@ -149,6 +277,47 @@ MySQL a MySQL, y lo que dure se mide en el ensayo.
 
   Queda un informe del ensayo **sin datos personales** en la carpeta de esta spec.
 
+#### 3 bis. Cómo pasan los datos: copia única en la ventana (PA-24, resuelta)
+
+**Decidido (José, 2026-12-25, con la aprobación completa de Edwar que él comunica): los datos pasan
+con una copia única en la ventana del corte**, con la herramienta `datos:copiar` (arreglo H),
+**sin réplica con DMS** (camino B). El corte pasa de 5 a 15 minutos a **30 a 60 minutos sin
+escritura**, y la copia cuesta menos de USD 1 frente a USD 20 a 34 al mes y 3 a 5 días de trabajo
+de la réplica (lo informa AWS, lo comunica José). Se aparta de F-15 en este punto.
+
+- Cada ensayo y el corte copian la base de una vez; no queda una copia viva en AWS.
+- El clon de pruebas se llena con la misma herramienta, no desde una base replicada.
+- La copia necesita un camino entre las dos bases sin abrir MariaDB; lo define el plan.
+- El binlog ya no hace falta para la mudanza: qué se hace con él, PA-39.
+
+La comparación que sigue queda como registro de la decisión. **La columna A está descartada.**
+
+| | **A. Copia continua con DMS** (F-15) | **B. Copiar en la ventana del corte** con la herramienta `datos:copiar` (arreglo H) |
+|---|---|---|
+| Cómo es | AWS carga la base y la mantiene al día desde el binlog hasta el corte | Con el sitio en mantenimiento, se copia toda la base de una vez |
+| A favor | La noche del corte los datos ya están. El clon de pruebas se refresca cuando se quiera. El binlog ya está encendido | Ya existe, verifica filas, contenido, contadores, horas y tildes, y **sirve también de vuelta**. Sin piezas nuevas en AWS. No deja una copia permanente. Con 0,1 GB, F-15 calcula minutos |
+| Lo que cuesta | Una instancia de DMS (del presupuesto compartido), un usuario de réplica, un túnel permanente y alarmas. Aplicar cada migración en los dos lados y congelar el esquema antes del corte | Construir el camino entre las dos bases sin abrir MariaDB (lo define el plan). El rato de la copia va dentro de la ventana |
+| Lo que arriesga | **Sin probar** de MariaDB 10.11 a PostgreSQL 18, ni con el binlog filtrado. Puede cortar textos largos dejando solo un aviso, no mueve los contadores, puede convertir mal horas, sí/no o JSON, y una tarea reiniciada puede vaciar el destino. Deja en AWS una copia viva de datos personales (PA-27) | **Nunca se probó con MariaDB** (el piloto usó MySQL 8.0.46) ni con datos reales: falta medir cuánto dura |
+| Lo que dura la ventana | La ponen las verificaciones y las pruebas | Lo mismo, más la copia (se mide) |
+
+F-15 dice que la ventana la ponen las verificaciones, no el movimiento de datos.
+
+**En cada copia:**
+
+- las tablas las crean las migraciones en una base vacía; **no se copian** sesiones, caché, cola
+  **ni el registro de migraciones** (F-15 no nombra este último y sin excluirlo la base nueva puede
+  quedar sin la regla de tildes: guía §2.2, «Trampa 1»);
+- nunca se cargan datos de demostración en la base de destino;
+- se comprueba lo de la tabla del §3 y además: unas 32 columnas sí/no en 22 tablas (tres con «sin
+  respuesta»), las 6 columnas JSON, los números sin signo, las coordenadas, los textos más largos
+  completos, los contadores, y **las horas** (la guía avisa de un posible corrimiento de cinco
+  horas; con MariaDB en UTC se comprueba, no se supone).
+
+**Retirado en la 0.11** (solo valía con DMS): la comparación entre una carga de DMS y una de
+`datos:copiar`, la prohibición de escribir en la base replicada, las alarmas de réplica y de túnel,
+y eliminar la tarea y los permisos de su usuario en el corte. **La alarma de que dejaron de subirse
+archivos sigue valiendo** (entrega 3): no depende de DMS.
+
 ### 4. El corte y la vuelta atrás
 
 - **Aviso** por la campana al menos el día anterior («Enviar aviso»: mantenimiento de tal a tal
@@ -167,6 +336,84 @@ MySQL a MySQL, y lo que dure se mide en el ensayo.
 | Después de abrir | Ya hay datos nuevos en PostgreSQL (marcaciones, casos, documentos). Volver exige otro corte con la **copia de esos datos de PostgreSQL a MySQL**. El procedimiento queda escrito antes del corte (PA-11) | Lo que diga el ensayo; **nunca se vuelve sin traer los datos nuevos** |
 
 Cada vuelta atrás queda anotada (fecha, motivo, quién) en el historial de esta spec.
+
+**Con AWS y S3, además** (entrega 5):
+
+- **Franja** (PA-38): casi no hay marcaciones entre las 22:00 y las 03:00. Con la copia única, el
+  rato sin escritura se estima en **30 a 60 minutos** (lo informa AWS, lo comunica José); el ensayo
+  lo mide.
+- **Antes de abrir:** no queda archivo sin pasar a S3; cada archivo que la base nombra existe en el
+  bucket; los contadores siguen; se prueba entrando por el archivo `hosts`; el dominio se cambia con
+  Documenta en mantenimiento y se lee un QR real con un celular.
+- **El servidor viejo queda en mantenimiento, sin cron y sin que un despliegue lo reabra** (hoy
+  cada fusión a `main` lo despliega y lo abre: guía, «Trampa 2»).
+- **Volver después de abrir** trae **los datos y también los archivos** subidos desde el corte. La
+  copia inversa de datos ya existe en `datos:copiar` (probada de PostgreSQL a MySQL, no a MariaDB);
+  traer los archivos de S3 al VPS está por construir y necesita un permiso de lectura que hoy no
+  existe. Se ensaya una vez antes del corte.
+
+### 4-A. Archivos en S3 (entrega 3)
+
+Es el candidato C-06 de DOC-32, con lo aprendido en DOC-40 (rama `ensayo/aws`). **El código del
+ensayo no se fusiona:** se rehace por el flujo normal.
+
+| Qué debe pasar | De dónde sale |
+|---|---|
+| Todo lo que hoy se sube, se abre, se copia y se descarga sigue funcionando, con el mismo contenido. Nada queda en el disco de la tarea, que se pierde al reiniciar | DOC-40 §2 |
+| Toda descarga pasa por Documenta, con los permisos de hoy. Nunca se entrega una dirección del bucket, ni temporal. Las direcciones de los QR y de la vía pública no cambian | DOC-40 §3; constitución V; RN-06 |
+| Si el archivo no se puede guardar, la pantalla dice que se intente de nuevo y no queda un registro sin archivo. Si no se puede leer, un aviso en español, no un error del servidor | DOC-40 PA-03 y C-10 |
+| **ZIP grandes:** ninguna descarga que Documenta permita pedir se corta. Medido: entre 59 y 92 ms por archivo antes de que empiece a bajar; el balanceador espera 60 s por defecto, así que se corta entre unos 650 y 1 000 archivos. El ZIP de Seguridad CCTV admite hoy hasta 3 000 (PA-30) | DOC-40 C-01 |
+| Un ZIP o Excel que falla no queda a medias ni deja temporales con nombres y cédulas | DOC-40 C-11 |
+| **Miniaturas:** se generan las que faltan **sin volver a bajar las ya hechas**. La copia a S3 no las incluye: habrá que hacerlas para los archivos existentes, sin frenar el sitio | DOC-40 C-08 |
+| La descarga se audita cuando de verdad se entrega (PA-31) | DOC-40 C-06 y C-09 |
+| **Permisos:** Documenta usa el rol de la tarea, sin llaves, solo sobre su bucket: listar (sin él, un archivo que falta da error en vez de «no está»), leer, escribir, borrar solo lo que hoy se borra y la llave de cifrado del bucket real, que el rol del ensayo no tiene. Pasar los archivos grandes por partes | DOC-40, plan y ARS-07 |
+| El bucket es privado, cifrado, sin borrado automático de archivos, y conserva la versión anterior si un archivo se pisa o se borra | F-15, fase 2 |
+| Los archivos de producción quedan completos en S3 antes de abrir: los de la primera copia, los que entran después (servicio al guardar) y una pasada completa cada noche, con conteo y comprobación contra la base. El VPS solo puede subir y listar, nunca borrar | F-15; DOC-40 C-02 |
+| Los límites de subida de producción dejan pasar una tanda completa (50 archivos o 150 MB, 25 MB por archivo) | DOC-40 C-03; RN-10 |
+
+### 4-B. Las tareas programadas en AWS (entrega 4)
+
+En contenedores no hay cron. Hoy son **cuatro**: cerrar turnos sin salida (cada hora), «no
+registró entrada» (cada 15 minutos), aviso de derivación vencida (cada minuto) y generar miniaturas
+(cada 10 minutos).
+
+- Cada una corre a su hora y **una sola vez**, también si hay dos tareas de la aplicación.
+- Nunca corren a la vez en el VPS y en AWS. En el clon, apagadas.
+- Si una deja de correr, alguien se entera (hoy llevan desde el 11-nov sin correr y nadie lo supo).
+- La primera corrida tras encenderlas no sorprende a nadie (PA-32).
+
+### 4-C. La versión de producción (entrega 4)
+
+El ensayo corre con el servidor de desarrollo de PHP. **Producción no:** servidor web de verdad,
+detrás del balanceador, con HTTPS y enlaces firmados en `https`; `APP_ENV=production` y sin
+detalle de errores en pantalla (DOC-40 C-13); límites de subida y `max_file_uploads = 50`; los
+registros visibles fuera del contenedor; se detiene ordenadamente; la comprobación de salud avisa
+si no llega a la base o al bucket (DOC-40 C-04); nunca siembra datos de demostración; y se
+despliega como dice la constitución VIII (PA-35). Los respaldos de la base y de los archivos se
+prueban restaurando (DOC-32 CA-26).
+
+**Seguridad antes de abrir** (PA-36; lo comunica José): Laravel 12.68.0 tiene avisos corregidos
+desde la 12.74.0, y la imagen del ensayo tiene 24 hallazgos altos en Inspector (la revisión de
+vulnerabilidades de AWS).
+
+### 4-D. Lo compartido con PQRSD (entrega 4)
+
+El RDS es el mismo de PQRSD y el presupuesto de **USD 750 al mes** también; al 25-dic iban
+**USD 397** (lo comunica José). Documenta tiene su base y su usuario, que no ven las de PQRSD ni al
+revés; respeta un límite de conexiones; y se puede restaurar sin tocar la base de PQRSD (PA-37).
+
+### 4-E. Dónde se prueba y con qué datos (entregas 2 a 5)
+
+- **Antes de `main`** (PA-28): la constitución VIII pide ver el cambio funcionando en pruebas, y la
+  guía (§2.5) pone primero el servidor de pruebas. El clon de AWS no está declarado como «pruebas».
+- **Clon de ensayo** (F-15): entra por el archivo `hosts` solo quien prueba, con las puertas web
+  abiertas solo a sus direcciones; cron apagado, correo atrapado y **sin escribir en Authentik**, que
+  es el de producción (ni crear cuentas ni cambiar contraseñas). Usa una base copiada y un bucket de
+  pruebas, nunca los reales.
+- **Datos reales** (PA-29): el clon lleva una copia de producción y fotos reales. PA-10 dice que
+  esos ensayos los hace Edwar y que las copias se borran.
+- **Celulares:** un celular no tiene archivo `hosts`; marcar con QR, cámara y ubicación se prueba
+  antes del corte (F-15 lo deja al arquitecto).
 
 ### 5. Datos personales en el ensayo (Ley 1581 de 2012)
 
@@ -368,8 +615,12 @@ durante la transición y lo reemplaza al cerrarla (ver «Cambios propuestos a DO
 
 ## Cambios propuestos a DOC-32
 
-Para aprobar por Edwar junto con esta spec. **No se ha modificado `infraestructura/spec.md`.** Los
-cambios que dicen PostgreSQL se aplican **solo si Edwar decide migrar** (PA-01); mientras tanto,
+> **0.10:** la tabla es anterior a F-15 y habla de EC2. Si Edwar confirma Fargate (PA-02), las filas
+> de PA-10, PA-24 y §3 dicen Fargate, y los archivos pasan a S3 (PA-22 y C-06 de DOC-32 quedan
+> cubiertos por la entrega 3). En DOC-32 solo se agregó el aviso de la contradicción (su PA-25).
+
+Para aprobar por Edwar junto con esta spec. **De `infraestructura/spec.md` no se ha cambiado
+ninguna decisión.** Los cambios que dicen PostgreSQL se aplican **solo si Edwar decide migrar** (PA-01); mientras tanto,
 DOC-32 sigue diciendo RDS para MySQL. Los que solo registran el piloto (PA-11 y «Decisiones») se
 pueden aplicar ya.
 
@@ -410,11 +661,11 @@ se actualiza al aprobar.
 | PA-01 | **¿Se migra, y si es así, cuándo y en qué orden?** Edwar, por escrito el 2026-12-17: «Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. Lo comunicado de palabra ese día («de inmediato») queda acotado por lo escrito: **lo inmediato es el piloto**. **Contexto, no respuesta** (lo analizado en la v0.3): (a) **junto con AWS**, la misma noche de la mudanza: un solo corte y un solo aviso, pero DOC-32 no lo quería así («si algo falla no se sabe si fue la mudanza o el motor»); lo atenúan que pruebas pase antes a PostgreSQL (por ejemplo, dos semanas), dos ensayos completos con copia de producción y una fecha de decisión antes del corte. (b) **Motor primero, en el servidor actual:** obliga a instalar PostgreSQL en el VPS que comparte SISPAM, trabajo que se pierde con la mudanza, y suma un corte. (c) **Después de la mudanza:** aísla los riesgos, pero cuesta dos cortes, dos avisos y armar RDS dos veces. No queda escrito si «motor primero en pruebas» quiere decir solo adelantar el servidor de pruebas (cabe en a) o también producción antes de AWS (b): Edwar lo precisa al decidir | **Sigue abierta (Edwar, 2026-12-18): la decide la semana del 21 de diciembre de 2026, con el piloto completo, incluido el recorrido a mano de Brandon.** **Decide Edwar, con el resultado del piloto** (sección «Resultado del piloto local»). Esta spec no propone orden ni fecha. Sea cual sea, se cumplen §3 y §4: ensayo con copia de producción antes del corte, vuelta atrás escrita antes de abrir y aviso por la campana | **Sí** |
 | PA-02 | **¿EC2 con Docker y RDS para PostgreSQL** (solo cambia el motor) **o la propuesta completa de Fargate** de la comparación (contenedores administrados, PostgreSQL Multi-AZ, balanceador, WAF…)? | **EC2 con Docker y RDS para PostgreSQL**, salvo que Edwar diga otra cosa. Fargate cambia además el cron y obliga a sacar los archivos del disco (DOC-32 C-06) en la misma mudanza. El tamaño de RDS y si va en dos zonas lo deciden DOC-32 PA-01 y PA-18 | **Sí** |
 | PA-03 | **¿Qué versión de PostgreSQL y cómo queda el ambiente local?** El piloto de Edwar usa **PostgreSQL 18** (`piloto-local.md`); que sea la versión de todos los ambientes se comunicó de palabra (PA-13). **En AWS ya hay un RDS PostgreSQL**, del que esta spec no conoce la versión, la región ni para qué ambiente es; y el piloto prohíbe conectarse a él | **Resuelta (Edwar, 2026-12-18).** **PostgreSQL 18 en local, GitHub Actions, pruebas y producción**, la misma versión mayor en todos. **La versión, la región y el uso del RDS que ya existe los lee Edwar en la consola de AWS, sin conectarse a la base y sin compartir contraseñas.** Si no es la 18 o no está en Ohio (`us-east-2`), Edwar decide antes del primer ensayo si se cambia o si todos los ambientes usan la del RDS; mientras tanto, el piloto sigue en 18. Se confirma también que la versión elegida tiene soporte estándar en RDS. En local, PostgreSQL de Laragon o el contenedor de la configuración de Docker de DOC-32; lo eligen Edwar y José en el plan. Los datos locales no se copian (son de demostración). La MySQL local sirve, mientras pruebas siga en MySQL, para verificar a mano lo que va a `develop` (PA-15); deja de hacer falta al cerrar el periodo de vuelta atrás (C-03) | **Sí** |
-| PA-04 | **¿Cómo se ignoran las tildes en PostgreSQL?** Es un requisito de comportamiento (§1, CA-01) | La técnica la elige el plan. Hay tres familias: guardar una versión del texto sin tildes ni mayúsculas para buscar (lo que ya hace Usuarios HC, y se prueba también en SQLite); una función de PostgreSQL que quita las tildes al comparar; o una intercalación que no las distinga. Esta spec solo pide el resultado, que se pruebe en PostgreSQL y que una búsqueda no se vuelva notablemente más lenta | Sí (el plan) |
-| PA-05 | **La «ñ».** Hoy, con la intercalación de MySQL, «pena» encuentra «Peña» y «peña» encuentra «Pena». ¿Se conserva? ¿Y en el orden alfabético? | **En la búsqueda, igual que hoy** (se confirma en el ensayo con la intercalación real, PA-12). En el orden basta que la «ñ» quede junto a la «n» (regla del español), aunque algún empate cambie de lugar | Sí (el plan) |
-| PA-06 | **¿Lo que hoy es repetido sin mayúsculas ni tildes se sigue rechazando?** Sedes, grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno, y el correo, el documento y el alias de las cuentas (también al entrar por el formulario de emergencia con el correo en otras mayúsculas) | **Sí, igual que hoy**, con el mismo mensaje. El usuario de Authentik sigue comparándose tal cual (DOC-22). Las personas de campo y Usuarios HC ya comparan cédulas y documentos normalizados: sin cambio | Sí (el plan) |
-| PA-07 | **¿Cómo queda el principio VII?** (1) SQLite y verificación a mano contra PostgreSQL, como hoy con MySQL; (2) SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria; (3) todo en PostgreSQL, también en local. **Edwar decidió por escrito el 2026-12-17 que las pruebas en GitHub van solo en los PR a `main`** | **(2), en los PR a `main`** (§7): la suite completa en PostgreSQL y, durante la transición, también en MySQL, cada una con una base de usar y tirar; un fallo impide fusionar. Se suma al flujo «Pruebas» de la rama `chore/ci-runner-propio` (sin fusionar), que ya corre solo en PR a `main` y a mano; hoy corre la suite en SQLite. Los PR a `develop`: PA-15 | **Sí** |
-| PA-08 | **Migraciones que no corran en PostgreSQL.** La constitución VIII prohíbe editar una migración ya desplegada | No se edita ninguna. Si alguna de las 65 no corre de cero en PostgreSQL, se arma un **punto de partida del esquema** para PostgreSQL (la foto de todas las tablas al día del corte, de la que arrancan los ambientes nuevos y las pruebas; las migraciones nuevas siguen desde ahí), con la viñeta del principio VIII propuesta arriba. Editar una migración desplegada solo como excepción escrita por Edwar. **Diagnóstico del 2026-12-17: las 65 corren de cero en PostgreSQL 18 sin cambios, así que hoy no hace falta el punto de partida**; se vuelve a comprobar con cada migración nueva (CA-16) | Sí (el plan) |
+| PA-04 | **¿Cómo se ignoran las tildes en PostgreSQL?** Es un requisito de comportamiento (§1, CA-01) | La técnica la elige el plan. Hay tres familias: guardar una versión del texto sin tildes ni mayúsculas para buscar (lo que ya hace Usuarios HC, y se prueba también en SQLite); una función de PostgreSQL que quita las tildes al comparar; o una intercalación que no las distinga. Esta spec solo pide el resultado, que se pruebe en PostgreSQL y que una búsqueda no se vuelva notablemente más lenta. **Resuelta (José, 2026-12-25; lo comunica José):** el arquitecto parte de la técnica ya probada en el piloto (arreglo D, la intercalación `documenta_ci_ai`), salvo que encuentre una razón para cambiarla | — |
+| PA-05 | **La «ñ».** Hoy, con la intercalación de MySQL, «pena» encuentra «Peña» y «peña» encuentra «Pena». ¿Se conserva? ¿Y en el orden alfabético? | **En la búsqueda, igual que hoy** (se confirma en el ensayo con la intercalación real, PA-12). En el orden basta que la «ñ» quede junto a la «n» (regla del español), aunque algún empate cambie de lugar. **Resuelta: se acepta la propuesta** (José, 2026-12-25; lo comunica José) | — |
+| PA-06 | **¿Lo que hoy es repetido sin mayúsculas ni tildes se sigue rechazando?** Sedes, grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno, y el correo, el documento y el alias de las cuentas (también al entrar por el formulario de emergencia con el correo en otras mayúsculas) | **Sí, igual que hoy**, con el mismo mensaje. El usuario de Authentik sigue comparándose tal cual (DOC-22). Las personas de campo y Usuarios HC ya comparan cédulas y documentos normalizados: sin cambio. **Resuelta: se acepta la propuesta** (José, 2026-12-25; lo comunica José) | — |
+| PA-07 | **¿Cómo queda el principio VII?** (1) SQLite y verificación a mano contra PostgreSQL, como hoy con MySQL; (2) SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria; (3) todo en PostgreSQL, también en local. **Edwar decidió por escrito el 2026-12-17 que las pruebas en GitHub van solo en los PR a `main`** | **(2), en los PR a `main`** (§7): la suite completa en PostgreSQL y, durante la transición, también en MySQL, cada una con una base de usar y tirar; un fallo impide fusionar. Se suma al flujo «Pruebas» de la rama `chore/ci-runner-propio` (sin fusionar), que ya corre solo en PR a `main` y a mano; hoy corre la suite en SQLite. Los PR a `develop`: PA-15. **Resuelta: se acepta la propuesta** (José, 2026-12-25; lo comunica José) | — |
+| PA-08 | **Migraciones que no corran en PostgreSQL.** La constitución VIII prohíbe editar una migración ya desplegada | No se edita ninguna. Si alguna de las 65 no corre de cero en PostgreSQL, se arma un **punto de partida del esquema** para PostgreSQL (la foto de todas las tablas al día del corte, de la que arrancan los ambientes nuevos y las pruebas; las migraciones nuevas siguen desde ahí), con la viñeta del principio VIII propuesta arriba. Editar una migración desplegada solo como excepción escrita por Edwar. **Diagnóstico del 2026-12-17: las 65 corren de cero en PostgreSQL 18 sin cambios, así que hoy no hace falta el punto de partida**; se vuelve a comprobar con cada migración nueva (CA-16). **Resuelta: se acepta la propuesta** (José, 2026-12-25; lo comunica José) | — |
 | PA-09 | **¿Alguna otra app, reporte o persona lee directo la base de Documenta?** ¿SISPAM comparte el servidor de MySQL de producción? | En el código no hay rastro (§8). Edwar lo confirma; en el primer ensayo se listan las cuentas de MySQL de producción con acceso a la base de Documenta. Si aparece alguna, entra en esta spec. Si SISPAM comparte el servidor de MySQL, la vuelta atrás y la baja del servidor viejo (DOC-32 C-02) no tocan su base | **Sí (corte)** |
 | PA-10 | **¿Dónde y quién hace los ensayos con copia de producción?** (Ley 1581, DOC-32 PA-15b y PA-16) | **Resuelta (Edwar, 2026-12-18).** **En la cuenta de AWS aprobada** (después del concepto legal de DOC-32 PA-16 y de PA-18), **los hace Edwar** (tiene el acceso a producción). La conversión corre dentro de AWS o en el servidor actual, nunca en un equipo personal ni en un servicio externo. Las copias se borran al terminar cada ensayo, con constancia en el historial. Sin el concepto de PA-16 no hay ensayo con copia de producción, y sin ensayo no hay corte | **Sí** |
 | PA-11 | **¿Cuánto dura el periodo de vuelta atrás y cómo se vuelve después de abrir?** | El de DOC-32 PA-09 (dos semanas sin incidentes): la MySQL de origen intacta y sin escrituras de Documenta; el procedimiento para copiar de vuelta los datos nuevos de PostgreSQL a MySQL, escrito antes del corte y **ensayado una vez** (en el segundo ensayo). Al cerrarlo, una copia final de la MySQL se guarda como respaldo el tiempo de DOC-32 PA-23 y la base de Documenta en el servidor viejo se da de baja | **Sí (corte)** |
@@ -423,34 +674,91 @@ se actualiza al aprobar.
 | PA-14 | **¿Alcanza el calendario?** Hoy es 17/12. Edwar revisa el resultado del piloto la semana del 21 de diciembre, y el piloto no toca la entrega del lunes 21. La mudanza es en la segunda quincena de enero (DOC-32 PA-19), con fiestas de por medio y DOC-26, DOC-27, DOC-33, DOC-34, DOC-37 y DOC-38 en construcción con las mismas personas | El plan estima el trabajo sin inventar cifras aquí; Edwar lo tiene en cuenta al decidir PA-01 | No |
 | PA-15 | **¿La suite en PostgreSQL también debe correr en los PR a `develop`?** Edwar decidió que en GitHub van solo en los PR a `main`. Pero `develop` despliega solo al servidor de pruebas, y lo que falla solo en PostgreSQL (crear un caso, atender una derivación: §6) no lo ve SQLite: con pruebas ya en PostgreSQL, un PR a `develop` podría dejar ese servidor sin crear casos hasta que alguien lo note. Y si alguna prueba corre solo en PostgreSQL (PA-04), con SQLite en local nadie la corre antes de fusionar a `develop`, aunque la constitución VII pide que todas pasen antes de fusionar | **Mientras pruebas siga en MySQL, no**: basta lo que decidió Edwar y, como hoy con MySQL, verificar a mano contra PostgreSQL las consultas con agrupación, JSON, bloqueos o búsquedas (el flujo «Pruebas» se puede correr a mano sobre una rama). **Desde que pruebas pase a PostgreSQL, sí**: también en los PR a `develop`, solo la suite en PostgreSQL (la de MySQL sigue solo en los PR a `main`). Lo decide Edwar | Antes de que pruebas pase a PostgreSQL |
 
+### Preguntas nuevas y novedades (0.10)
+
+Los números PA-16 a PA-19 se dejan libres para no confundirlos con el «PA-16» de DOC-32 (el
+concepto jurídico). **«E1» a «E5» son las entregas.**
+
+**Novedades en preguntas anteriores** (ninguna se da por resuelta):
+
+- **PA-01:** José comunica que Edwar decidió seguir el esquema F-15. No está en `fuentes/`.
+  *Propuesta:* Edwar lo ratifica por escrito, diciendo si acepta cambiar motor, proveedor y
+  archivos la misma noche. (0.11: en cómo pasan los datos, José decidió apartarse de F-15; PA-24.)
+- **PA-02:** el ensayo ya corre en Fargate (ARM64). *Propuesta nueva:* Fargate, que reemplaza la de
+  EC2. Edwar lo escribe.
+- **PA-03:** el RDS es PostgreSQL 18.3, Multi-AZ, en `us-east-2` (única región permitida), compartido
+  con PQRSD (lo comunica José). Cumple la versión y la región decididas.
+- **PA-09:** según F-15, `farmacia` y `sispam2` usan **el mismo MariaDB**. Reiniciarlo o cambiar su
+  configuración los toca. Falta confirmar que nadie lee la base de Documenta.
+- **PA-12:** respondida en parte («Medido en producción»). Faltan la zona de la aplicación en
+  producción y el pico de conexiones.
+
+| PA | Pregunta | Propuesta | Bloquea |
+|---|---|---|---|
+| PA-20 | **¿Qué documento manda en la mudanza?** DOC-32 dice EC2 con MySQL y archivos en disco (PA-10, PA-22, PA-24); F-15 y el ensayo, Fargate, PostgreSQL y S3 | **DOC-39 manda** en motor, arquitectura de AWS, datos, archivos, tareas programadas y corte. DOC-32 conserva monitoreo, seguridad del servidor y su fase 1 | E2 a E5 |
+| PA-21 | **¿Autoriza llevar los arreglos A a J (sin F ni G) a `develop` y a `main`, aunque PA-01 siga abierta?** Su autorización del 2026-12-18 es solo para la rama de ensayo | **Sí, los de la entrega 1, por el flujo normal.** No cambian nada hoy y sin ellos no se puede ensayar con datos reales. **Resuelta: sí** (José, 2026-12-25; lo comunica José) | — |
+| PA-22 | **Producción es MariaDB 10.11.14, no MySQL.** La constitución («Stack aprobado» y VII), DOC-32 y el piloto (MySQL 8.0.46) dicen MySQL | Antes de pasar la entrega 1 a `main`, la suite completa y `datos:copiar` se corren una vez contra **MariaDB 10.11**, y en adelante «MySQL» en las verificaciones significa ese motor. Edwar decide si se corrige la constitución. **Resuelta** (José, 2026-12-25; lo comunica José): la suite completa y `datos:copiar` se corren contra MariaDB 10.11 antes de pasar a `main`. **La constitución no se toca por esto:** queda para la enmienda del cambio de motor | — |
+| PA-23 | **La herramienta de copia no deja auditoría** (a propósito: un registro nuevo rompería la comparación). La constitución IV dice que toda acción que cambia datos la deja | Excepción escrita por Edwar: es una operación de servidor, y queda constancia (fecha, quién, filas) en el historial de esta spec. Si no la acepta, deja su registro después de verificar. **Resuelta: se acepta la excepción** (José, 2026-12-25; lo comunica José). La copia no deja auditoría; la constancia de **cada copia** (fecha, quién y filas) queda en el historial de esta spec | — |
+| PA-24 | ~~¿Cómo pasan los datos: DMS (A) o `datos:copiar` en el corte (B)?~~ | **Resuelta (José, 2026-12-25; lo comunica José, con la aprobación completa de Edwar):** copia única en la ventana con `datos:copiar`, sin DMS (§3 bis). CA-45 queda retirado | — |
+| PA-25 | **¿Ratifica por escrito la copia de los archivos de producción a S3 del 24-dic, antes del concepto jurídico?** ¿Qué se hace si no? | Que lo escriba en `fuentes/` con fecha y alcance, y diga si se siguen subiendo. **Si no la ratifica:** no se sube nada más, se borran los objetos y sus versiones del bucket de producción, se anota quién y cuándo, y se vuelve a copiar después del concepto | **E3, E5** |
+| PA-26 | **¿Hasta dónde llega el aplazamiento del concepto jurídico?** ¿Pueden ir a AWS la base real (las copias de ensayo, el clon y la del corte) y abrir producción sin él? | **No:** lo aplazado sería solo lo que Edwar escriba sobre los archivos. Ningún dato de la base sale, y no hay corte, sin el concepto en `fuentes/` | **E2, E5** |
+| PA-27 | **Copia permanente en AWS.** Esta spec pide borrar la copia al terminar cada ensayo. Sin DMS (PA-24), la base ya no queda copiada de forma continua: **la pregunta queda para los archivos**, los ya subidos y los que se sigan subiendo hasta el corte | Excepción escrita: los archivos de producción pueden quedar en el bucket definitivo, cifrados y sin que nadie los lea, con fecha límite; las copias de ensayo (clon y bucket de pruebas) sí se borran. Si se cancela la mudanza, se borra todo | E2, E3 |
+| PA-28 | **¿Dónde se prueba antes de `main`?** ¿El clon de AWS cuenta como «pruebas» para la constitución VIII? | Cada entrega pasa primero por `develop` y el servidor de pruebas, como hoy (con un bucket de pruebas para lo de S3). El clon es un ensayo más, no lo reemplaza | E3 a E5 |
+| PA-29 | **¿Quién prueba con datos y fotos reales, y cómo se llena el clon** si `DocumentaFotosReales` está en «no»? | Solo Edwar y quien él nombre por escrito; se habilita la copia al bucket de pruebas por el tiempo del ensayo; al terminar se borran base y bucket, con constancia | E5 |
+| PA-30 | **ZIP de carpetas y reportes grandes** | Medir en el ensayo el más grande que hoy se pide en producción. Como mínimo, subir la espera del balanceador por encima de lo medido; si aun así no alcanza, bajar el tope por descarga (con su mensaje) o armar el ZIP aparte y avisar por la campana (otra spec) | E3 |
+| PA-31 | **Auditoría de las descargas.** Hoy se audita antes de entregar (DOC-40 C-06), y varias no se auditan: ZIP y Excel de derivaciones, Excel de supervisión y de CCTV, vista previa, enlace firmado y soportes por `/d/` y `/c/` (C-09). La constitución V pide auditoría en toda descarga salvo los enlaces firmados | En la entrega 3, auditar solo lo que se pudo entregar. Las que hoy no se auditan, en una spec aparte que Edwar prioriza | E3 (solo C-06) |
+| PA-32 | **El cron no corre en producción desde el 11-nov** (RN-20, RN-25 y RN-33 sin cumplirse). ¿Se enciende ya en el VPS? Al hacerlo salen de golpe los avisos pendientes (10 casos) y se cierran turnos abiertos | **Por ahora, no** (José, 2026-12-25; lo comunica José): **el cron sigue apagado en el VPS** y se decide junto con las miniaturas al revisar las entregas 3 y 4 (C-14). Cuando se encienda: antes se cuenta lo que va a salir, se avisa a Coordinación y se revisa qué turnos y novedades quedaron mal desde esa fecha. **Sigue abierta** cuándo y cómo | E3, E4, E5 |
+| PA-34 | **Redis y monitoreo.** DOC-32 dice Redis en enero con AWS (decisión de Edwar) y Prometheus y Grafana; F-15 y el ensayo dejan sesiones y caché en la base | La mudanza va **sin Redis** y con un monitoreo mínimo de AWS (sitio, errores, tareas que corrieron, espacio y conexiones, con alerta). Lo demás de DOC-32, después. Edwar lo escribe | E4 |
+| PA-35 | **¿Cómo se despliega a AWS?** La constitución VIII pide GitHub Actions; la imagen del ensayo la construyó AWS a partir de un zip | GitHub Actions desde `main`, con sus llaves en los secretos de GitHub | E4 |
+| PA-36 | **Vulnerabilidades:** Laravel 12.68.0 y 24 hallazgos altos en la imagen | Requisito para abrir en AWS: sin vulnerabilidades altas o críticas conocidas, o cada una aceptada por escrito. La de Laravel no debería esperar a la mudanza: producción de hoy usa esa versión. **Por qué camino se actualiza no lo decide esta spec**. **Resuelta en parte** (José, 2026-12-25; lo comunica José): la actualización de Laravel (de 12.68.0 a 12.74.0 o posterior) **no espera a la mudanza** y va por su cuenta, fuera de DOC-39. **Siguen abiertos los 24 hallazgos altos de Inspector** | E4 (los hallazgos) |
+| PA-37 | **Lo compartido:** presupuesto (USD 397 de 750 al 25-dic) y RDS con PQRSD. F-15 suma un segundo bucket (DMS ya no va, PA-24) | Edwar fija cuánto del presupuesto es de Documenta, con alerta de gasto, y acuerda con PQRSD las ventanas de mantenimiento, el límite de conexiones y cómo se restaura una base sin tocar la otra | E2, E4 |
+| PA-38 | **Franja y fecha del corte** (DOC-32 PA-08 y PA-19) | Noche entre semana, de 23:00 a 03:00, en la segunda quincena de enero, fuera de cierres de Nómina. Con la copia única se estiman 30 a 60 minutos sin escritura (PA-24), que caben en esa franja; el aviso a Coordinación y por la campana usa lo que mida el ensayo. Si mide más, se replantea | E5 |
+| PA-39 | **El binlog de producción** se encendió el 23-dic para DMS (formato ROW, unos 28 MB por día, 10 días de retención), y DMS ya no va (PA-24). ¿Se apaga o se deja? Apagarlo exige otro reinicio de MariaDB, que detiene también `farmacia` y `sispam2` | **Dejarlo hasta cerrar la vuelta atrás y apagarlo entonces, en un reinicio planeado y avisado** (o antes, si hay otro reinicio planeado). Con 10 días de retención ocupa unos 280 MB, y F-15 midió espacio de sobra en el disco; un reinicio aparte no se justifica, y el del 24-dic no tiene causa confirmada. Al apagarlo se devuelve también `log_bin_trust_function_creators` a como estaba | No |
+
 ## Criterios de aceptación
 
 Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones se escriben en
 `tasks.md` como pasos que cualquiera puede repetir.
 
-### Lo que los usuarios no deben notar
+### Entrega 1. Compatibilidad (aprobada)
+
+Ninguno necesita AWS ni datos reales. «MariaDB» es el motor de producción (PA-22).
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-01 | Con PostgreSQL, cada buscador (documentos, personas de campo, marcaciones por cédula, «En turno», derivaciones, supervisión, auditoría, usuarios, Seguridad CCTV, Usuarios HC y los de las tablas) encuentra «José Peña» al escribir «jose», «JOSE», «josé» y, según PA-05, «pena» | Por construir (`test_ca01_los_buscadores_ignoran_mayusculas_y_tildes`) |
+| CA-32 | **Nada cambia para los usuarios:** con las dos migraciones aplicadas sobre una base MariaDB que ya tiene datos, no cambia ninguna tabla, columna ni dato; la suite completa que ya existía pasa sin cambiar lo que comprueba cada prueba | Por construir (`test_ca32_las_migraciones_no_hacen_nada_fuera_de_postgresql` + suite completa) |
+| CA-33 | La suite completa de `develop` al día pasa sin fallas en SQLite, MariaDB 10.11 y PostgreSQL 18; lo omitido en cada motor queda listado con su razón. Incluye las pruebas que fallaban en MySQL el 2026-12-17 y la suite completa no se corta a los 5 minutos en Windows | Por construir (verificación con el resultado en `tasks.md`) |
+| CA-34 | Con casos viejos sin número y otro con el 7, el siguiente es el 8, en los dos motores (derivación, Seguridad CCTV y carga masiva) | Por construir (`test_ca34_el_consecutivo_ignora_los_casos_sin_numero`) |
+| CA-35 | El archivo de una derivación pedido con un código mal escrito responde «No encontrado»; las direcciones de documentos, carpetas, recepciones, `/t/…`, `/d/…`, Seguridad CCTV y enlaces de carga responden igual que hoy | Por construir (`test_ca35_las_direcciones_validas_no_cambian`) |
+| CA-36 | En PostgreSQL, **toda** columna de texto del negocio que hoy ignora mayúsculas y tildes las ignora, también las creadas después del piloto; una columna nueva sin esa regla hace fallar la prueba | Por construir (`test_ca36_ninguna_columna_de_texto_queda_sin_la_regla`) |
+| CA-37 | En auditoría, marcaciones, novedades, derivaciones, supervisión, Seguridad CCTV, personas de campo, avisos, enlaces y Usuarios HC, dos filas empatadas salen siempre en el mismo orden, en pantalla y en Excel, en los dos motores; pasando páginas no se repite ni falta ninguna; el criterio principal de orden no cambia | Por construir (`test_ca37_los_empates_salen_siempre_igual`) |
+| CA-38 | La herramienta copia de MariaDB a PostgreSQL y de vuelta a una MariaDB vacía: mismas filas y contenido en cada tabla, contadores que siguen, sí/no, JSON, tildes, horas y filas que apuntan a otras de su tabla. No copia sesiones, caché, cola ni el registro de migraciones | Por construir (`test_ca38_la_copia_queda_igual_de_ida_y_de_vuelta` + verificación con MariaDB y datos de demostración) |
+| CA-39 | La herramienta no escribe nada si el destino tiene datos, si las migraciones difieren, si origen y destino son la misma base o si hay trabajos pendientes; si algo falla a la mitad, el destino queda vacío y dice la tabla y la fila; nunca muestra contraseñas | Por construir (`test_ca39_la_copia_no_deja_datos_a_medias`) |
+| CA-01 | Con PostgreSQL, cada buscador (documentos, personas de campo, marcaciones por cédula, «En turno», derivaciones, supervisión, auditoría, usuarios, Seguridad CCTV, Usuarios HC y los de las tablas) encuentra «José Peña» al escribir «jose», «JOSE», «josé» y «pena» | Por construir (`test_ca01_los_buscadores_ignoran_mayusculas_y_tildes`) |
 | CA-02 | En la búsqueda de documentos, «50%» y «a_b» se buscan como texto: no traen documentos que no los contienen | Por construir (`test_ca02_los_signos_se_buscan_como_texto`) |
-| CA-03 | Según PA-06: crear una sede «belen» donde ya hay «Belén» (y lo mismo en grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno y correos de cuentas) se rechaza con el mensaje de hoy; dos guardados a la vez dejan uno y el otro recibe el mensaje, nunca un error del servidor | Por construir (`test_ca03_lo_repetido_sin_mayusculas_ni_tildes_se_rechaza`) |
+| CA-03 | Crear una sede «belen» donde ya hay «Belén» (y lo mismo en grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno y correos de cuentas) se rechaza con el mensaje de hoy; dos guardados a la vez dejan uno y el otro recibe el mensaje, nunca un error del servidor | Por construir (`test_ca03_lo_repetido_sin_mayusculas_ni_tildes_se_rechaza`) |
 | CA-04 | «Ángela», «andrés» y «Beatriz» se ordenan A-a-B; buscar por cédula pone primero la coincidencia exacta; las derivaciones pendientes salen primero; una fila con un dato vacío queda en el mismo lugar que hoy en las listas que ordenan por ese dato | Por construir (`test_ca04_el_orden_de_las_listas_no_cambia`) |
-| CA-05 | Las fechas y horas copiadas se ven iguales que en MySQL (muestra de marcaciones, casos de derivación y de Seguridad CCTV, supervisiones, estadías y auditoría, comparada una a una en el ensayo); lo guardado después se ve en hora de Bogotá, en 12 h en pantalla y 24 h en los Excel de Nómina; «desde / hasta» incluye todo el día | Por construir (verificación en el ensayo + `test_ca05_las_horas_se_guardan_y_se_ven_en_hora_de_bogota`) |
-| CA-06 | Documentos, carpetas y recepciones abren por la misma dirección que antes; los enlaces `/t/…`, `/d/…` y el de Seguridad CCTV, un QR impreso de los que están en la calle y un enlace de carga vigente funcionan igual | Por construir (verificación en el ensayo y después del corte, con direcciones tomadas de producción) |
 | CA-07 | Una dirección con el identificador mal escrito o cambiado a mano (letras donde va un número, un código de documento incompleto) responde «No encontrado», nunca un error del servidor | Por construir (`test_ca07_una_direccion_mal_escrita_da_no_encontrado`) |
-| CA-08 | Con los mismos filtros, en MySQL y en PostgreSQL dan las mismas cifras: reporte de turnos para Nómina del último mes cerrado, indicadores y Excel de derivaciones, analítica de supervisión (con casos escalados), reporte y Excel de Seguridad CCTV, numerito de cada pestaña de la campana y lista de quién está en turno | Por construir (verificación en el ensayo, lado a lado + `test_ca08_la_analitica_cuenta_los_casos_escalados`) |
 | CA-09 | En PostgreSQL, crear un caso de derivación y uno de Seguridad CCTV da el código siguiente; dos registros al mismo tiempo dan dos códigos distintos, sin error; un código no se repite aunque el anterior esté eliminado (RN-29). Desactivar una sede con personas dentro se rechaza, también si alguien ingresa a la vez | Por construir (`test_ca09_los_codigos_de_los_casos_siguen_sin_repetirse` + verificación de simultaneidad en PostgreSQL) |
 | CA-10 | Usuarios HC: dos fichas con el mismo documento guardadas al mismo tiempo: la segunda recibe el mensaje de documento repetido, no un error | Por construir (`test_ca10_ficha_repetida_a_la_vez_da_el_mensaje`) |
-| CA-11 | Authentik liga el usuario tal cual («ADMINDOCUMENTA» no entra como «adminDocumenta», DOC-22); el ingreso de emergencia encuentra la cuenta por documento, alias o correo como hoy (el correo según PA-06) | Por construir (`test_ca11_el_ingreso_compara_como_hoy`) |
-| CA-12 | Cierre de turnos sin salida, «no registró entrada» y aviso de derivación vencida: sus pruebas pasan en PostgreSQL y, la primera noche después del corte, corren a su hora sin avisos dobles ni cierres que falten | Por construir (pruebas existentes en PostgreSQL + verificación en producción, con DOC-32 CA-25) |
+| CA-11 | Authentik liga el usuario tal cual («ADMINDOCUMENTA» no entra como «adminDocumenta», DOC-22); el ingreso de emergencia encuentra la cuenta por documento, alias o correo como hoy | Por construir (`test_ca11_el_ingreso_compara_como_hoy`) |
 | CA-30 | En PostgreSQL, al atender un caso de derivación vencido, sus avisos salen de la campana de todos los que los tenían, igual que hoy (DOC-20 CA-11); atender no da error | Por construir (`test_ca30_atender_retira_los_avisos_del_caso_en_postgresql`) |
 | CA-31 | En PostgreSQL, el tiempo en calle acepta hasta 65 535 y rechaza negativos, decimales y lo que pase del tope con el mismo mensaje de hoy (DOC-26 CA-11); los minutos tarde y los campos de orden no aceptan negativos; ningún valor que la pantalla deje pasar termina en error 500 | Por construir (`test_ca31_los_numeros_sin_signo_se_validan_igual_en_postgresql`) |
+| CA-22 | La prueba del bloqueo al atender un caso de Seguridad CCTV, que hoy solo corre en MySQL, corre y pasa en PostgreSQL | Por construir (verificación) |
+| CA-40 | La supervisión y su analítica cuentan los casos escalados igual en los dos motores | Por construir (`test_ca40_la_analitica_cuenta_los_casos_escalados`) |
 
-### Migración de los datos
+A esta entrega pertenece además **CA-21** (la suite en PostgreSQL en GitHub Actions; PA-07).
+Si el servidor de pruebas de GitHub no está listo, CA-33 se cumple a mano y CA-21 no la detiene.
+
+### Entrega 2. Datos
 
 | CA | Criterio | Prueba |
 |---|---|---|
+| CA-05 | Las fechas y horas copiadas se ven iguales que en MariaDB (muestra de marcaciones, casos de derivación y de Seguridad CCTV, supervisiones, estadías y auditoría, comparada una a una en el ensayo); lo guardado después se ve en hora de Bogotá, en 12 h en pantalla y 24 h en los Excel de Nómina; «desde / hasta» incluye todo el día | Por construir (verificación en el ensayo + `test_ca05_las_horas_se_guardan_y_se_ven_en_hora_de_bogota`) |
+| CA-06 | Documentos, carpetas y recepciones abren por la misma dirección que antes; los enlaces `/t/…`, `/d/…` y el de Seguridad CCTV, un QR impreso de los que están en la calle y un enlace de carga vigente funcionan igual | Por construir (verificación en el ensayo y después del corte, con direcciones tomadas de producción) |
+| CA-08 | Con los mismos filtros, en MariaDB y en PostgreSQL dan las mismas cifras: reporte de turnos para Nómina del último mes cerrado, indicadores y Excel de derivaciones, analítica de supervisión (con casos escalados), reporte y Excel de Seguridad CCTV, numerito de cada pestaña de la campana y lista de quién está en turno | Por construir (verificación en el ensayo, lado a lado) |
+| ~~CA-45~~ | **Retirado en la 0.11:** validaba la réplica con DMS, que no va (PA-24) | — |
+| CA-54 | En cada ensayo y en el corte, antes de abrir, la copia queda verificada: mismas filas y contenido en cada tabla, horas sin corrimiento, sí/no (unas 32 columnas en 22 tablas, tres con «sin respuesta»), las 6 columnas JSON, números, coordenadas, textos largos completos y contadores que siguen; no se copian sesiones, caché, cola ni el registro de migraciones. Si algo difiere, no se abre. Queda anotado cuánto duró la copia | Por construir (verificación en el ensayo y en el corte) |
 | CA-13 | Hubo al menos un ensayo completo (propuesta: dos) con copia de producción en el lugar de PA-10: conteo de filas tabla por tabla igual; muestra campo por campo igual (textos con tildes, «ñ» y emojis, fechas, horas, JSON, coordenadas); derivaciones y componentes eliminados siguen eliminados; duración del corte medida | Por construir (informe del ensayo, sin datos personales) |
 | CA-14 | Después de la copia, el primer registro nuevo de cada tabla principal (documento, versión, marcación, novedad, caso de derivación y de CCTV, supervisión, ficha, estadía, auditoría, aviso) se guarda sin error y con un número mayor que todos los copiados | Por construir (verificación en el ensayo) |
 | CA-15 | EPP recibidos, «¿Se cumplió?» y «¿Se hizo la derivación?» tienen, en PostgreSQL, el mismo número de Sí, de No y de sin respuesta que en MySQL | Por construir (verificación en el ensayo) |
@@ -465,7 +773,37 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 | CA | Criterio | Prueba |
 |---|---|---|
 | CA-21 | En cada PR hacia `main`, GitHub Actions corre la suite completa en PostgreSQL (versión de PA-03) y, hasta el fin del periodo de vuelta atrás, también en MySQL, cada una con una base creada para esa corrida y borrada al terminar; un PR con una prueba rota no se puede fusionar. En los PR a `develop`, lo que decida Edwar en PA-15 | Por construir (verificación: un PR de ensayo hacia `main` con una prueba rota queda bloqueado, y al terminar la corrida no queda ninguna base de ella) |
-| CA-22 | La suite completa pasa en SQLite y en PostgreSQL; las pruebas que hoy se saltan fuera de MySQL (el bloqueo al atender un caso de Seguridad CCTV) corren en PostgreSQL | Por construir (verificación) |
+
+### Entrega 3. Archivos en S3
+
+| CA | Criterio | Prueba |
+|---|---|---|
+| CA-41 | Con los archivos en S3, documentos, versiones, copias, enlaces de carga, fotos de turnos y de supervisión, soportes y evidencias de casos, carga masiva y fotos de fichas se guardan y se abren idénticos, siguen ahí al reiniciar la tarea y nada queda en su disco; con los archivos en disco todo funciona igual que hoy | Por construir (`test_ca41_…` y verificación en AWS) |
+| CA-42 | Los tres ZIP y los Excel con fotos salen completos; la descarga más grande que Documenta permite pedir termina sin que nada la corte | Por construir (`test_ca42_…` y medición en el ensayo) |
+| CA-43 | Ninguna pantalla, redirección, Excel ni ZIP entrega una dirección del bucket; quien no tiene permiso no recibe el archivo; el bucket no responde sin permiso; no hay llaves en el código, la imagen ni la tarea, y el rol no alcanza otros buckets | Por construir (`test_ca43_…` y verificación en AWS) |
+| CA-44 | Si S3 no responde o niega el acceso, al guardar no queda un registro sin archivo y al abrir sale un aviso en español, sin error del servidor; lo que no se entregó no queda auditado como descargado | Por construir (`test_ca44_…`) |
+| CA-46 | Generar miniaturas no baja del bucket las ya hechas | Por construir (`test_ca46_…`) |
+| CA-47 | Antes de abrir, cada archivo que la base nombra existe en el bucket con el mismo tamaño, también los subidos después de la primera copia; el VPS no puede borrar en el bucket | Por construir (informe del ensayo y del corte) |
+
+### Entrega 4. Documenta en AWS
+
+| CA | Criterio | Prueba |
+|---|---|---|
+| CA-12 | Cierre de turnos sin salida, «no registró entrada», aviso de derivación vencida y miniaturas: sus pruebas pasan en PostgreSQL y en AWS corren a su hora, una sola vez, nunca a la vez que en el VPS; si una deja de correr, sale una alerta | Por construir (pruebas existentes en PostgreSQL + verificación en AWS) |
+| CA-48 | La versión de producción no usa el servidor de desarrollo de PHP, está en `APP_ENV=production` sin detalle de errores, recibe una tanda completa de 300 archivos y avisa si no llega a la base o al bucket | Por construir (verificación en AWS) |
+| CA-49 | Se despliega como diga PA-35, sin sembrar datos; antes de abrir no quedan vulnerabilidades altas o críticas sin atender o sin aceptar por escrito | Por construir (verificación) |
+| CA-50 | El usuario de Documenta no puede leer las bases de PQRSD ni al revés; una base de Documenta se restaura sin tocar la de PQRSD; hay alerta de gasto | Por construir (verificación) |
+
+### Entrega 5. Ensayo, corte y vuelta atrás
+
+| CA | Criterio | Prueba |
+|---|---|---|
+| CA-51 | En el clon no corre el cron, no sale ningún correo, no se escribe en Authentik, solo entran las direcciones de quienes prueban y no usa la base ni el bucket definitivos; al terminar se borran sus datos | Por construir (verificación en el ensayo) |
+| CA-52 | Antes del corte se marcó un turno con un celular y un QR contra AWS | Por construir (verificación en el ensayo) |
+| CA-53 | Durante la vuelta atrás ningún despliegue reabre el servidor viejo; la vuelta se ensayó con datos **y archivos** creados después del corte, y no se pierde ninguno | Por construir (verificación en el ensayo) |
+
+Acompañan además el corte (entrega 5) los criterios CA-17 a CA-20, de la tabla de la entrega 2, y
+CA-23 a CA-29, de las tablas de abajo. CA-16 y CA-21 empiezan en la entrega 1.
 
 ### Ambientes
 
@@ -492,6 +830,8 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 ## Reglas que cambian
 
 - **Reglas de negocio `RN-NN`:** ninguna. La spec exige que todo se comporte igual que hoy.
+- **Constitución (0.10):** además de lo de abajo, la fila «Base de datos» dice MySQL y producción es
+  MariaDB (PA-22); la herramienta de copia pide una excepción al principio IV (PA-23).
 - **Constitución:** la enmienda de arriba (fila «Base de datos», principio VII y, según PA-08, una
   viñeta del VIII), solo si Edwar decide migrar. Lo decide Edwar.
 - **DOC-32:** los cambios de la tabla de arriba. Lo decide Edwar.
@@ -513,6 +853,35 @@ Las pruebas automáticas nuevas corren en PostgreSQL (§7). Las verificaciones s
 - **`docs/architecture/`** (cuando exista): una ADR del cambio de motor.
 
 ## Contradicciones y riesgos
+
+**Nuevas en la 0.10** (ninguna resuelta):
+
+- **Copia de producción en AWS antes del concepto jurídico** (PA-25, PA-26): contradice DOC-32 PA-16
+  y CA-21, esta spec (§5, PA-10, CA-20) y DOC-40.
+- **DOC-32 dice EC2, MySQL y archivos en disco;** F-15 y el ensayo, Fargate, PostgreSQL y S3 (PA-20).
+- **Producción es MariaDB**, no MySQL (constitución «Stack aprobado» y VII; DOC-32) (PA-22). Todo lo
+  que se verificó «contra MySQL» en el piloto no está probado contra MariaDB.
+- **La herramienta de copia no audita** (constitución IV) (PA-23).
+- **Descargas sin auditoría desde antes** (constitución V) (PA-31).
+- **El cron no corre en producción:** RN-20, RN-25 y RN-33 no se cumplen desde el 11-nov (PA-32).
+- **Constitución VIII:** el clon de AWS no es «pruebas» y la imagen del ensayo no salió de GitHub
+  Actions (PA-28, PA-35).
+- **F-15 no excluye el registro de migraciones** de la réplica (§3 bis). Sin efecto desde la 0.11:
+  no hay réplica, y la herramienta de copia ya lo excluye.
+- **(0.11) Quién aprueba.** José comunica que Edwar le dio aprobación completa de DOC-39 y que las
+  decisiones las toma él. `CLAUDE.md` y la constitución (principio II) siguen diciendo que la spec
+  la aprueba Edwar, y PA-13 que prevalece lo escrito. No está en `fuentes/`.
+- **(0.11) El cron apagado en el VPS** (PA-32) mantiene sin cumplirse RN-20, RN-25 y RN-33 hasta que
+  se decida.
+- **(0.11) Los datos se apartan de F-15** (copia única, sin DMS), que José había comunicado que
+  Edwar quería seguir (PA-01).
+- **F-15 pide construir la copia inversa;** la herramienta del piloto ya copia en los dos sentidos,
+  probada con MySQL, no con MariaDB ni con los archivos.
+- **Tres cambios la misma noche** (motor, proveedor y archivos): si algo falla, cuesta saber cuál.
+- **El binlog vive en un MariaDB compartido** y el reinicio del 24-dic no tiene causa confirmada.
+- **La brecha de archivos crece** unos mil por día mientras no exista el servicio de subida.
+
+**Anteriores:**
 
 - **Constitución, «Stack aprobado» y principio VII:** dicen MySQL. Esta spec propone la enmienda y
   no modifica `constitution.md`. Edwar la aprueba.
@@ -688,15 +1057,41 @@ mientras no las escriba o las ratifique al aprobar esta spec, PA-13):
 - **Límite de conexiones:** las lecturas y la regla (si el pico pasa de 20, el límite es pico × 1,5)
   están en la guía de despliegue, 2.3, en la rama de ensayo.
 
+**Aprobación y decisiones del 2026-12-25 (lo comunica José; no están en `fuentes/`):**
+
+- **Edwar le dio a José aprobación completa de DOC-39, y las decisiones las toma José.** Se relaciona
+  con PA-13 (prevalece lo escrito sobre lo dicho de palabra), que queda como está.
+- **José:** los datos pasan con una copia única en la ventana del corte (`datos:copiar`, arreglo H),
+  sin réplica con DMS (PA-24; antes, C-11).
+- **José:** el cron sigue apagado en el VPS; se decide junto con las miniaturas al revisar las
+  entregas 3 y 4 (PA-32, C-14).
+- **José:** C-12, C-13 y C-14 pasan a criterios o preguntas abiertas en esa misma revisión de las
+  entregas 3 y 4.
+- **José:** el tamaño de envío es el de esta spec, **150 MB por tanda** (§4-A; C-15).
+- **José: acepta las propuestas de PA-04, PA-05, PA-06, PA-07, PA-08, PA-21, PA-22 y PA-23**, con
+  tres precisiones: el arquitecto parte de la técnica del arreglo D salvo que haya una razón para
+  cambiarla (PA-04); la suite y `datos:copiar` se corren contra MariaDB 10.11 antes de `main`, sin
+  tocar la constitución (PA-22); y la copia no audita, con constancia de cada copia (fecha, quién y
+  filas) en el historial de esta spec (PA-23).
+- **José: la entrega 1 queda aprobada.** El resto de la spec sigue en Borrador.
+- **José:** la actualización de seguridad de Laravel no espera a la mudanza y va por su cuenta,
+  fuera de DOC-39 (PA-36, resuelta en parte).
+
+**Comunicado por José, pendiente de quedar escrito en `fuentes/`** (no son decisiones mientras
+tanto):
+
+- Edwar: seguir el esquema F-15 (PA-01).
+- Edwar, 2026-12-24: aplazar el concepto jurídico (DOC-32 PA-16) y empezar la subida de los
+  archivos de producción (PA-25, PA-26).
+- Edwar, 2026-12-24: aprobó la spec y el plan de DOC-40, con sus cuatro PA.
+
 **Propuesto y pendiente de Edwar** (no son decisiones todavía):
 
 - Si se migra, cuándo y en qué orden: **sin propuesta**; lo decide Edwar con el resultado del
   piloto (PA-01).
 - EC2 con Docker y RDS para PostgreSQL, no Fargate (PA-02).
-- Búsqueda y repetidos como hoy, sin distinguir mayúsculas ni tildes (PA-05, PA-06).
-- SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria en los PR a
-  `main` (PA-07); en los PR a `develop`, desde que pruebas pase a PostgreSQL (PA-15).
-- No editar migraciones desplegadas; punto de partida del esquema si hace falta (PA-08).
+- En los PR a `develop`, la suite en PostgreSQL desde que pruebas pase a ese motor (PA-15).
+- *(PA-05 a PA-08 salieron de esta lista en la 0.12: ver las decisiones del 2026-12-25.)*
 
 ## Candidatos para la siguiente versión
 
@@ -708,6 +1103,27 @@ mientras no las escriba o las ratifique al aprobar esta spec, PA-13):
 | C-04 | Revisar si la auditoría y la configuración de los componentes ganan algo con el tipo JSON propio de PostgreSQL, si algún día se busca dentro de ellas |
 | C-05 | **Hallazgo para DOC-37, fuera del piloto; no depende del motor.** Al revisar si el nombre de un componente ya existe, no se cuentan los componentes eliminados (`Componentes::nombreUnico` no usa `withTrashed`), pero la regla de la base que impide repetir el nombre en la dependencia (índice único `(dependencia_id, slug)`) sí los cuenta. Cuando exista la acción de eliminar, crear un componente con el nombre de uno eliminado dará error del servidor en vez de «Ya existe un componente con ese nombre». Se lleva a DOC-37. **Lo toman en DOC-37** (revisión del 2026-12-18): sale del alcance de esta spec |
 | C-06 | **Spec corta aparte, para después del lunes 2026-12-21:** que el `DatabaseSeeder` deje de crear una contraseña fija en la cuenta de demostración. No depende del motor |
+
+**De la 0.10** (de DOC-40, rama `ensayo/aws`, y F-15):
+
+| C | Candidato |
+|---|---|
+| C-07 | La página de error del servidor sale en inglés (DOC-40 C-07) |
+| C-08 | Sin Authentik configurado, el botón de la cuenta institucional da error del servidor (DOC-40 C-12). No pasa en producción |
+| C-09 | Armar los ZIP y Excel grandes aparte y avisar por la campana (DOC-32 C-01; ver PA-30) |
+| C-10 | Al cerrar la vuelta atrás: subir el tiempo del DNS, borrar el clon y el bucket de pruebas, retirar la identidad de subida del VPS y apagar o no el binlog, según PA-39 |
+
+**Insumos del 2026-12-25, posteriores a la 0.10.** **No cambian el alcance, los criterios, las
+decisiones ni la entrega 1**, y no resuelven ninguna pregunta abierta.
+
+| C | Candidato |
+|---|---|
+| C-11 | **Pasó a decisión en la 0.11** (José, 2026-12-25; PA-24 resuelta). **Copia única en la ventana en vez de DMS.** Texto de cuando era candidato: AWS recomienda `datos:copiar` (arreglo H) en la ventana del corte: menos de USD 1, frente a USD 20 a 34 al mes y 3 a 5 días de trabajo de la réplica; a cambio, el rato sin escritura del corte pasa de 5 a 15 minutos a entre 30 y 60 (lo informa AWS, lo comunica José). Cambia el plan de F-15: **lo decide Edwar**, y José ya le preguntó (lo comunica José). Si va la copia única, CA-45 no aplica, y el tiempo cuenta para la franja (PA-38) |
+| C-12 | **Pasa a criterio o PA al revisar las entregas 3 y 4** (José, 2026-12-25). **La llave de la aplicación (`APP_KEY`) de producción tiene que llegar a AWS** (entregas 4 y 5). Los enlaces de carga y de turnos guardan su código cifrado con ella. Con otra llave, los enlaces ya repartidos siguen entrando (se buscan por una huella SHA-256), pero Documenta no puede volver a mostrarlos (lo comunica José). Leyendo el código, tampoco valdrían los enlaces firmados ya repartidos, como el PDF de 30 días del reporte de derivaciones (CA-06). La llave se lleva **a mano**, sin pasar por el repositorio ni por ninguna IA |
+| C-13 | **Pasa a criterio o PA al revisar las entregas 3 y 4** (José, 2026-12-25). **La imagen de producción necesita las extensiones de los dos motores**, `pdo_pgsql` y `pdo_mysql`, para la tarea de copia y la copia de regreso (entregas 4 y 5). La imagen del ensayo instala `intl`, `zip`, `gd` y `pdo_pgsql`, sin `pdo_mysql`, en las ramas `ensayo/aws` y `ensayo/postgresql` (lo comunica José; comprobado en el archivo de las dos ramas el 2026-12-25). Toca también la lista de extensiones de `CLAUDE.md` |
+| C-14 | **Pasa a criterio o PA al revisar las entregas 3 y 4; el cron sigue apagado en el VPS** (José, 2026-12-25; PA-32). **Miniaturas con S3** (entrega 3, CA-46, DOC-40 C-08). La tarea de cada 10 minutos recorre todas las versiones que son foto, sin tope. En producción no hay miniaturas guardadas y el cron está apagado desde el 11-nov (lo comunica José). Con S3, cada pasada hace al menos una consulta por foto, y la primera lee todas las fotos completas. **Hay que definirlo antes de encender el programador en AWS, y también antes de que Edwar encienda el cron en el VPS** (PA-32, que sigue abierta) |
+| C-15 | **Decidido (José, 2026-12-25): 150 MB por tanda, como dice §4-A.** **Si se usa nginx**, `client_max_body_size` de 64 MB o más; por defecto es 1 MB (lo comunica José; entrega 4). **Ojo:** 64 MB no alcanza para lo que ya pide §4-A, una tanda completa de hasta 150 MB (RN-10, DOC-32 PA-05): vale lo de §4-A. **Nota para el arquitecto de la entrega 4** (pedida por José, 2026-12-25): además del tamaño (más de 150 MB por petición), **revisar los tiempos**: el balanceador corta a los 60 s sin tráfico, nginx tiene su límite en `fastcgi_read_timeout` y PHP el suyo en `max_execution_time`. Va con los ZIP grandes (PA-30, CA-42) |
+| C-16 | **El programador de tareas en AWS** (entrega 4, §4-B): un servicio pequeño con `schedule:work`, USD 7,21 al mes, porque el aviso de derivación vencida corre cada minuto (lo comunica José). Cuenta para el presupuesto compartido (PA-37) y debe cumplir que cada tarea corra una sola vez (CA-12) |
 
 ## Resultado del piloto local
 
@@ -857,6 +1273,9 @@ pruebas en PostgreSQL de los PR a `main` las pide CA-21.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.12 | 2026-12-25 | **La entrega 1 queda aprobada** por José, con la aprobación que le dio Edwar (lo comunica José; no está en `fuentes/`). PA-04, 05, 06, 07, 08, 21, 22 y 23 resueltas. PA-36 resuelta en parte (Laravel no espera a la mudanza). Nota de tiempos en C-15. En los criterios de la entrega 1 solo se quitó el «según PA-0X». El resto de la spec sigue en Borrador. Redactó el especificador |
+| 0.11 | 2026-12-25 | **Lo comunica José:** Edwar le dio aprobación completa de DOC-39 y las decisiones las toma él (no está en `fuentes/`). Decisiones de José: copia única en la ventana con `datos:copiar`, sin DMS (PA-24 resuelta, CA-45 retirado, CA-54 nuevo, corte de 30 a 60 minutos); el cron sigue apagado en el VPS (PA-32, sigue abierta); C-12 a C-14 pasan a criterio o PA al revisar las entregas 3 y 4; 150 MB por tanda (C-15). PA-39 nueva (binlog). Ajustadas PA-26, PA-27, PA-37 y PA-38. **Entrega 1, sus criterios y sus preguntas, sin cambios.** Redactó el especificador |
+| 0.10 | 2026-12-25 | **La spec cubre la mudanza completa y sale por entregas** (pedido de José). Entra F-15, lo medido en producción y lo ya hecho (lo comunica José). Entrega 1 (arreglos A a J sin F ni G) aprobable sola, con CA-32 a CA-40 y los CA-01 a 04, 07, 09 a 11, 22, 30 y 31. Dos caminos para los datos (DMS o `datos:copiar`), archivos en S3, tareas programadas, versión de producción, lo compartido, pruebas y corte. PA-20 a PA-38 (sin PA-33) y CA-41 a CA-53. Se deja a la vista la copia de producción hecha antes del concepto jurídico. **Nada queda aprobado.** Después, el mismo día, candidatos C-11 a C-16 con los insumos de José (algunos informados por AWS): no cambian el alcance, los criterios ni la entrega 1. Redactó el especificador |
 | 0.9 | 2026-12-18 | **Decisiones de Edwar, 2026-12-18, por escrito.** (1) Autoriza los arreglos A a J de la rama de ensayo, solo allí; ya no es un comunicado de palabra. (2) PA-03 resuelta: PostgreSQL 18 en todos los ambientes; la versión y la región del RDS las lee en la consola de AWS. (3) PA-10 resuelta como proponía la spec. (4) PA-01 sigue abierta; la decide la semana del 21 de diciembre con el piloto completo. (5) Lecturas de conexiones y regla (pico sobre 20: pico × 1,5) en la guía de despliegue. (6) Cuenta de demostración del seeder: pendiente de su confirmación; candidato C-06. **Sin cambios en los criterios de aceptación.** Edwar decide; redactó el especificador |
 | 0.8 | 2026-12-18 | **La sección 2, repetida con lo que llegó a `develop` el 2026-12-18** (commit `273d71b`: CLI-05 y CLI-11 a CLI-14 de DOC-37). Las 67 migraciones, de cero y revertidas, sin error. Sin los arreglos, en PostgreSQL fallan las mismas 50 y 3 de las 19 pruebas nuevas, por las causas 1 y 3 ya conocidas; ninguna causa nueva. Con los arreglos, 1480 de 1480. En SQLite no falla ninguna. La repetición queda como tarea de Brandon para cada entrega nueva de DOC-37 y DOC-38. **Sin cambios en el estado, las preguntas abiertas ni los criterios de aceptación** |
 | 0.7 | 2026-12-18 | **El recorrido a mano de Brandon, hecho** (rama `ensayo/postgresql` con los arreglos, PostgreSQL 18.7): la derivación DC-001 creada y atendida, el caso de Seguridad CCTV-001 creado y atendido, la sede con personas dentro rechazada y la sede vacía desactivada y vuelta a activar; todo como se esperaba, con los registros de la auditoría. La carga masiva no se pudo probar a mano: se cerró el 2026-11-30. La causa 3 suma que la atención quedó completa. Queda una tarea de Brandon: la sección 2. **Sin cambios en el estado, las preguntas abiertas ni los criterios de aceptación** |
