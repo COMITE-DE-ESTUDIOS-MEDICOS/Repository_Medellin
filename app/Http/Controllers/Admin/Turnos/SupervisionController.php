@@ -80,7 +80,7 @@ class SupervisionController extends Controller
         $porDinamizador = collect(['dinamizador1_id', 'dinamizador2_id'])
             ->flatMap(fn ($columna) => $base()->whereNotNull($columna)
                 ->selectRaw("{$columna} as id, count(*) as visitas, sum({$promedio}) as suma, sum(calificacion_global) as suma_global, max(visita_at) as ultima")
-                ->groupBy($columna)->get())
+                ->groupBy($columna)->orderBy($columna)->get())
             ->groupBy('id')
             ->map(fn ($filas) => [
                 'visitas' => $filas->sum('visitas'),
@@ -95,13 +95,16 @@ class SupervisionController extends Controller
 
         $supervisores = $base()
             ->selectRaw("supervisor_nombre as nombre, count(*) as visitas, avg({$promedio}) as promedio, avg(calificacion_global) as global")
-            ->groupBy('supervisor_id', 'supervisor_nombre')->get()
+            ->groupBy('supervisor_id', 'supervisor_nombre')
+            ->orderBy('supervisor_nombre')->orderBy('supervisor_id')->get()
             ->sortByDesc('visitas')->values();
 
         $nombresNodo = Nodo::withoutGlobalScopes()->pluck('nombre', 'id');
         $nodos = $base()
             ->selectRaw("nodo_id, count(*) as visitas, avg({$promedio}) as promedio, sum({$relevante}) as relevantes")
-            ->groupBy('nodo_id')->get()
+            ->groupBy('nodo_id')
+            // «Sin nodo» primero, como lo deja MariaDB; PostgreSQL lo pondría al final.
+            ->orderByRaw('nodo_id is not null')->orderBy('nodo_id')->get()
             ->map(fn ($n) => ['nodo' => $nombresNodo[$n->nodo_id] ?? 'Sin nodo', 'visitas' => (int) $n->visitas, 'promedio' => round((float) $n->promedio, 2), 'relevantes' => (int) $n->relevantes])
             ->sortBy('promedio')->values();
 
@@ -216,6 +219,6 @@ class SupervisionController extends Controller
                 $q->where(fn ($q) => $q->whereHas('dinamizador1', fn ($d) => $d->where('documento', $cc))
                     ->orWhereHas('dinamizador2', fn ($d) => $d->where('documento', $cc)));
             })
-            ->latest('visita_at');
+            ->latest('visita_at')->latest('id');
     }
 }

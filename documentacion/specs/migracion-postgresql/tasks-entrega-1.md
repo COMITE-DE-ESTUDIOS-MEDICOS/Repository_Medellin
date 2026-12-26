@@ -1,6 +1,6 @@
 # DOC-39, entrega 1 «Compatibilidad con los dos motores»: tareas
 
-Plan: [plan-entrega-1.md](plan-entrega-1.md). Spec: [spec.md](spec.md) v0.17. Las pruebas nuevas van
+Plan: [plan-entrega-1.md](plan-entrega-1.md). Spec: [spec.md](spec.md) v0.18. Las pruebas nuevas van
 en `tests/Feature/Compatibilidad/`. Toda tarea termina con sus pruebas en SQLite, MariaDB 10.11 y
 PostgreSQL 18 (con `--filter`) y con Pint sobre sus archivos. Ningún agente hace commit: la sesión
 principal hace uno local por cada pasada de `qa` aprobada (plan §7).
@@ -16,20 +16,27 @@ principal hace uno local por cada pasada de `qa` aprobada (plan §7).
 | CMP-06 | Paso 3 (D), **opción d** (plan §2, «La búsqueda»). **Ya existen, sin commit**, cuatro archivos: `app/Support/IntercalacionPostgres.php` (queda igual; se ajusta su comentario: las búsquedas van por la macro), `database/migrations/2026_12_26_000002_…` (suma `create extension if not exists unaccent` con mensaje claro si falla; `down` no la borra), `IntercalacionTest.php` (se amplía) y `MigracionesSoloPostgresqlTest.php` (igual). **Se suma:** macros `whereTexto` y `orWhereTexto` (`lower(unaccent(col::text collate "default"))` en PostgreSQL; `like` de hoy en los demás); las 35 comparaciones de los 13 archivos; las 4 columnas `->searchable()` con `query:` (`$query`, `$search`); `Documento::patronLike` y `ESCAPE_LIKE` públicos y fuera `comparacionLike`. **Pruebas:** `test_ca01_los_buscadores_…` con un texto **guardado** en mayúsculas con tilde y ñ («JOSÉ PEÑA») y, una vez, sobre una base con `LC_CTYPE` «C»; `test_ca01_ninguna_busqueda_usa_like_fuera_de_la_macro` (plan §2: `like`, `searchable()` sin `query:`, y muestra que lo detecta); `test_ca01_sin_permiso_para_crear_unaccent_la_migracion_falla_con_un_mensaje_claro` (solo PostgreSQL); `test_ca02_los_signos_se_buscan_como_texto` también en una columna de Filament; `test_ca03_…`, `test_ca04_…`, `test_ca11_…`, `test_ca36_…` y `test_ca32_las_migraciones_no_hacen_nada_fuera_de_postgresql` se conservan. **Medición** de rapidez una vez (plan §4), ninguna búsqueda sobre 1 s | CA-01 a 04, 11, 32, 36 | backend | Hecha (2026-12-26): qa 3b lista en la segunda vuelta (corregido «¡» y los demás signos que `unaccent` vuelve `!`, `%`, `_` o `\`; prueba del SQL de la macro), commit de la pasada 3b. **La medición no cumple 1 s en documentos ni auditoría: decide José** (plan §4) |
 | CMP-07 | Guardados a la vez en grupos de custodia, tipos de documento, puntos críticos, tipos de turno y cuentas (correo, documento, alias): mensaje de la regla en vez de error. No está en el piloto. Amplía `test_ca03_…`. Tras CMP-06 | CA-03 | backend | Hecha (2026-12-26): qa 3b lista en la segunda vuelta (corregido el 500 en MariaDB al dar acceso a la vez desde dos dependencias: la transacción se repite una vez), commit de la pasada 3b |
 | CMP-08 | Vacíos donde hoy al ordenar: último acceso (`Livewire\Usuarios`), comuna (`SeguridadCctv\Casos`), nodo (`Turnos\PuntosCriticos`). Amplía `test_ca04_…` subiendo y bajando. No está en el piloto. Tras CMP-07 | CA-04 | backend | Hecha (2026-12-26): qa 3b lista, commit de la pasada 3b |
-| CMP-09 | Paso 4 (I): desempate por `id` en los 11 controladores, más `Jornadas` y las tablas agrupadas de supervisión y derivaciones. Prueba `test_ca37_los_empates_salen_siempre_igual` (pantalla, Excel y dos páginas sin repetir ni faltar; también una tabla de Filament). Tras CMP-08 y la qa 3b | CA-37 | backend | Pendiente |
+| CMP-09 | Paso 4 (I): desempate por `id` en los 11 controladores, más `Jornadas` y las tablas agrupadas de supervisión y derivaciones, y dos más (plan §2, paso 4): «nodos sin responder» (`orderBy('id')` en `pendientes`) y la ficha de persona de campo (`ultimaId` y marcas sueltas, desempate por `id`). Prueba `test_ca37_los_empates_salen_siempre_igual` (pantalla, Excel y dos páginas sin repetir ni faltar; también una tabla de Filament). Tras CMP-08 y la qa 3b | CA-37 | backend | Hecha (2026-12-26): qa 4 lista en la segunda vuelta (sumados el Excel «Resumen mensual» de marcaciones, las anuladas y las novedades de la ficha), commit de la pasada 4 |
 | CMP-10 | Paso 5 (H): `datos:copiar`, conexión `copia`, leer solo la base de la conexión en MySQL y MariaDB. Pruebas `test_ca38_la_copia_queda_igual_de_ida_y_de_vuelta` y `test_ca39_la_copia_no_deja_datos_a_medias` (con las 9 del piloto y que no salga la contraseña). Tras CMP-01; en paralelo con el resto | CA-38, CA-39 | backend | Hecha (2026-12-25): qa 1 lista (veredicto final), commit `2fe1910`; `CopiarDatosTest` se repite en la qa 3b (con CMP-06) y la copia en CMP-12 |
-| CMP-11 | `pdo_pgsql` en la lista de producción de `CLAUDE.md` (**con autorización de José**) y `docs/COMPATIBILIDAD-MOTORES.md`: toda búsqueda de texto usa la macro, nunca `like` directo; la extensión `unaccent`; el `CHECK` en cada columna «sin signo» nueva; las variables `COPIA_DB_*`. Tras CMP-09 (y CMP-06 y 10) | Alcance de la entrega | backend | Pendiente |
+| CMP-11 | `pdo_pgsql` en la lista de producción de `CLAUDE.md` (**con autorización de José**) y `docs/COMPATIBILIDAD-MOTORES.md`: toda búsqueda de texto usa la macro, nunca `like` directo; la extensión `unaccent`; el `CHECK` en cada columna «sin signo» nueva; las variables `COPIA_DB_*`. Tras CMP-09 (y CMP-06 y 10) | Alcance de la entrega | backend | Hecha (2026-12-26): qa 4 lista en la segunda vuelta (corregido `COPIA_DB_URL`: con PostgreSQL también va `COPIA_DB_CONNECTION=pgsql`), commit de la pasada 4 |
 | CMP-12 | Verificación (plan §4): tres suites completas con sus omitidas, CA-32 sobre MariaDB con datos, `datos:copiar` de ida y vuelta, simultaneidad, **cinco casos a la vez en PostgreSQL (si falla alguno, se detiene y se escribe)**, **rapidez con volumen y datos inventados** (plan §4: 60 000 documentos, 250 000 de auditoría; ninguna sobre 1 s), resultados aquí y constancia de las copias en el historial de la spec (la escribe el `especificador`). Tras CMP-09, 10 y 11 | CA-01, 09, 22, 32, 33, 38 | backend | Pendiente. **La rapidez espera la decisión de José** (plan §4, «Decisión pendiente»): documentos y auditoría pasan hoy de 1 s; medir con 20 tipos de turno, no 200 |
 | CMP-13 | Flujo «Pruebas» con PostgreSQL 18 y MariaDB 10.11 (plan §5). **Bloqueada** hasta que `chore/ci-runner-propio` esté en `develop`; no detiene la entrega | CA-21, CA-16 | backend | Bloqueada |
 
-**Pasadas de `qa`** (plan §6): 1 (CMP-01, 02 y 10), 2 (CMP-03 y 04) y 3a (CMP-05 sola), hechas.
-**3b:** CMP-06, 07 y 08. **4:** CMP-09 y 11. **Final:** CMP-12, antes del PR.
+**Pasadas de `qa`** (plan §6): 1 (CMP-01, 02 y 10), 2 (CMP-03 y 04), 3a (CMP-05 sola) y 3b
+(CMP-06, 07 y 08, commit `24a9d47`) y 4 (CMP-09 y 11), hechas. **Final:** CMP-12, antes del PR.
 
 **Suites completas tras qa 1** (2026-12-26, sobre una copia idéntica a los archivos de la pasada 1):
 SQLite 1482 pruebas, 0 fallas, 9 omitidas (2 min 31 s); MariaDB 10.11 1482, 0 fallas, 3 omitidas
 (9 min 31 s); PostgreSQL 18 1482, 13 errores y 14 fallas (8 min 41 s), todas de tareas siguientes:
 `boolean = integer` y `text ->>` (CMP-03), número fuera de rango en bigint (CMP-04), `65535` en
 smallint (CMP-05), sus cascadas `25P02` y buscar por nombre (CMP-06). Ninguna de la pasada 1.
+
+**Suites completas tras qa 3b** (2026-12-26, sobre una copia idéntica al commit `24a9d47`): SQLite
+1510 pruebas, 0 fallas, 24 omitidas (4 min 23 s); MariaDB 10.11 1510, 0 fallas, 7 omitidas (11 min
+52 s); **PostgreSQL 18 1510, 0 fallas**, 1 omitida (11 min 29 s). Omitidas en MariaDB: 6 propias de
+PostgreSQL (macro, `unaccent`, intercalación, secuencias de la copia) y el cruce de sede y egreso
+(1213 ya hoy, plan §8). En PostgreSQL: `test_ca32_…`, porque allí las migraciones sí actúan. En
+SQLite: las de motor (tildes, intercalación, simultaneidad, bloqueo, copia, números sin signo).
 
 ## Verificaciones (las llena CMP-12)
 

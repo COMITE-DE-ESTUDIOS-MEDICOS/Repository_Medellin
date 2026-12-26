@@ -96,7 +96,7 @@ class DerivacionController extends Controller
         $meta = Derivacion::META_MINUTOS;
         $cuenta = 'count(*) as total, sum(case when tiempo_respuesta_min <= ? then 1 else 0 end) as a_tiempo, avg(tiempo_respuesta_min) as promedio';
 
-        $pendientes = $base()->where('estado', Derivacion::PENDIENTE)->with('nodo')->get();
+        $pendientes = $base()->where('estado', Derivacion::PENDIENTE)->with('nodo')->orderBy('id')->get();
         $solucionadas = $base()->where('estado', Derivacion::SOLUCIONADA)->toBase()->selectRaw($cuenta, [$meta])->first();
 
         return [
@@ -113,7 +113,8 @@ class DerivacionController extends Controller
             // anteriores los respondía un líder: su nombre sigue en la ficha y en el Excel.
             'personas' => $base()->where('estado', Derivacion::SOLUCIONADA)->whereNotNull('numero')->toBase()
                 ->selectRaw("nombre, cedula, {$cuenta}", [$meta])
-                ->groupBy('colaborador_id', 'nombre', 'cedula')->orderByDesc('total')->get(),
+                ->groupBy('colaborador_id', 'nombre', 'cedula')->orderByDesc('total')
+                ->orderBy('nombre')->orderBy('colaborador_id')->orderBy('cedula')->get(),
         ];
     }
 
@@ -563,7 +564,8 @@ class DerivacionController extends Controller
             })
             ->orderByRaw('estado = ? desc', [Derivacion::PENDIENTE])
             ->orderByDesc('fecha_requerimiento')
-            ->orderByDesc('hora_requerimiento');
+            ->orderByDesc('hora_requerimiento')
+            ->orderByDesc('id');
     }
 
     protected function nombreArchivo(Request $request, string $extension): string

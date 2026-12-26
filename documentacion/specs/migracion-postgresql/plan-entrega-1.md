@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Spec | [spec.md](spec.md) v0.17, entrega 1 **aprobada** (José, 2026-12-25, con la aprobación que le dio Edwar); PA-04 resuelta (José, 2026-12-26) |
+| Spec | [spec.md](spec.md) v0.18, entrega 1 **aprobada** (José, 2026-12-25, con la aprobación que le dio Edwar); PA-04 resuelta (José, 2026-12-26) |
 | Tareas | [tasks-entrega-1.md](tasks-entrega-1.md) (prefijo `CMP-`) |
 | Criterios | CA-32 a CA-40; CA-01 a 04, 07, 09 a 11, 22, 30, 31; CA-21 |
 | Parte de | `origin/ensayo/postgresql` (arreglos A a J, sin F ni G). **No se fusiona: se rehace** |
@@ -192,14 +192,17 @@ registro y la atención del último caso esperan y pueden pasar los 50 s. Su pla
   nada fuera de PostgreSQL). No se usa `->collation('documenta_ci_ai')`: en MariaDB fallaría.
 - La lista de columnas no está escrita a mano: sale del esquema al correr la migración.
 - Quedan fuera las tablas del framework y `password`, `remember_token`, `authentik_id`,
-  `authentik_sub`, `hash`, `ruta`, `token_cifrado`: se comparan tal cual, como en el piloto.
+  `authentik_sub`, `hash`, `token_hash`, `token_cifrado`, `ruta`: se comparan tal cual.
 - CMP-06 trae también las pruebas de buscar, repetir, ordenar e ingreso (CA-01 a 04, 11, 36).
 - **C, aceptado** (José, 2026-12-26): el campo «Orden» de los tipos de turno ya no acepta decimales.
 - CMP-07 (nuevo): cada guardado de la fila 1 de la sección 1 atrapa
   `UniqueConstraintViolationException` y muestra el mensaje que ya da su regla de validación. La
   escritura va en `DB::transaction` y el error se atrapa **fuera** (en PostgreSQL, si no, todo lo que
   sigue falla). La prueba provoca la carrera metiendo la fila repetida entre la validación y el
-  guardado.
+  guardado. Al dar de alta una cuenta (`Admin\UsuarioController::store`) también se revalida y, si no
+  hay mensaje que dar porque otra dependencia acaba de crear la cuenta, la transacción se repite una
+  vez: corrige el 500 en MariaDB al dar acceso a la vez desde dos dependencias
+  (`QaCuentaSimultaneaTest` y `QaAltaSimultaneaVariantesTest`).
 - CMP-08 (nuevo): en las tres columnas, `->sortable(query: …)` que ordena primero por «está vacío»
   para dejar el vacío donde lo deja MariaDB (primero al subir, último al bajar).
 
@@ -232,19 +235,22 @@ orWhereTexto(string $columna, string $patron, ?string $escape = null)
 
 | Motor | SQL (la columna, siempre envuelta por la gramática) |
 |---|---|
-| PostgreSQL | `lower(unaccent(col::text collate "default")) like lower(unaccent(?))` |
+| PostgreSQL | `lower(unaccent(col::text collate "default")) like (patrón pasado por unaccent letra a letra y luego por lower)` |
 | MariaDB y SQLite | `col like ?`, la consulta de hoy |
 
-Con `$escape` se añade `escape '!'`. El patrón lo arma quien llama, como hoy: **la macro no escapa
-ni cambia nada**, así que en los signos cada buscador sigue haciendo lo que hace (en PostgreSQL y
-MariaDB, sin `escape` declarado, `\` escapa en los dos).
+Con `$escape` se añade `escape '!'`. El patrón lo arma quien llama, como hoy (en PostgreSQL y
+MariaDB, sin `escape` declarado, `\` escapa en los dos). En MariaDB y SQLite la macro no lo cambia.
+En PostgreSQL una subconsulta lo pasa por `unaccent` letra a letra: los `! % _ \` que puso quien
+llama quedan como llegan, y lo que `unaccent` produzca de cualquier otro carácter se escapa con el
+escape de ese buscador (`!`, o `\` si no declara ninguno). Después se aplica `lower`.
 
 **Escape del patrón y `Documento`.** `Documento::patronLike()` y `ESCAPE_LIKE` (`!`) pasan a
 públicos; `comparacionLike()` **desaparece** y `scopeBuscar` llama a
-`whereTexto('documentos.nombre', $like, Documento::ESCAPE_LIKE)` y `orWhereTexto(…)`. `unaccent`
-corre sobre el patrón ya escapado: no toca `!`, `%`, `_` ni `\` (comprobado). Solo convierte sus
-versiones de ancho completo (`！ ％ ＿ ＼`) en los signos: quien las teclee ensancha su propia
-búsqueda, sin error (el patrón de los buscadores termina en `%`) y sin ver nada que no le toque.
+`whereTexto('documentos.nombre', $like, Documento::ESCAPE_LIKE)` y `orWhereTexto(…)`. En
+PostgreSQL 18, `unaccent` no solo convierte los signos de ancho completo (`！ ％ ＿ ＼`): también
+`¡ ‼ ⁈ ⁉ ︕ ﹗` en `!`, `∖ ﹨` en `\` y `﹪` en `%`, y «¡» es un signo normal en español. Por eso
+se escapa la salida de `unaccent`: se buscan como texto. Lo cubren `QaSignosDeAperturaTest` y las
+pruebas de `BusquedaPorLaMacroTest`.
 
 **Por qué `lower(unaccent(x))` y no `unaccent(lower(x))`** (nota de José; medido el 2026-12-26):
 
@@ -297,7 +303,7 @@ en los tres motores) revisa `app/` y `routes/`:
 La prueba aplica su propio revisor a un fragmento con cada falta, para mostrar que la detecta. Lo que
 no ve: SQL armado por partes o dentro de `vendor`.
 
-**La extensión.** Va en `2026_12_26_000002` (sin commit ni despliegue; así siguen siendo **dos**
+**La extensión.** Va en `2026_12_26_000002` (con commit `24a9d47`, sin desplegar; así siguen siendo **dos**
 migraciones, como dicen CA-32 y la spec), antes de `aplicar()`, no dentro de él:
 
 - `up()`: si el motor no es `pgsql`, nada. Si lo es, `create extension if not exists unaccent`; si
@@ -320,6 +326,13 @@ migraciones, como dicen CA-32 y la spec), antes de `aplicar()`, no dentro de él
 - Además: `orderBy('id')` en `Jornadas`; `orderBy` por las columnas agrupadas (nombre e
   identificador) en las consultas de `SupervisionController::analitica` y en la de personas de
   `DerivacionController::trazabilidad`. El criterio principal no cambia.
+- Dos empates que el piloto no tiene y también son de CA-37:
+  - `DerivacionController::trazabilidad`: `->orderBy('id')` en la consulta de `pendientes`. «Nodos
+    sin responder» se agrupa y ordena en PHP, así que a igual antigüedad queda primero el nodo del
+    caso registrado antes.
+  - `ColaboradorController`, ficha: `ultimaId` pasa a `->latest('marcada_at')->latest('id')`, y la
+    consulta de `$vigentes` (de donde sale la lista de marcas sueltas) lleva `->orderByDesc('id')`.
+    A igual hora gana la marca registrada después.
 
 ### Paso 5 · H (CMP-10)
 
@@ -597,7 +610,8 @@ CMP-01 -> CMP-02 -> [qa 1] -> CMP-03 | CMP-04 -> [qa 2] -> CMP-05 -> [qa 3a]
 CMP-10 fue en la pasada 1. CMP-13, cuando exista el flujo.
 ```
 
-- **Hechas y revisadas, con commit local:** CMP-01 a 05 y CMP-10 (pasadas 1, 2 y 3a).
+- **Hechas y revisadas, con commit local:** CMP-01 a 08 y CMP-10 (pasada 1, `2fe1910`; 2, `2e291ee`;
+  3a, `dff3b98`; 3b, `24a9d47`).
 - **Pasada 3b:** CMP-06, 07 y 08. **Pasada 4:** CMP-09 y 11. **Pasada final:** CMP-12.
 - CMP-07 y CMP-08 comparten `Livewire\Turnos\PuntosCriticos`; CMP-06 cambia además las tablas que
   tocan las dos, y CMP-09 controladores que tocó CMP-06: van en ese orden.
@@ -637,8 +651,11 @@ a `main`. Ojo: ese PR lleva todo lo que `develop` tenga y `main` no (hoy, parte 
 | Un error de la copia en MariaDB puede imprimir el valor repetido (un correo) | La salida de la copia no se pega en documentos ni en IA externas |
 | **`unaccent` en el RDS:** que no esté permitida o que la cuenta de Documenta no tenga `CREATE` en su base | **Por confirmar con AWS** (José). La migración falla con un mensaje claro antes de cambiar nada |
 | **Rapidez de documentos y auditoría:** con volumen inventado pasan de 1 s en PostgreSQL | **Detenido:** decide José (sección 4, «Decisión pendiente») |
+| `Marcador` (`ultimaDe`, `vecina`) y `Novedades::entradaDe` eligen una marca por `marcada_at` sin desempate: con dos marcas a la misma hora, cada motor puede elegir una distinta | No son listas (fuera de CA-37) y deciden reglas de turnos: no se tocan aquí. Candidato C-25 de la spec (v0.18) |
 | La búsqueda nueva no usa índices; crece con las filas | Se repite la medición cuando José traiga los conteos de producción (PA-12) |
 | Un `like` nuevo directo sobre columnas con la intercalación vuelve a ser lento, y ni SQLite ni los datos de demostración lo muestran | La macro, su prueba estática y `docs/COMPATIBILIDAD-MOTORES.md` |
+| En PostgreSQL, «¡» y «!» se encuentran entre sí al buscar, como «é» y «e»; en MariaDB no | Diferencia conocida |
+| En un buscador que no escapa, `\` tecleado justo antes de un carácter que `unaccent` vuelva `%` o `_` deja un comodín suelto | Diferencia conocida: no da error ni salta permisos |
 
 ### Hallazgos fuera de la entrega 1
 

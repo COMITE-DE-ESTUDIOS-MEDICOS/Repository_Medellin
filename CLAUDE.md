@@ -141,7 +141,7 @@ Ningún agente hace commit ni PR.
 
 ## Producción (checklist antes de fusionar a `main`)
 
-- Extensiones de PHP: `intl`, `xmlreader`, `zip`, `gd`, `pdo_mysql`.
+- Extensiones de PHP: `intl`, `xmlreader`, `zip`, `gd`, `pdo_mysql`, `pdo_pgsql`.
 - Cron: `* * * * * cd <ruta> && php artisan schedule:run` (cierre de turnos, «no registró
   entrada», recordatorios de derivaciones).
 - `php.ini`: `max_file_uploads = 50`, límites de subida acordes, parche de seguridad al día.

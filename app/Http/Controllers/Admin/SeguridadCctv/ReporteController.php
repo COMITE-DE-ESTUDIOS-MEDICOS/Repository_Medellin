@@ -165,7 +165,7 @@ class ReporteController
                     ->orWhereTexto('entidad_otra', $texto)->orWhereTexto('punto_critico_otro', $texto)
                     ->when($numero !== null, fn (Builder $q): Builder => $q->orWhere('numero', $numero)));
             })
-            ->orderBy('requerido_at');
+            ->orderBy('requerido_at')->orderBy('id');
     }
 
     /** Las cifras nunca cuentan los anulados, aunque el filtro los pida (§10). */
