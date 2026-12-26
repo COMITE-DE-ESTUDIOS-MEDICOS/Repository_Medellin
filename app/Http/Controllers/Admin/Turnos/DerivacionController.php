@@ -96,7 +96,7 @@ class DerivacionController extends Controller
         $meta = Derivacion::META_MINUTOS;
         $cuenta = 'count(*) as total, sum(case when tiempo_respuesta_min <= ? then 1 else 0 end) as a_tiempo, avg(tiempo_respuesta_min) as promedio';
 
-        $pendientes = $base()->where('estado', Derivacion::PENDIENTE)->with('nodo')->get();
+        $pendientes = $base()->where('estado', Derivacion::PENDIENTE)->with('nodo')->orderBy('id')->get();
         $solucionadas = $base()->where('estado', Derivacion::SOLUCIONADA)->toBase()->selectRaw($cuenta, [$meta])->first();
 
         return [
@@ -113,7 +113,8 @@ class DerivacionController extends Controller
             // anteriores los respondía un líder: su nombre sigue en la ficha y en el Excel.
             'personas' => $base()->where('estado', Derivacion::SOLUCIONADA)->whereNotNull('numero')->toBase()
                 ->selectRaw("nombre, cedula, {$cuenta}", [$meta])
-                ->groupBy('colaborador_id', 'nombre', 'cedula')->orderByDesc('total')->get(),
+                ->groupBy('colaborador_id', 'nombre', 'cedula')->orderByDesc('total')
+                ->orderBy('nombre')->orderBy('colaborador_id')->orderBy('cedula')->get(),
         ];
     }
 
@@ -516,6 +517,9 @@ class DerivacionController extends Controller
     /** Sirve un archivo de una derivación a quien tenga el enlace firmado del reporte. */
     public function archivo(string $documento)
     {
+        // En PostgreSQL un uuid mal escrito es un error de SQL, no «sin filas».
+        abort_unless(Str::isUuid($documento), 404);
+
         $documento = Documento::withoutGlobalScopes()->where('uuid', $documento)->with('versionActual')->firstOrFail();
 
         $deUnaDerivacion = Derivacion::withoutGlobalScopes()->withTrashed()
@@ -554,13 +558,14 @@ class DerivacionController extends Controller
                 $texto = '%'.$buscado.'%';
                 $numero = preg_match('/^(?:dc\s*-?\s*)?0*(\d+)$/i', $buscado, $m) ? (int) $m[1] : null;
 
-                $q->where(fn ($q) => $q->where('nombre', 'like', $texto)->orWhere('cedula', 'like', $texto)
-                    ->orWhere('entidad', 'like', $texto)->orWhere('descripcion', 'like', $texto)
+                $q->where(fn ($q) => $q->whereTexto('nombre', $texto)->orWhereTexto('cedula', $texto)
+                    ->orWhereTexto('entidad', $texto)->orWhereTexto('descripcion', $texto)
                     ->when($numero !== null, fn ($q) => $q->orWhere('numero', $numero)));
             })
             ->orderByRaw('estado = ? desc', [Derivacion::PENDIENTE])
             ->orderByDesc('fecha_requerimiento')
-            ->orderByDesc('hora_requerimiento');
+            ->orderByDesc('hora_requerimiento')
+            ->orderByDesc('id');
     }
 
     protected function nombreArchivo(Request $request, string $extension): string

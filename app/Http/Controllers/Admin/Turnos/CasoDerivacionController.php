@@ -6,6 +6,7 @@ use App\Enums\AccionAuditoria;
 use App\Http\Controllers\Controller;
 use App\Models\Carpeta;
 use App\Models\Componente;
+use App\Models\Dependencia;
 use App\Models\Derivacion;
 use App\Models\Documento;
 use App\Services\AlmacenamientoDocumentos;
@@ -86,6 +87,10 @@ class CasoDerivacionController extends Controller
 
             try {
                 $caso = DB::transaction(function () use ($dependencia, $datos, $entidad, $peticion, &$rutas) {
+                    // Si un bloqueo mutuo repite la transacción, los archivos del intento deshecho sobran.
+                    $this->borrar($rutas);
+                    $rutas = [];
+
                     // Doble toque: la misma clave devuelve el caso ya creado.
                     $existente = Derivacion::withoutGlobalScopes()->where('clave_formulario', $datos['clave_formulario'])->first();
                     if ($existente !== null) {
@@ -97,10 +102,7 @@ class CasoDerivacionController extends Controller
                     }
 
                     // withoutGlobalScopes también quita SoftDeletes: las eliminadas cuentan.
-                    $numero = (int) Derivacion::withoutGlobalScopes()
-                        ->where('dependencia_id', $dependencia->id)
-                        ->lockForUpdate()
-                        ->max('numero') + 1;
+                    $numero = Dependencia::ultimoNumero($dependencia->id, Derivacion::class) + 1;
 
                     $ahora = now();
                     $caso = Derivacion::create([
@@ -134,7 +136,7 @@ class CasoDerivacionController extends Controller
                     );
 
                     return $caso;
-                });
+                }, self::INTENTOS);
 
                 break;
             } catch (UniqueConstraintViolationException $e) {

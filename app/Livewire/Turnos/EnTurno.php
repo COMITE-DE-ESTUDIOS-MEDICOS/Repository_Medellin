@@ -44,7 +44,7 @@ class EnTurno extends Component implements HasActions, HasSchemas, HasTable
                     ->description(fn (Marcacion $m) => 'CC '.$m->colaborador->documento.($m->colaborador->cargo ? ' · '.$m->colaborador->cargo : ''))
                     ->url(fn (Marcacion $m) => auth()->user()->can('view', $m->colaborador) ? route('admin.turnos.colaboradores.show', $m->colaborador) : null)
                     ->searchable(query: fn ($query, $search) => $query->whereHas('colaborador', fn ($q) => $q
-                        ->where('nombre', 'like', "%{$search}%")->orWhere('documento', 'like', "%{$search}%"))),
+                        ->whereTexto('nombre', "%{$search}%")->orWhereTexto('documento', "%{$search}%"))),
                 TextColumn::make('donde')
                     ->label('Dónde')
                     ->state(fn (Marcacion $m) => $m->componente->nombre.($m->nodo ? ' · '.$m->nodo->nombre : ''))

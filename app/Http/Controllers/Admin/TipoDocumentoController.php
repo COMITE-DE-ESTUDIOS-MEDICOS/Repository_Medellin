@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\TipoDocumento;
 use App\Services\ContextoDependencia;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TipoDocumentoController extends Controller
@@ -44,11 +47,17 @@ class TipoDocumentoController extends Controller
             ],
         ]);
 
-        TipoDocumento::create([
-            'dependencia_id' => $dependenciaId,
-            'nombre' => $datos['nombre'],
-            'slug' => Str::slug($datos['nombre']),
-        ]);
+        // El índice único es el del slug: lo choca quien guarda el mismo nombre al mismo tiempo, y
+        // también «Acta-1» si ya hay «Acta 1». Los dos dan el mensaje de la regla.
+        try {
+            DB::transaction(fn () => TipoDocumento::create([
+                'dependencia_id' => $dependenciaId,
+                'nombre' => $datos['nombre'],
+                'slug' => Str::slug($datos['nombre']),
+            ]));
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['nombre' => __('validation.unique', ['attribute' => 'nombre'])]);
+        }
 
         return back()->with('exito', 'Tipo de documento creado.');
     }

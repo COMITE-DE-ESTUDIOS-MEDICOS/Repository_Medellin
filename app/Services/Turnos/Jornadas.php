@@ -40,6 +40,7 @@ class Jornadas
             ->whereBetween('marcada_at', [$desde, $hasta->copy()->addDay()])
             ->orderBy('colaborador_id')
             ->orderBy('marcada_at')
+            ->orderBy('id')
             ->get();
 
         $turnos = collect();

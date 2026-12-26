@@ -46,7 +46,7 @@ class ColaboradorController extends Controller
             ->when($request->filled('nodo'), fn (Builder $q) => $q->where('nodo_id', $request->integer('nodo')))
             ->when($request->input('verificacion') === 'pendientes', fn (Builder $q) => $q->whereNull('verificado_at'))
             ->when($request->input('estado', 'activos') !== 'todos', fn (Builder $q) => $q->where('activo', $request->input('estado', 'activos') === 'activos'))
-            ->orderBy('nombre')
+            ->orderBy('nombre')->orderBy('id')
             ->paginate(config('repositorio.por_pagina'))
             ->withQueryString();
 
@@ -95,11 +95,11 @@ class ColaboradorController extends Controller
 
         return view('admin.turnos.colaboradores.show', $this->quincena($request, $colaborador, $jornadas) + [
             'colaborador' => $colaborador,
-            'ausencias' => $colaborador->ausencias()->with(['tipo', 'registrador'])->latest('desde')->limit(10)->get(),
+            'ausencias' => $colaborador->ausencias()->with(['tipo', 'registrador'])->latest('desde')->latest('id')->limit(10)->get(),
             // D, VAC, I, P… del componente: los códigos que no son turno.
             'tiposAusencia' => TipoTurno::where('componente_id', $colaborador->componente_id)
                 ->activos()->where('es_turno', false)->orderBy('orden')->get(),
-            'recepciones' => $colaborador->recepciones()->with('documento')->latest()->limit(10)->get(),
+            'recepciones' => $colaborador->recepciones()->with('documento')->latest()->latest('id')->limit(10)->get(),
         ]);
     }
 
@@ -121,12 +121,13 @@ class ColaboradorController extends Controller
         $turnos = $todos->filter(fn (array $t) => $t['entrada']->marcada_at->gte($desde))->reverse()->values();
 
         $vigentes = Marcacion::query()->vigentes()->tap($dePersona)->with('nodo')
-            ->whereBetween('marcada_at', [$desde, $hasta])->get();
+            ->whereBetween('marcada_at', [$desde, $hasta])->orderByDesc('id')->get();
         $emparejadas = $todos->flatMap(fn (array $t) => [$t['entrada']->id, $t['salida']?->id])->filter()->flip();
         $sueltas = $vigentes->reject(fn (Marcacion $m) => isset($emparejadas[$m->id]))->sortByDesc('marcada_at')->values();
 
         $novedades = NovedadTurno::whereIn('marcacion_id', $turnos->flatMap(fn (array $t) => [$t['entrada']->id, $t['salida']?->id])->filter())
             ->where('estado', '!=', EstadoNovedad::Corregida->value)
+            ->orderBy('id')
             ->get()
             ->groupBy('marcacion_id');
 
@@ -142,9 +143,9 @@ class ColaboradorController extends Controller
             'sueltas' => $sueltas,
             'anuladas' => Marcacion::query()->tap($dePersona)->whereNotNull('anulada_at')
                 ->with('anulador')->whereBetween('marcada_at', [$desde, $hasta->copy()->addDay()])
-                ->latest('marcada_at')->get(),
+                ->latest('marcada_at')->latest('id')->get(),
             // Sin salida y es su última marca: está en turno, no le falta la salida.
-            'ultimaId' => $colaborador->marcaciones()->vigentes()->latest('marcada_at')->value('id'),
+            'ultimaId' => $colaborador->marcaciones()->vigentes()->latest('marcada_at')->latest('id')->value('id'),
             'haMarcado' => $vigentes->isNotEmpty() || $colaborador->marcaciones()->exists(),
         ];
     }
@@ -226,13 +227,13 @@ class ColaboradorController extends Controller
 
         if ($cedula !== '' && ctype_digit($cedula)) {
             return $consulta
-                ->where('documento', 'like', $cedula.'%')
+                ->whereTexto('documento', $cedula.'%')
                 ->orderByRaw('documento = ? desc', [$cedula]);
         }
 
         return $consulta->where(fn (Builder $q) => $q
-            ->where('nombre', 'like', '%'.$texto.'%')
-            ->orWhere('documento', 'like', $cedula.'%'));
+            ->whereTexto('nombre', '%'.$texto.'%')
+            ->orWhereTexto('documento', $cedula.'%'));
     }
 
     protected function componentesConNodos()

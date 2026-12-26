@@ -119,10 +119,10 @@ class UsuarioHcController extends Controller
         return redirect()->route('usuarios-hc.show', $usuarioHc)->with('exito', "Ficha de {$usuarioHc->nombre_completo} corregida.");
     }
 
-    /** Dos personas guardaron lo mismo a la vez: gana el índice único (23000); si no es eso, el error sigue. */
+    /** Dos personas guardaron lo mismo a la vez: gana el índice único (23000 en MariaDB y SQLite, 23505 en PostgreSQL); si no es eso, el error sigue. */
     private function repetido(QueryException $e, GuardarUsuarioHcRequest $request, array $datos): \Throwable
     {
-        if ($e->getCode() !== '23000') {
+        if (! in_array($e->getCode(), ['23000', '23505'], true)) {
             return $e;
         }
         // El texto del error trae los nombres de todas las columnas: se pregunta de nuevo cuál choca.
@@ -158,7 +158,7 @@ class UsuarioHcController extends Controller
         $ficha = UsuarioHc::normalizarCodigo($d['numero_ficha'] ?? '');
         $conNombre = $nombre !== '' && $apellido !== '';
 
-        $base = fn () => UsuarioHc::query()->with('componenteRegistro')->orderBy('nombre_completo');
+        $base = fn () => UsuarioHc::query()->with('componenteRegistro')->orderBy('nombre_completo')->orderBy('id');
 
         // Primero lo exacto (documento, ficha, alias), con su propio tope: muchos nombres
         // parecidos no lo pueden dejar por fuera.
@@ -179,8 +179,8 @@ class UsuarioHcController extends Controller
         $porNombre = collect();
         if ($conNombre && $exactas->count() < 10) {
             $porNombre = UsuarioHc::query()->with('componenteRegistro')
-                ->where('nombre_busqueda', 'like', "{$nombre} %")
-                ->where(fn ($q) => $q->where('nombre_busqueda', 'like', "% {$apellido} %")->orWhere('nombre_busqueda', 'like', "% {$apellido}"))
+                ->whereTexto('nombre_busqueda', "{$nombre} %")
+                ->where(fn ($q) => $q->whereTexto('nombre_busqueda', "% {$apellido} %")->orWhereTexto('nombre_busqueda', "% {$apellido}"))
                 ->whereKeyNot($exactas->pluck('id')->all())
                 ->lazyById(200)
                 ->filter(fn (UsuarioHc $f) => UsuarioHc::normalizarTexto($f->primer_nombre) === $nombre

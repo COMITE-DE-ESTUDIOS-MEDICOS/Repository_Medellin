@@ -66,9 +66,9 @@ class Usuarios extends Component implements HasActions, HasSchemas, HasTable
                     ->description(fn (User $u) => collect([$u->documento ?? 'Sin usuario', $u->cargo])->filter()->join(' · '))
                     ->searchable(query: function (Builder $query, string $search) {
                         // El documento se busca normalizado: «1.234.567» desde una planilla también encuentra.
-                        $query->where(fn ($s) => $s->where('users.name', 'like', "%{$search}%")
-                            ->orWhere('users.email', 'like', "%{$search}%")
-                            ->orWhere('users.documento', 'like', '%'.User::normalizarDocumento($search).'%'));
+                        $query->where(fn ($s) => $s->whereTexto('users.name', "%{$search}%")
+                            ->orWhereTexto('users.email', "%{$search}%")
+                            ->orWhereTexto('users.documento', '%'.User::normalizarDocumento($search).'%'));
                     }),
                 TextColumn::make('rol_aqui')
                     ->label('Rol')
@@ -106,7 +106,10 @@ class Usuarios extends Component implements HasActions, HasSchemas, HasTable
                     ->label('Último acceso')
                     ->formatStateUsing(fn ($state) => $state?->fechaHora())
                     ->placeholder('Nunca')
-                    ->sortable()
+                    // Sin fecha: primero al subir y últimos al bajar, como en MariaDB (PostgreSQL lo hace al revés).
+                    ->sortable(query: fn (Builder $query, string $direction) => $query
+                        ->orderByRaw("users.ultimo_acceso_at is not null {$direction}")
+                        ->orderBy('users.ultimo_acceso_at', $direction))
                     ->toggleable(),
             ])
             ->filters([

@@ -40,7 +40,7 @@ class MarcacionController extends Controller
             ->with(['colaborador', 'componente', 'nodo', 'foto', 'registrador', 'anulador'])
             ->tap(fn (Builder $q) => $this->filtrar($q, $request))
             ->whereBetween('marcada_at', [$desde, $hasta])
-            ->latest('marcada_at')
+            ->latest('marcada_at')->latest('id')
             ->paginate(config('repositorio.por_pagina'))
             ->withQueryString();
 
@@ -202,8 +202,10 @@ class MarcacionController extends Controller
         $personas = Colaborador::activos()
             ->when($request->filled('componente'), fn ($q) => $q->where('componente_id', $request->integer('componente')))
             ->when($request->filled('nodo'), fn ($q) => $q->where('nodo_id', $request->integer('nodo')))
-            ->when($request->filled('cedula'), fn ($q) => $q->where('documento', 'like', User::normalizarDocumento($request->input('cedula')).'%'))
+            ->when($request->filled('cedula'), fn ($q) => $q->whereTexto('documento', User::normalizarDocumento($request->input('cedula')).'%'))
             ->with(['componente', 'nodo'])
+            // Se ordena abajo por nombre; a igual nombre queda este orden.
+            ->orderBy('id')
             ->get()
             ->keyBy('id');
 
@@ -366,7 +368,7 @@ class MarcacionController extends Controller
     protected function filtrar(Builder $q, Request $request, bool $nodo = true): void
     {
         $q->when($request->filled('cedula'), fn ($q) => $q->whereHas('colaborador', fn ($c) => $c
-                ->where('documento', 'like', User::normalizarDocumento($request->input('cedula')).'%')))
+                ->whereTexto('documento', User::normalizarDocumento($request->input('cedula')).'%')))
             ->when($request->filled('componente'), fn ($q) => $q->where('componente_id', $request->integer('componente')))
             ->when($nodo && $request->filled('nodo'), fn ($q) => $q->where('nodo_id', $request->integer('nodo')));
     }

@@ -85,7 +85,7 @@ class NovedadController extends Controller
             ->with(['colaborador', 'componente', 'revisor'])
             ->when($estado !== 'todas', fn ($q) => $q->where('estado', $estado))
             ->when($request->filled('tipo'), fn ($q) => $q->where('tipo', $request->input('tipo')))
-            ->latest();
+            ->latest()->latest('id');
     }
 
     public function revisar(Request $request, NovedadTurno $novedad): RedirectResponse

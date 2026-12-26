@@ -312,7 +312,7 @@ class UsuariosHcCorregirTest extends TestCase
         $this->assertSame([null, '2026-11-20'], [$filas['fecha_fallecimiento']->antes, $filas['fecha_fallecimiento']->despues]);
 
         $auditoria = $this->conAuditoria();
-        $this->assertSame(['cambios' => ['Estado vital', 'Fecha de fallecimiento'], 'motivo' => 'Falleció en el hospital'], $auditoria->datos);
+        $this->assertMismosDatos(['cambios' => ['Estado vital', 'Fecha de fallecimiento'], 'motivo' => 'Falleció en el hospital'], $auditoria->datos);
         $this->assertSame($ficha->id, (int) $auditoria->auditable_id);
 
         // Lo mismo otra vez: no escribe nada.
@@ -354,7 +354,7 @@ class UsuariosHcCorregirTest extends TestCase
         $this->corregir(['primer_nombre' => 'Zulema', 'numero_documento' => '7788', 'motivo' => 'Documento mal escrito'])->assertSessionHasNoErrors();
 
         $registro = $this->conAuditoria();
-        $this->assertSame(['cambios' => ['Número de documento', 'Primer nombre'], 'motivo' => 'Documento mal escrito'], $registro->datos);
+        $this->assertMismosDatos(['cambios' => ['Número de documento', 'Primer nombre'], 'motivo' => 'Documento mal escrito'], $registro->datos);
         $this->assertSame($this->basica->id, $registro->componente_id);
         $this->assertStringNotContainsString('Zulema', json_encode($registro->datos).$registro->descripcion);
         $this->assertStringNotContainsString('7788', json_encode($registro->datos).$registro->descripcion);

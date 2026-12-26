@@ -5,7 +5,8 @@
 | Historia | DOC-32 |
 | Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principios V y VIII) y corrige el registro de cómo está producción |
 | Estado | **Borrador** |
-| Versión | 0.6 |
+| Versión | 0.7 |
+| Aviso (0.7) | **La fase 3 (AWS) está en contradicción con DOC-39 v0.10** y con lo que se ensaya: ver PA-25. No se cambió ninguna decisión |
 | Fuentes | Pedido y calendario de Edwar, 2026-11-23, y su decisión del mismo día de **migrar a AWS (región Ohio, `us-east-2`), probablemente en enero de 2027** (**aún no están en `fuentes/`**, ver PA-12). Informe de producción srv1915154 (PA-04). Lectura del código: `bin/deploy.sh`, `.github/workflows/deploy.yml`, `.env.example`, `composer.json`, `routes/console.php`, `config/repositorio.php`, `config/filesystems.php`, `config/logging.php`, `app/Services/AlmacenamientoDocumentos.php`, `app/Services/CargaPorTandas.php`, `docs/INICIO.md` |
 | Redactó | Claude |
 | Aprobó (Dueño de Producto) | Pendiente (Edwar) |
@@ -441,6 +442,8 @@ PostgreSQL».
 | PA-22 | ¿Los archivos van al disco del EC2 o a S3? | **Disco del EC2** en la mudanza (el código funciona igual); S3 después, con su spec (C-06) | Sí (fase 3) |
 | PA-23 | ¿Cuánto tiempo se guardan los respaldos de la base de datos y de los archivos, y dónde (¿también fuera de AWS?)? | Lo fija Edwar; propuesta de partida: respaldos diarios con 30 días, más uno mensual. También caen en PA-16 (dónde quedan) | Sí (fase 3) |
 | PA-24 | ¿Qué arquitectura se adopta en AWS: EC2 + MySQL (esta spec) o Fargate + PostgreSQL ([`comparacion-aws-kvm8.md`](comparacion-aws-kvm8.md))? | **Resuelta (Edwar, 2026-11-23): EC2 con MySQL.** La comparación queda como referencia de costos y servicios de seguridad (WAF, GuardDuty y demás se pueden sumar a EC2 si se aprueban) | — |
+| PA-25 | **¿Qué manda para la mudanza, esta spec o DOC-39?** Aquí: EC2 con Docker, RDS para MySQL, archivos en disco, Redis en enero y nada a AWS antes del concepto jurídico. En DOC-39 v0.10 (F-15 y lo que comunica José, sin escribir en `fuentes/`): Fargate, PostgreSQL, S3, sin Redis, y una copia de los archivos de producción ya hecha el 2026-12-24. Además, producción es MariaDB 10.11 | La de DOC-39 PA-20: DOC-39 manda en la mudanza; aquí quedan monitoreo, seguridad del servidor y la fase 1. La copia ya hecha: DOC-39 PA-25 y PA-26 | **Sí (fase 3)** |
+
 ## Criterios de aceptación
 
 Los de infraestructura se prueban con una verificación en el servidor (escrita en `tasks.md` como
@@ -575,6 +578,7 @@ pasos que cualquiera puede repetir); los que dependen de la aplicación, con pru
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.7 | 2026-12-25 | Aviso de la contradicción con DOC-39 v0.10 y PA-25. Sin cambios en decisiones ni criterios |
 | 0.6 | 2026-11-23 | Decisiones de Edwar: Redis en enero con AWS (PA-17, sin fase 1b); EC2 con MySQL en AWS (PA-10 y PA-24) |
 | 0.5 | 2026-11-23 | Fase 3: se enlaza la comparación AWS frente a KVM 8 que trajo Edwar (`comparacion-aws-kvm8.md`), que propone Fargate y PostgreSQL, distinta de EC2 + MySQL; nueva PA-24 (cuál arquitectura se adopta) |
 | 0.4 | 2026-11-23 | Decisión de Edwar: migrar a AWS (Ohio, `us-east-2`), probablemente en enero de 2027. Fases reorganizadas (propuesta): fase 1 mínima en el servidor actual (sin nginx; `php.ini` y Redis solo si es barato); fase 2, Docker y monitoreo en pruebas con la configuración que va a AWS; fase 3, migración a EC2 + RDS manteniendo MySQL. PostgreSQL pasa a después de la migración. Nuevas PA-15b y PA-16 a PA-23 (Ley 1581, cuenta y presupuesto, fecha, Authentik, monitoreo, archivos, respaldos). Enmienda a la constitución ajustada a AWS + Docker. Criterios de aceptación renumerados (aún no hay plan que los cite) |

@@ -41,13 +41,13 @@ class AuditoriaController extends Controller
             ->when($delComponente, fn ($q) => $q->where(fn ($q) => $q->where('componente_id', $componente)
                 ->when($conDocumentos, fn ($q) => $q->orWhereNull('componente_id'))))
             // Por el nombre del archivo o de quien lo envió: va en la descripción.
-            ->when($request->filled('q'), fn ($q) => $q->where('descripcion', 'like', '%'.$request->string('q').'%'))
+            ->when($request->filled('q'), fn ($q) => $q->whereTexto('descripcion', '%'.$request->string('q').'%'))
             ->when($request->filled('accion'), fn ($q) => $q->where('accion', $request->string('accion')))
             ->when($request->filled('usuario'), fn ($q) => $q->where('user_id', $request->integer('usuario')))
             ->when($request->filled('desde'), fn ($q) => $q->whereDate('created_at', '>=', $request->date('desde')))
             ->when($request->filled('hasta'), fn ($q) => $q->whereDate('created_at', '<=', $request->date('hasta')))
             ->with('usuario')
-            ->latest()
+            ->latest()->latest('id')
             ->paginate(50)
             ->withQueryString();
 

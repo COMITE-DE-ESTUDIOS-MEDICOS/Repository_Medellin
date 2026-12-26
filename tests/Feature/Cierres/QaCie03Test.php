@@ -227,7 +227,8 @@ class QaCie03Test extends TestCase
         $this->reabrir($v2);
         $this->egresar($this->estadia('2026-12-21 08:00'), '2026-12-29T10:00');
 
-        $mensajes = $this->desactualizados($this->lider)->values();
+        // Los dos avisos caen en el mismo segundo y las notificaciones (id uuid) no tienen desempate: se ordenan por texto.
+        $mensajes = $this->desactualizados($this->lider)->sort()->values();
         $this->assertCount(2, $mensajes);
         $this->assertStringContainsString('el cierre v1 quedó desactualizado', $mensajes[0]);
         $this->assertStringContainsString('el cierre v2 quedó desactualizado', $mensajes[1]);

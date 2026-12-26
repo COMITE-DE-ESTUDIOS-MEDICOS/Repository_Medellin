@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Turnos;
 
+use App\Livewire\Turnos\Concerns\GuardaSinRepetir;
 use App\Models\Componente;
+use App\Models\Documento;
 use App\Models\TipoTurno;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -26,6 +28,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
 use Livewire\Component;
 
@@ -38,6 +41,7 @@ use Livewire\Component;
  */
 class TiposTurno extends Component implements HasActions, HasSchemas, HasTable
 {
+    use GuardaSinRepetir;
     use InteractsWithActions;
     use InteractsWithSchemas;
     use InteractsWithTable;
@@ -54,9 +58,11 @@ class TiposTurno extends Component implements HasActions, HasSchemas, HasTable
                     ->label('Código')
                     ->badge()
                     ->color(fn (TipoTurno $t) => $t->es_turno ? 'primary' : 'gray')
-                    ->searchable()
+                    ->searchable(query: fn ($query, $search) => $query->whereTexto('codigo', Documento::patronLike($search), Documento::ESCAPE_LIKE))
                     ->sortable(),
-                TextColumn::make('nombre')->label('Nombre')->searchable()->sortable(),
+                TextColumn::make('nombre')->label('Nombre')
+                    ->searchable(query: fn ($query, $search) => $query->whereTexto('nombre', Documento::patronLike($search), Documento::ESCAPE_LIKE))
+                    ->sortable(),
                 TextColumn::make('horario')->label('Horario')->state(fn (TipoTurno $t) => $t->horario() ?: '—'),
                 TextColumn::make('dias')->label('Días')->state(fn (TipoTurno $t) => $t->es_turno ? $t->diasLegibles() : '—'),
                 TextColumn::make('horas_nomina')->label('Horas nómina')->numeric(1)->sortable(),
@@ -76,10 +82,12 @@ class TiposTurno extends Component implements HasActions, HasSchemas, HasTable
                     ->label('Nuevo tipo de turno')
                     ->model(TipoTurno::class)
                     ->authorize('create', TipoTurno::class)
-                    ->schema(self::formulario()),
+                    ->schema(self::formulario())
+                    ->using(fn (array $data) => $this->guardarSinRepetir(fn () => TipoTurno::create($data))),
             ])
             ->recordActions([
-                EditAction::make()->authorize('update')->schema(self::formulario()),
+                EditAction::make()->authorize('update')->schema(self::formulario())
+                    ->using(fn (Model $record, array $data) => $this->guardarSinRepetir(fn () => $record->update($data))),
                 DeleteAction::make()->authorize('delete'),
             ])
             ->emptyStateHeading('Aún no hay tipos de turno');
@@ -131,7 +139,7 @@ class TiposTurno extends Component implements HasActions, HasSchemas, HasTable
                     ->step(0.1)
                     ->default(0)
                     ->required(),
-                TextInput::make('orden')->label('Orden en las listas')->numeric()->default(0),
+                TextInput::make('orden')->label('Orden en las listas')->integer()->minValue(0)->maxValue(65535)->default(0)->required(),
                 Toggle::make('activo')->label('Activo')->default(true)->inline(false),
             ]),
         ];

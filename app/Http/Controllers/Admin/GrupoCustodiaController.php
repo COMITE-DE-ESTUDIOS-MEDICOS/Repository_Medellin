@@ -7,9 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Models\GrupoCustodia;
 use App\Services\Auditor;
 use App\Services\ContextoDependencia;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -19,6 +22,8 @@ use Illuminate\View\View;
  */
 class GrupoCustodiaController extends Controller
 {
+    private const REPETIDO = 'Ya hay un grupo con ese nombre.';
+
     public function __construct(
         protected ContextoDependencia $contexto,
         protected Auditor $auditor,
@@ -41,7 +46,8 @@ class GrupoCustodiaController extends Controller
     {
         $this->autorizar();
 
-        $grupo = GrupoCustodia::create($this->validar($request) + ['dependencia_id' => $this->contexto->requerida()->id]);
+        $datos = $this->validar($request) + ['dependencia_id' => $this->contexto->requerida()->id];
+        $grupo = $this->guardando(fn () => GrupoCustodia::create($datos));
         $grupo->usuarios()->sync($request->input('usuarios', []));
 
         $this->auditar($grupo, 'Creó el grupo de custodia');
@@ -53,7 +59,8 @@ class GrupoCustodiaController extends Controller
     {
         $this->autorizar();
 
-        $grupo->update($this->validar($request, $grupo));
+        $datos = $this->validar($request, $grupo);
+        $this->guardando(fn () => $grupo->update($datos));
         $grupo->usuarios()->sync($request->input('usuarios', []));
 
         $this->auditar($grupo, 'Actualizó el grupo de custodia');
@@ -74,7 +81,18 @@ class GrupoCustodiaController extends Controller
             'usuarios' => ['nullable', 'array'],
             // Solo personas de esta dependencia.
             'usuarios.*' => [Rule::exists('dependencia_usuario', 'user_id')->where('dependencia_id', $dependenciaId)],
-        ], ['nombre.unique' => 'Ya hay un grupo con ese nombre.'], ['usuarios.*' => 'miembro']) ;
+        ], ['nombre.unique' => self::REPETIDO], ['usuarios.*' => 'miembro']) ;
+    }
+
+    /** Si otra persona guardó ese nombre entre la validación y el guardado, el mismo mensaje de la regla. */
+    private function guardando(callable $guardar): mixed
+    {
+        try {
+            // Se atrapa fuera de la transacción: en PostgreSQL, si no, todo lo que sigue falla.
+            return DB::transaction($guardar);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['nombre' => self::REPETIDO]);
+        }
     }
 
     protected function auditar(GrupoCustodia $grupo, string $que): void
