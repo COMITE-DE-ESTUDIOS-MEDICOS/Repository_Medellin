@@ -557,8 +557,8 @@ class DerivacionController extends Controller
                 $texto = '%'.$buscado.'%';
                 $numero = preg_match('/^(?:dc\s*-?\s*)?0*(\d+)$/i', $buscado, $m) ? (int) $m[1] : null;
 
-                $q->where(fn ($q) => $q->where('nombre', 'like', $texto)->orWhere('cedula', 'like', $texto)
-                    ->orWhere('entidad', 'like', $texto)->orWhere('descripcion', 'like', $texto)
+                $q->where(fn ($q) => $q->whereTexto('nombre', $texto)->orWhereTexto('cedula', $texto)
+                    ->orWhereTexto('entidad', $texto)->orWhereTexto('descripcion', $texto)
                     ->when($numero !== null, fn ($q) => $q->orWhere('numero', $numero)));
             })
             ->orderByRaw('estado = ? desc', [Derivacion::PENDIENTE])

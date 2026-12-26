@@ -179,8 +179,8 @@ class UsuarioHcController extends Controller
         $porNombre = collect();
         if ($conNombre && $exactas->count() < 10) {
             $porNombre = UsuarioHc::query()->with('componenteRegistro')
-                ->where('nombre_busqueda', 'like', "{$nombre} %")
-                ->where(fn ($q) => $q->where('nombre_busqueda', 'like', "% {$apellido} %")->orWhere('nombre_busqueda', 'like', "% {$apellido}"))
+                ->whereTexto('nombre_busqueda', "{$nombre} %")
+                ->where(fn ($q) => $q->whereTexto('nombre_busqueda', "% {$apellido} %")->orWhereTexto('nombre_busqueda', "% {$apellido}"))
                 ->whereKeyNot($exactas->pluck('id')->all())
                 ->lazyById(200)
                 ->filter(fn (UsuarioHc $f) => UsuarioHc::normalizarTexto($f->primer_nombre) === $nombre

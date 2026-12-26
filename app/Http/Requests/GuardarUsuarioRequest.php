@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\RolDependencia;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class GuardarUsuarioRequest extends FormRequest
@@ -119,6 +120,15 @@ class GuardarUsuarioRequest extends FormRequest
                 $this->noChocarConOtraColumna('documento', $usuario->id),
             ]] : []),
         ];
+    }
+
+    /**
+     * Vuelve a pasar las reglas: si otra persona guardó lo mismo entre la
+     * validación y el guardado, ahora dan su mensaje.
+     */
+    public function revalidar(): void
+    {
+        Validator::make($this->all(), $this->rules(), $this->messages(), $this->attributes())->validate();
     }
 
     /**

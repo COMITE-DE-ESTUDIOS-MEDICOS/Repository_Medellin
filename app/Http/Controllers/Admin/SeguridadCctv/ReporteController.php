@@ -160,9 +160,9 @@ class ReporteController
                 $texto = '%'.$buscado.'%';
                 $numero = preg_match('/^(?:cctv\s*-?\s*)?0*(\d+)$/i', $buscado, $m) ? (int) $m[1] : null;
 
-                return $q->where(fn (Builder $q): Builder => $q->where('nombre', 'like', $texto)->orWhere('cedula', 'like', $texto)
-                    ->orWhere('descripcion', 'like', $texto)->orWhere('ubicacion', 'like', $texto)
-                    ->orWhere('entidad_otra', 'like', $texto)->orWhere('punto_critico_otro', 'like', $texto)
+                return $q->where(fn (Builder $q): Builder => $q->whereTexto('nombre', $texto)->orWhereTexto('cedula', $texto)
+                    ->orWhereTexto('descripcion', $texto)->orWhereTexto('ubicacion', $texto)
+                    ->orWhereTexto('entidad_otra', $texto)->orWhereTexto('punto_critico_otro', $texto)
                     ->when($numero !== null, fn (Builder $q): Builder => $q->orWhere('numero', $numero)));
             })
             ->orderBy('requerido_at');

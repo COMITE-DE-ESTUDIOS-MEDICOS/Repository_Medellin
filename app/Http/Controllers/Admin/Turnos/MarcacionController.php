@@ -202,7 +202,7 @@ class MarcacionController extends Controller
         $personas = Colaborador::activos()
             ->when($request->filled('componente'), fn ($q) => $q->where('componente_id', $request->integer('componente')))
             ->when($request->filled('nodo'), fn ($q) => $q->where('nodo_id', $request->integer('nodo')))
-            ->when($request->filled('cedula'), fn ($q) => $q->where('documento', 'like', User::normalizarDocumento($request->input('cedula')).'%'))
+            ->when($request->filled('cedula'), fn ($q) => $q->whereTexto('documento', User::normalizarDocumento($request->input('cedula')).'%'))
             ->with(['componente', 'nodo'])
             ->get()
             ->keyBy('id');
@@ -366,7 +366,7 @@ class MarcacionController extends Controller
     protected function filtrar(Builder $q, Request $request, bool $nodo = true): void
     {
         $q->when($request->filled('cedula'), fn ($q) => $q->whereHas('colaborador', fn ($c) => $c
-                ->where('documento', 'like', User::normalizarDocumento($request->input('cedula')).'%')))
+                ->whereTexto('documento', User::normalizarDocumento($request->input('cedula')).'%')))
             ->when($request->filled('componente'), fn ($q) => $q->where('componente_id', $request->integer('componente')))
             ->when($nodo && $request->filled('nodo'), fn ($q) => $q->where('nodo_id', $request->integer('nodo')));
     }

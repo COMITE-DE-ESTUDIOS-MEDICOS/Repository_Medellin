@@ -226,13 +226,13 @@ class ColaboradorController extends Controller
 
         if ($cedula !== '' && ctype_digit($cedula)) {
             return $consulta
-                ->where('documento', 'like', $cedula.'%')
+                ->whereTexto('documento', $cedula.'%')
                 ->orderByRaw('documento = ? desc', [$cedula]);
         }
 
         return $consulta->where(fn (Builder $q) => $q
-            ->where('nombre', 'like', '%'.$texto.'%')
-            ->orWhere('documento', 'like', $cedula.'%'));
+            ->whereTexto('nombre', '%'.$texto.'%')
+            ->orWhereTexto('documento', $cedula.'%'));
     }
 
     protected function componentesConNodos()

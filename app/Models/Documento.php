@@ -172,10 +172,10 @@ class Documento extends Model
      * motores —y Postgres— entiendan lo mismo, y «!» no necesita a su vez ser
      * escapado en el literal SQL, que es donde la barra invertida se enreda.
      */
-    protected const ESCAPE_LIKE = '!';
+    public const ESCAPE_LIKE = '!';
 
     /** Convierte lo tecleado en un patrón LIKE donde %, _ y ! son texto llano. */
-    protected static function patronLike(string $termino): string
+    public static function patronLike(string $termino): string
     {
         $escape = self::ESCAPE_LIKE;
 
@@ -184,12 +184,6 @@ class Documento extends Model
             [$escape.$escape, $escape.'%', $escape.'_'],
             $termino,
         ).'%';
-    }
-
-    /** El fragmento SQL de una comparación LIKE con su escape declarado. */
-    protected static function comparacionLike(string $columna): string
-    {
-        return $columna." like ? escape '".self::ESCAPE_LIKE."'";
     }
 
     /** Buscador por nombre, descripción, nombre de archivo y etiquetas. */
@@ -202,10 +196,10 @@ class Documento extends Model
         $like = static::patronLike($termino);
 
         return $query->where(function (Builder $q) use ($like) {
-            $q->whereRaw(static::comparacionLike('documentos.nombre'), [$like])
-                ->orWhereRaw(static::comparacionLike('documentos.descripcion'), [$like])
-                ->orWhereHas('versiones', fn (Builder $v) => $v->whereRaw(static::comparacionLike('documento_versiones.nombre_original'), [$like]))
-                ->orWhereHas('etiquetas', fn (Builder $e) => $e->whereRaw(static::comparacionLike('etiquetas.nombre'), [$like]));
+            $q->whereTexto('documentos.nombre', $like, self::ESCAPE_LIKE)
+                ->orWhereTexto('documentos.descripcion', $like, self::ESCAPE_LIKE)
+                ->orWhereHas('versiones', fn (Builder $v) => $v->whereTexto('documento_versiones.nombre_original', $like, self::ESCAPE_LIKE))
+                ->orWhereHas('etiquetas', fn (Builder $e) => $e->whereTexto('etiquetas.nombre', $like, self::ESCAPE_LIKE));
         });
     }
 

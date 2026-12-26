@@ -210,7 +210,7 @@ class SupervisionController extends Controller
             ->when($request->filled('hasta'), fn ($q) => $q->whereDate('visita_at', '<=', $request->date('hasta')))
             ->when($request->filled('nodo'), fn ($q) => $q->where('nodo_id', $request->integer('nodo')))
             ->when($request->filled('punto'), fn ($q) => $q->where('punto_critico_id', $request->integer('punto')))
-            ->when($request->filled('supervisor'), fn ($q) => $q->where('supervisor_nombre', 'like', '%'.$request->string('supervisor').'%'))
+            ->when($request->filled('supervisor'), fn ($q) => $q->whereTexto('supervisor_nombre', '%'.$request->string('supervisor').'%'))
             ->when($request->filled('dinamizador'), function ($q) use ($request) {
                 $cc = User::normalizarDocumento($request->string('dinamizador'));
                 $q->where(fn ($q) => $q->whereHas('dinamizador1', fn ($d) => $d->where('documento', $cc))

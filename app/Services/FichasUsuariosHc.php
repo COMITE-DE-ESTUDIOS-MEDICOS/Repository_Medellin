@@ -422,9 +422,9 @@ class FichasUsuariosHc
         return $modelo::query()->where('habilitado', 1)
             ->where(fn ($q) => $q->where(function ($q) use ($palabras) {
                 foreach ($palabras as $palabra) {
-                    $q->where('nombre_busqueda', 'like', "%{$palabra}%");
+                    $q->whereTexto('nombre_busqueda', "%{$palabra}%");
                 }
-            })->orWhere('codigo', 'like', "{$codigo}%"))
+            })->orWhereTexto('codigo', "{$codigo}%"))
             ->orderBy('codigo')->limit(max(1, min($limite, 100)))->get()
             ->mapWithKeys(fn ($fila) => [(string) $fila->codigo => $this->etiquetaCatalogo($catalogo, $fila)])->all();
     }

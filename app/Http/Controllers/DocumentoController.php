@@ -50,7 +50,7 @@ class DocumentoController extends Controller
             ->visiblesPara($usuario)
             ->when($busqueda === null,
                 fn ($q) => $q->where('carpeta_id', $carpetaActual?->id),
-                fn ($q) => $q->where('nombre', 'like', '%'.$busqueda.'%'),
+                fn ($q) => $q->whereTexto('nombre', '%'.$busqueda.'%'),
             )
             // El contador respeta lo que ese usuario puede ver: sin esto la
             // tarjeta prometía cinco documentos y dentro solo había dos, los

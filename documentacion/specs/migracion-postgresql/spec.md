@@ -1,6 +1,7 @@
 # Spec: Mudanza de Documenta a AWS, con PostgreSQL y los archivos en S3
 
-> **Cómo leer la versión 0.16.** **PA-04 volvió a abrirse** y detiene parte de la entrega 1. La spec sale **por entregas**. La **entrega 1** (arreglos de
+> **Cómo leer la versión 0.17.** **PA-04 quedó resuelta** (José, 2026-12-26): toda búsqueda pasa por
+> un solo punto común. La spec sale **por entregas**. La **entrega 1** (arreglos de
 > compatibilidad) **está aprobada** y se construye sola, sin AWS y sin cambiar de motor. Las demás
 > siguen en Borrador y tienen preguntas abiertas. **En `fuentes/` no hay ninguna aprobación de la
 > mudanza:** José comunica (2026-12-25) que Edwar le dio aprobación completa, que las decisiones
@@ -11,7 +12,7 @@
 | Historia | DOC-39 (hasta la v0.3 se numeró DOC-35, que ya es «Contraseña personalizada») |
 | Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principio VII) y **cambios a DOC-32** (motor de la base de datos en AWS). **La migración no está aprobada:** el piloto local terminó, con el recorrido a mano hecho el 2026-12-18; la revisión de ese día lo dio por aprobado con pendientes, y Edwar decide con su resultado (PA-01) |
 | Estado | **Entrega 1: Aprobada.** El resto de la spec: **Borrador** |
-| Versión | 0.16 |
+| Versión | 0.17 |
 | Fuentes (0.10) | **F-15**, «Mudanza de Documenta a AWS: esquema con réplica continua» (Ricardo Matheus, 2026-12-23): es una propuesta técnica, no una decisión. **Lo que comunica José** (2026-12-23 a 2026-12-25): mediciones de producción, lo ya hecho y decisiones de Edwar **que aún no están en `fuentes/`**. De la rama `ensayo/postgresql`: `despliegue-paso-a-paso.md` (§2.2; su parte 2 es un borrador no aprobado) y `ensayo-cambios.md`. De la rama `ensayo/aws`: `ensayo-cambios.md` («Ensayo en AWS») y DOC-40 (`specs/ensayo-archivos-s3/`, sin commit) |
 | Fuentes | **Edwar, 2026-12-17, por escrito:** «Piloto local: Documenta en PostgreSQL 18» (`piloto-local.md`, en la rama `eduDev`, commit `26aa203`; no se copia a esta rama). Dice: «Queremos saber qué pasaría si migramos, incluso en los peores casos. Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. **Comunicado de palabra por Brandon** el mismo día: la intención de migrar a PostgreSQL con AWS «de inmediato» y la versión 18 (PA-13); prevalece lo escrito. Diagnóstico del 2026-12-17 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/`. De otras ramas (leídas en copia, sin traerlas): el flujo «Pruebas» de `chore/ci-runner-propio` y las dos migraciones que llegaron a `develop` el 2026-12-17. Del piloto, en la rama `ensayo/postgresql` (leídas, sin traerlas): la bitácora de arreglos `ensayo-cambios.md` (A a J) y la guía `despliegue-paso-a-paso.md`. **Revisión del resultado del piloto, 2026-12-18** (texto que recibió Brandon). **Edwar, 2026-12-18, por escrito:** las decisiones de la sección «Decisiones» (autorización de los arreglos, PA-03, PA-10 y fecha de revisión de PA-01) |
 | Base | DOC-32 (infraestructura y migración a AWS, Borrador v0.6, en especial §3, §5, PA-10, PA-11, PA-24 y C-07) y la comparación `infraestructura/comparacion-aws-kvm8.md`. Para §9: DOC-37 (Aprobada v0.8) y DOC-38 (Aprobada v1.0), en la rama `eduDev` |
@@ -175,8 +176,9 @@ que entra a producción desde la primera copia no está en S3.
 
 ### Entrega 1. Compatibilidad con los dos motores
 
-**Aprobada** (José, 2026-12-25, con la aprobación que le dio Edwar; lo comunica José). **PA-04 se
-reabrió el 2026-12-26** y detiene CMP-06 y las tareas que siguen.
+**Aprobada** (José, 2026-12-25, con la aprobación que le dio Edwar; lo comunica José). El
+2026-12-26 José resolvió cómo se busca sin tildes ni mayúsculas (PA-04): la entrega 1 cambia
+también las búsquedas, para que todas pasen por un solo punto común.
 
 Se rehacen por el flujo normal los arreglos que el piloto hizo en la rama `ensayo/postgresql`. El
 código de allí **no se fusiona**. Funcionan igual con el motor de hoy, así que pueden llegar a
@@ -190,7 +192,7 @@ Sin esta entrega en `main` no se puede ensayar la copia con datos reales.
 | 0 | J, parte 3, y «Pruebas» | Las pruebas que fallaban en MySQL (7, medidas el 2026-12-17) vuelven a pasar y la suite completa no se corta a los 5 minutos en Windows | No: solo pruebas |
 | 1 | A y J parte 1, **juntas** | Se crean casos de derivación y de Seguridad CCTV, la carga masiva, y se desactivan sedes, sin repetir códigos aunque haya casos viejos sin número | En MariaDB nada visible, salvo que se corrige el error `1213` al numerar dos casos a la vez (CA-09), como CMP-07 hace con los repetidos |
 | 2 | B y J parte 2 | Atender una derivación (primero), la analítica de supervisión, «No encontrado» ante una dirección mal escrita y el mensaje de documento repetido en Usuarios HC | Casi nada: ver abajo |
-| 3 | C y D | Números sin signo, y buscar, repetir y ordenar sin distinguir mayúsculas ni tildes. Son dos migraciones que **con el motor de hoy no hacen nada** | No |
+| 3 | C y D | Números sin signo, y buscar, repetir y ordenar sin distinguir mayúsculas ni tildes. Son dos migraciones que **con el motor de hoy no hacen nada**. Además, toda búsqueda pasa por un solo punto común, que con el motor de hoy hace la misma consulta (PA-04) | Solo el campo «Orden»: ver abajo |
 | 4 | I | Las filas empatadas salen siempre en el mismo orden | Sí, apenas: ver abajo |
 | 5 | H | La herramienta que copia todos los datos de un motor al otro, en los dos sentidos, y comprueba que quedaron iguales | No: es para quien opera el servidor |
 
@@ -208,11 +210,13 @@ lo que se ve.
 **Con ellos van** (guía §2.2): las dos migraciones de C y D; la suite en PostgreSQL en GitHub
 Actions en los PR a `main` (CA-21, PA-07); `pdo_pgsql` en la lista de producción de
 `CLAUDE.md`; y, anotadas para quien programe, las reglas que deja D (§2.7 de la guía): toda columna
-de texto nueva lleva la misma regla de comparación (salvo las excluidas en CA-36), no se usa `ILIKE`, se cuida dónde quedan los
+de texto nueva lleva la misma regla de comparación (salvo las excluidas en CA-36), no se usa `ILIKE`, toda búsqueda de texto pasa
+por el punto común (PA-04), se cuida dónde quedan los
 vacíos al ordenar y los empates se resuelven con el número de identificación.
 
-**Lo que deben notar los usuarios: nada en el uso normal.** No lleva entrada en `CHANGELOG.md`.
-Dos detalles, para que Edwar los conozca:
+**Lo que deben notar los usuarios: nada en el uso normal, con dos excepciones** (la dirección mal
+escrita y el campo «Orden»). No lleva entrada en `CHANGELOG.md`.
+Tres detalles, para que Edwar los conozca:
 
 - **Orden entre empates (I).** En auditoría, marcaciones, derivaciones, novedades y otras listas y
   sus Excel, dos registros con la misma fecha y hora pueden salir en un orden distinto al de hoy.
@@ -224,6 +228,9 @@ Dos detalles, para que Edwar los conozca:
   derivaciones, Seguridad CCTV y enlaces de turno. Con CMP-04 todas responden «No encontrado» (404)
   en los dos motores. No era una puerta abierta: los permisos se comprueban sobre el registro que se
   abre. Las direcciones bien escritas no cambian, y ninguna que genere la aplicación va así.
+- **Campo «Orden» de los tipos de turno: ya no acepta decimales.** Antes se podía guardar un 1.5;
+  ahora pide un número entero de 0 a 65535 (CA-31). **Aceptado** (José, 2026-12-26; lo comunica
+  José).
 
 **El código avanzó desde el piloto.** Lo que haya entrado a `develop` después del 2026-12-18
 (consultas, listas, columnas de texto o números nuevos) también debe cumplir los criterios de
@@ -231,11 +238,12 @@ esta entrega: no basta con copiar los cambios de la rama de ensayo.
 
 ### 1. Lo que los usuarios no deben notar
 
-Fuera del corte (punto 2), **nadie debe notar el cambio de motor**:
+Fuera del corte (punto 2) y de las dos excepciones de la entrega 1 (la dirección mal escrita y el
+campo «Orden»), **nadie debe notar el cambio de motor**:
 
 | Qué | Hoy, con MySQL | Con PostgreSQL debe |
 |---|---|---|
-| **Buscar** | En todos los buscadores (documentos, personas de campo, marcaciones por cédula, «En turno», derivaciones, supervisión, auditoría, usuarios, Seguridad CCTV, Usuarios HC y los buscadores de las tablas) «jose», «JOSE» y «josé» encuentran «José»; «pena» encuentra «Peña» | Lo mismo (la «ñ», PA-05). Cómo se logra lo elige el plan (PA-04) |
+| **Buscar** | En todos los buscadores (documentos, personas de campo, marcaciones por cédula, «En turno», derivaciones, supervisión, auditoría, usuarios, Seguridad CCTV, Usuarios HC y los buscadores de las tablas) «jose», «JOSE» y «josé» encuentran «José»; «pena» encuentra «Peña» | Lo mismo (la «ñ», PA-05), y **ninguna búsqueda pasa de 1 s** con el volumen de producción (PA-04). Todas pasan por un solo punto común; el detalle lo fija el plan |
 | **Signos en la búsqueda** | En documentos, «50%» y «a_b» se buscan como texto, no como comodines | Lo mismo |
 | **Lo repetido** | Una sede «Belén» y otra «belen» en el mismo componente no pueden convivir; igual con grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno y el correo, el documento y el alias de las cuentas | Lo mismo (PA-06), con el mensaje de hoy y nunca un error del servidor, también si dos personas guardan a la vez |
 | **Orden alfabético** | La «Á» va con la «A» y las mayúsculas con las minúsculas: «Ángela» queda junto a «Andrés», no al final | Lo mismo |
@@ -410,8 +418,8 @@ despliega como dice la constitución VIII (PA-35). Los respaldos de la base y de
 prueban restaurando (DOC-32 CA-26).
 
 **Seguridad antes de abrir** (PA-36; lo comunica José): Laravel 12.68.0 tiene avisos corregidos
-desde la 12.74.0, y la imagen del ensayo tiene 24 hallazgos altos en Inspector (la revisión de
-vulnerabilidades de AWS).
+desde la 12.74.0 (se actualiza por fuera de DOC-39, a la 12.x más reciente: PA-36), y la imagen
+del ensayo tiene 24 hallazgos altos en Inspector (la revisión de vulnerabilidades de AWS).
 
 ### 4-D. Lo compartido con PQRSD (entrega 4)
 
@@ -512,8 +520,8 @@ Propuesta para el principio VII con esa decisión (PA-07):
   cuando el servidor de pruebas pase a ese motor, lo decide Edwar en PA-15.
 - Las pruebas que hoy solo corren contra MySQL (por ejemplo, la del bloqueo al atender un caso de
   Seguridad CCTV) corren también contra PostgreSQL.
-- Si la técnica para ignorar tildes (PA-04) solo existe en PostgreSQL, sus pruebas corren solo en
-  PostgreSQL: por eso la suite en PostgreSQL de los PR a `main` es obligatoria y no una
+- La técnica para ignorar tildes (PA-04) solo existe en PostgreSQL: sus pruebas corren solo en
+  PostgreSQL. Por eso la suite en PostgreSQL de los PR a `main` es obligatoria y no una
   verificación a mano. Antes de llegar a `develop`, esas pruebas no las corre nadie si no se
   corren en local en PostgreSQL (PA-15).
 
@@ -680,7 +688,7 @@ se actualiza al aprobar.
 | PA-01 | **¿Se migra, y si es así, cuándo y en qué orden?** Edwar, por escrito el 2026-12-17: «Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. Lo comunicado de palabra ese día («de inmediato») queda acotado por lo escrito: **lo inmediato es el piloto**. **Contexto, no respuesta** (lo analizado en la v0.3): (a) **junto con AWS**, la misma noche de la mudanza: un solo corte y un solo aviso, pero DOC-32 no lo quería así («si algo falla no se sabe si fue la mudanza o el motor»); lo atenúan que pruebas pase antes a PostgreSQL (por ejemplo, dos semanas), dos ensayos completos con copia de producción y una fecha de decisión antes del corte. (b) **Motor primero, en el servidor actual:** obliga a instalar PostgreSQL en el VPS que comparte SISPAM, trabajo que se pierde con la mudanza, y suma un corte. (c) **Después de la mudanza:** aísla los riesgos, pero cuesta dos cortes, dos avisos y armar RDS dos veces. No queda escrito si «motor primero en pruebas» quiere decir solo adelantar el servidor de pruebas (cabe en a) o también producción antes de AWS (b): Edwar lo precisa al decidir | **Sigue abierta (Edwar, 2026-12-18): la decide la semana del 21 de diciembre de 2026, con el piloto completo, incluido el recorrido a mano de Brandon.** **Decide Edwar, con el resultado del piloto** (sección «Resultado del piloto local»). Esta spec no propone orden ni fecha. Sea cual sea, se cumplen §3 y §4: ensayo con copia de producción antes del corte, vuelta atrás escrita antes de abrir y aviso por la campana | **Sí** |
 | PA-02 | **¿EC2 con Docker y RDS para PostgreSQL** (solo cambia el motor) **o la propuesta completa de Fargate** de la comparación (contenedores administrados, PostgreSQL Multi-AZ, balanceador, WAF…)? | **EC2 con Docker y RDS para PostgreSQL**, salvo que Edwar diga otra cosa. Fargate cambia además el cron y obliga a sacar los archivos del disco (DOC-32 C-06) en la misma mudanza. El tamaño de RDS y si va en dos zonas lo deciden DOC-32 PA-01 y PA-18 | **Sí** |
 | PA-03 | **¿Qué versión de PostgreSQL y cómo queda el ambiente local?** El piloto de Edwar usa **PostgreSQL 18** (`piloto-local.md`); que sea la versión de todos los ambientes se comunicó de palabra (PA-13). **En AWS ya hay un RDS PostgreSQL**, del que esta spec no conoce la versión, la región ni para qué ambiente es; y el piloto prohíbe conectarse a él | **Resuelta (Edwar, 2026-12-18).** **PostgreSQL 18 en local, GitHub Actions, pruebas y producción**, la misma versión mayor en todos. **La versión, la región y el uso del RDS que ya existe los lee Edwar en la consola de AWS, sin conectarse a la base y sin compartir contraseñas.** Si no es la 18 o no está en Ohio (`us-east-2`), Edwar decide antes del primer ensayo si se cambia o si todos los ambientes usan la del RDS; mientras tanto, el piloto sigue en 18. Se confirma también que la versión elegida tiene soporte estándar en RDS. En local, PostgreSQL de Laragon o el contenedor de la configuración de Docker de DOC-32; lo eligen Edwar y José en el plan. Los datos locales no se copian (son de demostración). La MySQL local sirve, mientras pruebas siga en MySQL, para verificar a mano lo que va a `develop` (PA-15); deja de hacer falta al cerrar el periodo de vuelta atrás (C-03) | **Sí** |
-| PA-04 | **¿Cómo se ignoran las tildes en PostgreSQL?** Es un requisito de comportamiento (§1, CA-01) | La técnica la elige el plan. Hay tres familias: guardar una versión del texto sin tildes ni mayúsculas para buscar (lo que ya hace Usuarios HC, y se prueba también en SQLite); una función de PostgreSQL que quita las tildes al comparar; o una intercalación que no las distinga. Esta spec solo pide el resultado, que se pruebe en PostgreSQL y que una búsqueda no se vuelva notablemente más lenta. **Resuelta (José, 2026-12-25; lo comunica José):** el arquitecto parte de la técnica ya probada en el piloto (arreglo D, la intercalación `documenta_ci_ai`), salvo que encuentre una razón para cambiarla. **Reabierta el 2026-12-26 (0.16):** con esa técnica buscar sí es notablemente más lento; **decide José** (detalle debajo de esta tabla) | **CMP-06 y las tareas que siguen** |
+| PA-04 | **¿Cómo se ignoran las tildes en PostgreSQL?** Es un requisito de comportamiento (§1, CA-01) | La técnica la elige el plan. Hay tres familias: guardar una versión del texto sin tildes ni mayúsculas para buscar (lo que ya hace Usuarios HC, y se prueba también en SQLite); una función de PostgreSQL que quita las tildes al comparar; o una intercalación que no las distinga. Esta spec solo pide el resultado, que se pruebe en PostgreSQL y que una búsqueda no se vuelva notablemente más lenta. **Resuelta (José, 2026-12-25; lo comunica José):** el arquitecto parte de la técnica ya probada en el piloto (arreglo D, la intercalación `documenta_ci_ai`), salvo que encuentre una razón para cambiarla. Se reabrió el 2026-12-26 (0.16) porque con esa técnica buscar era notablemente más lento. **Resuelta (0.17; José, 2026-12-26; lo comunica José):** la intercalación queda para igualdad, repetidos y orden, y toda búsqueda pasa por un solo punto común (detalle debajo de esta tabla) | — |
 | PA-05 | **La «ñ».** Hoy, con la intercalación de MySQL, «pena» encuentra «Peña» y «peña» encuentra «Pena». ¿Se conserva? ¿Y en el orden alfabético? | **En la búsqueda, igual que hoy** (se confirma en el ensayo con la intercalación real, PA-12). En el orden basta que la «ñ» quede junto a la «n» (regla del español), aunque algún empate cambie de lugar. **Resuelta: se acepta la propuesta** (José, 2026-12-25; lo comunica José) | — |
 | PA-06 | **¿Lo que hoy es repetido sin mayúsculas ni tildes se sigue rechazando?** Sedes, grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno, y el correo, el documento y el alias de las cuentas (también al entrar por el formulario de emergencia con el correo en otras mayúsculas) | **Sí, igual que hoy**, con el mismo mensaje. El usuario de Authentik sigue comparándose tal cual (DOC-22). Las personas de campo y Usuarios HC ya comparan cédulas y documentos normalizados: sin cambio. **Resuelta: se acepta la propuesta** (José, 2026-12-25; lo comunica José) | — |
 | PA-07 | **¿Cómo queda el principio VII?** (1) SQLite y verificación a mano contra PostgreSQL, como hoy con MySQL; (2) SQLite en local y la suite completa en PostgreSQL en GitHub Actions, obligatoria; (3) todo en PostgreSQL, también en local. **Edwar decidió por escrito el 2026-12-17 que las pruebas en GitHub van solo en los PR a `main`** | **(2), en los PR a `main`** (§7): la suite completa en PostgreSQL y, durante la transición, también en MySQL, cada una con una base de usar y tirar; un fallo impide fusionar. Se suma al flujo «Pruebas» de la rama `chore/ci-runner-propio` (sin fusionar), que ya corre solo en PR a `main` y a mano; hoy corre la suite en MySQL 8.4 (dato corregido en la 0.13; ver §7). Los PR a `develop`: PA-15. **Resuelta: se acepta la propuesta** (José, 2026-12-25; lo comunica José) | — |
@@ -688,19 +696,32 @@ se actualiza al aprobar.
 | PA-09 | **¿Alguna otra app, reporte o persona lee directo la base de Documenta?** ¿SISPAM comparte el servidor de MySQL de producción? | En el código no hay rastro (§8). Edwar lo confirma; en el primer ensayo se listan las cuentas de MySQL de producción con acceso a la base de Documenta. Si aparece alguna, entra en esta spec. Si SISPAM comparte el servidor de MySQL, la vuelta atrás y la baja del servidor viejo (DOC-32 C-02) no tocan su base | **Sí (corte)** |
 | PA-10 | **¿Dónde y quién hace los ensayos con copia de producción?** (Ley 1581, DOC-32 PA-15b y PA-16) | **Resuelta (Edwar, 2026-12-18).** **En la cuenta de AWS aprobada** (después del concepto legal de DOC-32 PA-16 y de PA-18), **los hace Edwar** (tiene el acceso a producción). La conversión corre dentro de AWS o en el servidor actual, nunca en un equipo personal ni en un servicio externo. Las copias se borran al terminar cada ensayo, con constancia en el historial. Sin el concepto de PA-16 no hay ensayo con copia de producción, y sin ensayo no hay corte | **Sí** |
 | PA-11 | **¿Cuánto dura el periodo de vuelta atrás y cómo se vuelve después de abrir?** | El de DOC-32 PA-09 (dos semanas sin incidentes): la MySQL de origen intacta y sin escrituras de Documenta; el procedimiento para copiar de vuelta los datos nuevos de PostgreSQL a MySQL, escrito antes del corte y **ensayado una vez** (en el segundo ensayo). Al cerrarlo, una copia final de la MySQL se guarda como respaldo el tiempo de DOC-32 PA-23 y la base de Documenta en el servidor viejo se da de baja | **Sí (corte)** |
-| PA-12 | **Datos de producción que faltan:** zona horaria de la aplicación y del servidor de MySQL, intercalación de cada tabla, versión de MySQL (DOC-32 PA-01) y tamaño de la base y de sus tablas más grandes (auditoría, marcaciones, notificaciones) | Edwar los informa **sin compartir el `.env` ni contraseñas**. Con eso el plan elige cómo copiar y estima el corte; el ensayo lo confirma (CA-05, CA-13) | **Sí (ensayo)** |
+| PA-12 | **Datos de producción que faltan:** zona horaria de la aplicación y del servidor de MySQL, intercalación de cada tabla, versión de MySQL (DOC-32 PA-01) y tamaño de la base y de sus tablas más grandes (auditoría, marcaciones, notificaciones) | Edwar los informa **sin compartir el `.env` ni contraseñas**. Con eso el plan elige cómo copiar y estima el corte; el ensayo lo confirma (CA-05, CA-13). **(0.17; José, 2026-12-26; lo comunica José):** también se piden los conteos y largos máximos de auditoría, documentos, casos y supervisiones, sin datos; los saca José cuando vuelva. Mientras tanto se mide con 60 000 documentos y 250 000 filas de auditoría inventados | **Sí (ensayo)** |
 | PA-13 | **Lo del 2026-12-17, ¿qué está escrito?** Ya hay evidencia escrita de Edwar: `piloto-local.md`, en la rama `eduDev` (commit `26aa203`). Pide el piloto, fija sus reglas y dice que no aprueba la migración ni su fecha. No está en `fuentes/`. Lo que solo se comunicó de palabra (migrar «de inmediato» y PostgreSQL 18 como versión de todos los ambientes) no lo escribió Edwar el 2026-12-17; **el 2026-12-18 sí escribió la versión 18 (PA-03) y la autorización de los arreglos de la rama de ensayo (sección «Decisiones»)**. Queda solo de palabra lo de migrar «de inmediato», acotado por lo escrito | **Prevalece lo escrito.** Lo comunicado de palabra no se toma como decisión hasta que Edwar lo escriba o lo ratifique al aprobar esta spec. Si Edwar quiere, `piloto-local.md` se registra como fuente (F-NN) o como decisión (D-NN) en `fuentes/` (esta spec no escribe en `fuentes/`) | No |
 | PA-14 | **¿Alcanza el calendario?** Hoy es 17/12. Edwar revisa el resultado del piloto la semana del 21 de diciembre, y el piloto no toca la entrega del lunes 21. La mudanza es en la segunda quincena de enero (DOC-32 PA-19), con fiestas de por medio y DOC-26, DOC-27, DOC-33, DOC-34, DOC-37 y DOC-38 en construcción con las mismas personas | El plan estima el trabajo sin inventar cifras aquí; Edwar lo tiene en cuenta al decidir PA-01 | No |
-| PA-15 | **¿La suite en PostgreSQL también debe correr en los PR a `develop`?** Edwar decidió que en GitHub van solo en los PR a `main`. Pero `develop` despliega solo al servidor de pruebas, y lo que falla solo en PostgreSQL (crear un caso, atender una derivación: §6) no lo ve SQLite: con pruebas ya en PostgreSQL, un PR a `develop` podría dejar ese servidor sin crear casos hasta que alguien lo note. Y si alguna prueba corre solo en PostgreSQL (PA-04), con SQLite en local nadie la corre antes de fusionar a `develop`, aunque la constitución VII pide que todas pasen antes de fusionar | **Mientras pruebas siga en MySQL, no**: basta lo que decidió Edwar y, como hoy con MySQL, verificar a mano contra PostgreSQL las consultas con agrupación, JSON, bloqueos o búsquedas (el flujo «Pruebas» se puede correr a mano sobre una rama). **Desde que pruebas pase a PostgreSQL, sí**: también en los PR a `develop`, solo la suite en PostgreSQL (la de MySQL sigue solo en los PR a `main`). Lo decide Edwar | Antes de que pruebas pase a PostgreSQL |
+| PA-15 | **¿La suite en PostgreSQL también debe correr en los PR a `develop`?** Edwar decidió que en GitHub van solo en los PR a `main`. Pero `develop` despliega solo al servidor de pruebas, y lo que falla solo en PostgreSQL (crear un caso, atender una derivación: §6) no lo ve SQLite: con pruebas ya en PostgreSQL, un PR a `develop` podría dejar ese servidor sin crear casos hasta que alguien lo note. Y las pruebas de la búsqueda sin tildes (PA-04) corren solo en PostgreSQL: con SQLite en local nadie las corre antes de fusionar a `develop`, aunque la constitución VII pide que todas pasen antes de fusionar | **Mientras pruebas siga en MySQL, no**: basta lo que decidió Edwar y, como hoy con MySQL, verificar a mano contra PostgreSQL las consultas con agrupación, JSON, bloqueos o búsquedas (el flujo «Pruebas» se puede correr a mano sobre una rama). **Desde que pruebas pase a PostgreSQL, sí**: también en los PR a `develop`, solo la suite en PostgreSQL (la de MySQL sigue solo en los PR a `main`). Lo decide Edwar | Antes de que pruebas pase a PostgreSQL |
 
-### PA-04, reabierta (0.16): la búsqueda es notablemente más lenta en PostgreSQL
+### PA-04, resuelta (0.17): cómo se busca sin tildes ni mayúsculas
 
-José la había resuelto el 2026-12-25 (partir del arreglo D), con la condición de que buscar no fuera
-notablemente más lento. Al construir CMP-06 se vio que **en PostgreSQL no se cumple**: con la regla
-que ignora mayúsculas y tildes (la intercalación `documenta_ci_ai`), buscar un texto dentro de otro
-cuesta cientos de veces más. CMP-06 está construida y detenida.
+**Decidido** (José, 2026-12-26; lo comunica José, que tiene la aprobación completa de Edwar desde
+el 2026-12-25; no está en `fuentes/`):
 
-Mediciones del arquitecto (PostgreSQL 18.7 local, texto ficticio, búsquedas sin coincidencias):
+1. **Opción d, ahora, en la entrega 1.** La intercalación que ignora mayúsculas y tildes
+   (`documenta_ci_ai`) queda para saber si dos textos son iguales, rechazar lo repetido y ordenar.
+   **Toda búsqueda pasa por un solo punto común** (una macro). Se acepta tocar las búsquedas.
+2. **«Notablemente más lenta»:** ninguna búsqueda pasa de **1 s** con el volumen de producción.
+3. **La extensión `unaccent` (quita las tildes): sí.** Es propia de cada base y no toca a PQRSD. La
+   migración la crea con `IF NOT EXISTS` y, si no tiene permiso, falla con un mensaje claro.
+   **Pendiente:** José lo confirma con AWS.
+4. **Conteos y largos máximos de producción, sin datos: sí** (PA-12). Los saca José cuando vuelva.
+   Mientras tanto se mide con **60 000 documentos y 250 000 filas de auditoría inventados**.
+5. **CMP-12 mide con volumen**, con datos inventados.
+
+La forma exacta de la búsqueda la fija el plan.
+
+**Antecedente (0.16).** Al construir CMP-06 se vio que, con la intercalación sola, buscar un texto
+dentro de otro en PostgreSQL cuesta cientos de veces más. Mediciones del arquitecto (PostgreSQL
+18.7 local, texto ficticio, búsquedas sin coincidencias):
 
 | Caso | Con la regla (D) | Con la otra forma (`unaccent(lower())`) | MariaDB |
 |---|---|---|---|
@@ -708,36 +729,16 @@ Mediciones del arquitecto (PostgreSQL 18.7 local, texto ficticio, búsquedas sin
 | 200 000 de 100 (auditoría) | 13,7 s | 400 ms | 150 ms |
 
 La sesión principal lo confirmó aparte: 5000 filas de 135 caracteres tardan 1,7 ms sin la regla y
-680 ms con ella. Análisis completo: `plan-entrega-1.md`, §2 paso 3, «Decisión pendiente de José:
-PA-04».
+680 ms con ella. Análisis completo en `plan-entrega-1.md`, §2 paso 3.
 
-**Opciones:**
+**Opciones que se evaluaron** (se eligió la **d**, la que recomendaba el arquitecto):
 
-- **a. Dejar D como está.** Cumple lo de buscar, repetir y ordenar sin trabajo adicional, pero no la
-  condición de rapidez.
-- **b. D solo en los textos cortos.** En los largos las búsquedas dejarían de ignorar tildes, salvo
-  que se toquen, y habría que cambiar la spec. No resuelve la lentitud: el nombre de un documento ya
-  tarda cerca de 1 s.
-- **c. Quitar la regla y comparar de otra forma en todas partes.** Es rápida, pero obliga a rehacer
-  las búsquedas, lo repetido y el ingreso por correo, y el orden quedaría sin verificar. Es la que más
-  trabajo pide: varias tareas.
-- **d. D para igualdad, únicos y orden, y toda búsqueda de texto con `unaccent(lower(…))`** por medio
-  de un solo punto común, que en MariaDB hace la misma consulta de hoy. Toca 35 comparaciones en 13
-  archivos (una tarea y su revisión) y cumple la rapidez (unas 3 veces lo de MariaDB).
-
-**El arquitecto recomienda d. Decide José.**
-
-**Preguntas para José:**
-
-1. ¿Acepta tocar las búsquedas (las 35 comparaciones de d)? ¿Ahora, en la entrega 1, o antes de la
-   mudanza? (La lentitud solo existe en PostgreSQL, que producción todavía no usa; dejarlo para
-   después tiene el riesgo de que se olvide.)
-2. ¿Qué es «notablemente más lenta»? Propuesta: ninguna búsqueda pasa de 1 s con el volumen de
-   producción.
-3. ¿Se puede crear la extensión `unaccent` en la base de Documenta del RDS compartido con PQRSD?
-4. ¿Se pueden sacar de producción solo conteos y largos máximos, sin datos, de auditoría,
-   documentos, casos y supervisiones? (PA-12)
-5. ¿CMP-12 mide con volumen? Con los datos de demostración este problema no se habría visto.
+- **a.** Dejar la intercalación como estaba: no cumple la rapidez.
+- **b.** Ponerla solo en los textos cortos: los largos dejaban de ignorar tildes y seguía lento.
+- **c.** Quitarla y comparar de otra forma en todas partes: rápida, pero la que más trabajo pide.
+- **d.** Intercalación para igualdad, repetidos y orden, y las búsquedas por un solo punto común,
+  que en MariaDB hace la misma consulta de hoy. Al evaluarla: 35 comparaciones en 13 archivos,
+  unas 3 veces el tiempo de MariaDB.
 
 ### Preguntas nuevas y novedades (0.10)
 
@@ -775,7 +776,7 @@ concepto jurídico). **«E1» a «E5» son las entregas.**
 | PA-32 | **El cron no corre en producción desde el 11-nov** (RN-20, RN-25 y RN-33 sin cumplirse). ¿Se enciende ya en el VPS? Al hacerlo salen de golpe los avisos pendientes (10 casos) y se cierran turnos abiertos | **Por ahora, no** (José, 2026-12-25; lo comunica José): **el cron sigue apagado en el VPS** y se decide junto con las miniaturas al revisar las entregas 3 y 4 (C-14). Cuando se encienda: antes se cuenta lo que va a salir, se avisa a Coordinación y se revisa qué turnos y novedades quedaron mal desde esa fecha. **Sigue abierta** cuándo y cómo | E3, E4, E5 |
 | PA-34 | **Redis y monitoreo.** DOC-32 dice Redis en enero con AWS (decisión de Edwar) y Prometheus y Grafana; F-15 y el ensayo dejan sesiones y caché en la base | La mudanza va **sin Redis** y con un monitoreo mínimo de AWS (sitio, errores, tareas que corrieron, espacio y conexiones, con alerta). Lo demás de DOC-32, después. Edwar lo escribe | E4 |
 | PA-35 | **¿Cómo se despliega a AWS?** La constitución VIII pide GitHub Actions; la imagen del ensayo la construyó AWS a partir de un zip | GitHub Actions desde `main`, con sus llaves en los secretos de GitHub | E4 |
-| PA-36 | **Vulnerabilidades:** Laravel 12.68.0 y 24 hallazgos altos en la imagen | Requisito para abrir en AWS: sin vulnerabilidades altas o críticas conocidas, o cada una aceptada por escrito. La de Laravel no debería esperar a la mudanza: producción de hoy usa esa versión. **Por qué camino se actualiza no lo decide esta spec**. **Resuelta en parte** (José, 2026-12-25; lo comunica José): la actualización de Laravel (de 12.68.0 a 12.74.0 o posterior) **no espera a la mudanza** y va por su cuenta, fuera de DOC-39. **Siguen abiertos los 24 hallazgos altos de Inspector** | E4 (los hallazgos) |
+| PA-36 | **Vulnerabilidades:** Laravel 12.68.0 y 24 hallazgos altos en la imagen | Requisito para abrir en AWS: sin vulnerabilidades altas o críticas conocidas, o cada una aceptada por escrito. La de Laravel no debería esperar a la mudanza: producción de hoy usa esa versión. **Por qué camino se actualiza no lo decide esta spec**. **Resuelta en parte** (José, 2026-12-25; lo comunica José): la actualización de Laravel **no espera a la mudanza** y va por su cuenta, fuera de DOC-39. **(0.17; José, 2026-12-26; lo comunica José):** se actualiza de 12.68.0 a la 12.x más reciente (**12.77.0 o posterior**), con `composer audit` sin avisos, en una rama propia desde `develop`, en una carpeta de trabajo aparte y después de la entrega 1. **Siguen abiertos los 24 hallazgos altos de Inspector** | E4 (los hallazgos) |
 | PA-37 | **Lo compartido:** presupuesto (USD 397 de 750 al 25-dic) y RDS con PQRSD. F-15 suma un segundo bucket (DMS ya no va, PA-24) | Edwar fija cuánto del presupuesto es de Documenta, con alerta de gasto, y acuerda con PQRSD las ventanas de mantenimiento, el límite de conexiones y cómo se restaura una base sin tocar la otra | E2, E4 |
 | PA-38 | **Franja y fecha del corte** (DOC-32 PA-08 y PA-19) | Noche entre semana, de 23:00 a 03:00, en la segunda quincena de enero, fuera de cierres de Nómina. Con la copia única se estiman 30 a 60 minutos sin escritura (PA-24), que caben en esa franja; el aviso a Coordinación y por la campana usa lo que mida el ensayo. Si mide más, se replantea | E5 |
 | PA-39 | **El binlog de producción** se encendió el 23-dic para DMS (formato ROW, unos 28 MB por día, 10 días de retención), y DMS ya no va (PA-24). ¿Se apaga o se deja? Apagarlo exige otro reinicio de MariaDB, que detiene también `farmacia` y `sispam2` | **Dejarlo hasta cerrar la vuelta atrás y apagarlo entonces, en un reinicio planeado y avisado** (o antes, si hay otro reinicio planeado). Con 10 días de retención ocupa unos 280 MB, y F-15 midió espacio de sobra en el disco; un reinicio aparte no se justifica, y el del 24-dic no tiene causa confirmada. Al apagarlo se devuelve también `log_bin_trust_function_creators` a como estaba | No |
@@ -791,7 +792,7 @@ Ninguno necesita AWS ni datos reales. «MariaDB» es el motor de producción (PA
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-32 | **Nada cambia para los usuarios:** con las dos migraciones aplicadas sobre una base MariaDB que ya tiene datos, no cambia ninguna tabla, columna ni dato; la suite completa que ya existía pasa sin cambiar lo que comprueba cada prueba | Por construir (`test_ca32_las_migraciones_no_hacen_nada_fuera_de_postgresql` + suite completa) |
+| CA-32 | **Nada cambia para los usuarios** (salvo las dos excepciones de § «Entrega 1»): con las dos migraciones aplicadas sobre una base MariaDB que ya tiene datos, no cambia ninguna tabla, columna ni dato; la suite completa que ya existía pasa sin cambiar lo que comprueba cada prueba | Por construir (`test_ca32_las_migraciones_no_hacen_nada_fuera_de_postgresql` + suite completa) |
 | CA-33 | La suite completa de `develop` al día pasa sin fallas en SQLite, MariaDB 10.11 y PostgreSQL 18; lo omitido en cada motor queda listado con su razón. Incluye las pruebas que fallaban en MySQL el 2026-12-17 y la suite completa no se corta a los 5 minutos en Windows | Por construir (verificación con el resultado en `tasks.md`) |
 | CA-34 | Con casos viejos sin número y otro con el 7, el siguiente es el 8, en los dos motores (derivación, Seguridad CCTV y carga masiva). En Seguridad CCTV el número es obligatorio en la base: allí no puede haber casos sin número y solo se comprueba que tras el 7 viene el 8. La carga masiva solo acepta filas del componente en el que está el usuario: «con y sin nodo» son dos cargas, una por componente | Por construir (`test_ca34_el_consecutivo_ignora_los_casos_sin_numero`) |
 | CA-35 | El archivo de una derivación pedido con un código mal escrito responde «No encontrado»; las direcciones de documentos, carpetas, recepciones (si existen: hoy ninguna ruta web de recepciones lleva identificador), `/t/…`, `/d/…`, Seguridad CCTV y enlaces de carga, bien escritas, responden igual que hoy | Por construir (`test_ca35_las_direcciones_validas_no_cambian`) |
@@ -799,7 +800,7 @@ Ninguno necesita AWS ni datos reales. «MariaDB» es el motor de producción (PA
 | CA-37 | En auditoría, marcaciones, novedades, derivaciones, supervisión, Seguridad CCTV, personas de campo, avisos, enlaces y Usuarios HC, dos filas empatadas salen siempre en el mismo orden, en pantalla y en Excel, en los dos motores; pasando páginas no se repite ni falta ninguna; el criterio principal de orden no cambia | Por construir (`test_ca37_los_empates_salen_siempre_igual`) |
 | CA-38 | La herramienta copia de MariaDB a PostgreSQL y de vuelta a una MariaDB vacía: mismas filas y contenido en cada tabla, contadores que siguen, sí/no, JSON, tildes, horas y filas que apuntan a otras de su tabla. No copia sesiones, caché, cola ni el registro de migraciones | Por construir (`test_ca38_la_copia_queda_igual_de_ida_y_de_vuelta` + verificación con MariaDB y datos de demostración) |
 | CA-39 | La herramienta no escribe nada si el destino tiene datos, si las migraciones difieren, si origen y destino son la misma base o si hay trabajos pendientes; si algo falla a la mitad, el destino queda vacío y dice la tabla y la fila; nunca muestra contraseñas | Por construir (`test_ca39_la_copia_no_deja_datos_a_medias`) |
-| CA-01 | Con PostgreSQL, cada buscador (documentos, personas de campo, marcaciones por cédula, «En turno», derivaciones, supervisión, auditoría, usuarios, Seguridad CCTV, Usuarios HC y los de las tablas) encuentra «José Peña» al escribir «jose», «JOSE», «josé» y «pena» | Por construir (`test_ca01_los_buscadores_ignoran_mayusculas_y_tildes`) |
+| CA-01 | Con PostgreSQL, cada buscador (documentos, personas de campo, marcaciones por cédula, «En turno», derivaciones, supervisión, auditoría, usuarios, Seguridad CCTV, Usuarios HC y los de las tablas) encuentra «José Peña» al escribir «jose», «JOSE», «josé» y «pena». La prueba incluye además un texto **guardado** en mayúsculas con tilde y ñ (por ejemplo, «JOSÉ PEÑA») | Por construir (`test_ca01_los_buscadores_ignoran_mayusculas_y_tildes`) |
 | CA-02 | En la búsqueda de documentos, «50%» y «a_b» se buscan como texto: no traen documentos que no los contienen | Por construir (`test_ca02_los_signos_se_buscan_como_texto`) |
 | CA-03 | Crear una sede «belen» donde ya hay «Belén» (y lo mismo en grupos de custodia, tipos de documento, puntos críticos, códigos de tipo de turno y correos de cuentas) se rechaza con el mensaje de hoy; dos guardados a la vez dejan uno y el otro recibe el mensaje, nunca un error del servidor | Por construir (`test_ca03_lo_repetido_sin_mayusculas_ni_tildes_se_rechaza`) |
 | CA-04 | «Ángela», «andrés» y «Beatriz» se ordenan A-a-B; buscar por cédula pone primero la coincidencia exacta; las derivaciones pendientes salen primero; una fila con un dato vacío queda en el mismo lugar que hoy en las listas que ordenan por ese dato | Por construir (`test_ca04_el_orden_de_las_listas_no_cambia`) |
@@ -808,12 +809,17 @@ Ninguno necesita AWS ni datos reales. «MariaDB» es el motor de producción (PA
 | CA-10 | Usuarios HC: dos fichas con el mismo documento guardadas al mismo tiempo: la segunda recibe el mensaje de documento repetido, no un error | Por construir (`test_ca10_ficha_repetida_a_la_vez_da_el_mensaje`) |
 | CA-11 | Authentik liga el usuario tal cual («ADMINDOCUMENTA» no entra como «adminDocumenta», DOC-22); el ingreso de emergencia encuentra la cuenta por documento, alias o correo como hoy | Por construir (`test_ca11_el_ingreso_compara_como_hoy`) |
 | CA-30 | En PostgreSQL, al atender un caso de derivación vencido, sus avisos salen de la campana de todos los que los tenían, igual que hoy (DOC-20 CA-11); atender no da error | Por construir (`test_ca30_atender_retira_los_avisos_del_caso_en_postgresql`) |
-| CA-31 | En PostgreSQL, el tiempo en calle acepta hasta 65 535 y rechaza negativos, decimales y lo que pase del tope con el mismo mensaje de hoy (DOC-26 CA-11); los minutos tarde y los campos de orden no aceptan negativos; ningún valor que la pantalla deje pasar termina en error 500 | Por construir (`test_ca31_los_numeros_sin_signo_se_validan_igual_en_postgresql`) |
+| CA-31 | En PostgreSQL, el tiempo en calle acepta hasta 65 535 y rechaza negativos, decimales y lo que pase del tope con el mismo mensaje de hoy (DOC-26 CA-11); los minutos tarde y los campos de orden no aceptan negativos (el «Orden» de los tipos de turno pide, en los dos motores, un entero de 0 a 65535: ya no acepta decimales); ningún valor que la pantalla deje pasar termina en error 500 | Por construir (`test_ca31_los_numeros_sin_signo_se_validan_igual_en_postgresql`) |
 | CA-22 | La prueba del bloqueo al atender un caso de Seguridad CCTV, que hoy solo corre en MySQL, corre y pasa en PostgreSQL | Por construir (verificación) |
 | CA-40 | La supervisión y su analítica cuentan los casos escalados igual en los dos motores | Por construir (`test_ca40_la_analitica_cuenta_los_casos_escalados`) |
 
 A esta entrega pertenece además **CA-21** (la suite en PostgreSQL en GitHub Actions; PA-07).
 Si el servidor de pruebas de GitHub no está listo, CA-33 se cumple a mano y CA-21 no la detiene.
+
+**Verificación con volumen (CMP-12; José, 2026-12-26):** con 60 000 documentos y 250 000 filas de
+auditoría inventados, ninguna búsqueda pasa de 1 s en PostgreSQL (PA-04); se repite cuando lleguen
+los conteos y largos de producción (PA-12). Además se repite la prueba de cinco registros de casos
+a la vez en PostgreSQL y se anota el resultado; si falla alguno, se detiene y se deja escrito.
 
 ### Entrega 2. Datos
 
@@ -992,14 +998,15 @@ CA-23 a CA-29, de las tablas de abajo. CA-16 y CA-21 empiezan en la entrega 1.
   los diez, solo en esa rama. Ninguno sale de la rama de ensayo sin su decisión.
 - **La intercalación que ignora mayúsculas y tildes (arreglo D) trae reglas propias:**
   - en las columnas que la llevan, PostgreSQL **no admite `ILIKE` ni expresiones regulares**. El
-    código hoy no los usa; un `LIKE` normal ya ignora mayúsculas y tildes;
+    código hoy no los usa; un `LIKE` normal ya ignora mayúsculas y tildes, pero es muy lento;
   - **toda columna de texto nueva necesita la intercalación** (salvo las excluidas en CA-36); sin
     ella, esa columna vuelve a distinguir mayúsculas y tildes, y las pruebas en SQLite no lo notan;
   - según las notas de versión de PostgreSQL, `LIKE` funciona con esta clase de intercalación
     desde la versión 18 (se confirma en el plan). Si el RDS que ya existe fuera de una versión
-    anterior (PA-03), las búsquedas fallarían;
-  - **buscar es mucho más lento** (PA-04, reabierta), y **con los datos de demostración el problema
-    no se ve**: hay que medir con un volumen parecido al de producción.
+    anterior (PA-03), un `LIKE` sobre esas columnas fallaría;
+  - **un `LIKE` directo sobre esas columnas es mucho más lento** (PA-04, resuelta): **toda búsqueda
+    nueva debe pasar por el punto común**. Ni las pruebas en SQLite ni los datos de demostración
+    muestran la lentitud: se mide con volumen (CMP-12).
 - **Los vacíos al ordenar:** MySQL pone los datos vacíos al principio al ordenar de menor a mayor, y
   PostgreSQL al final (al revés de mayor a menor). Todo orden nuevo sobre una columna que admite
   vacíos debe dejarlos donde están hoy. Ya pasó una vez, con consecuencias graves: al rehacer la
@@ -1042,8 +1049,9 @@ CA-23 a CA-29, de las tablas de abajo. CA-16 y CA-21 empiezan en la entrega 1.
   pide CA-09. En MariaDB queda la forma de hoy, con reintento al numerar. Lo de sedes que sigue
   pasando en MariaDB es C-17. **Medido por `qa`:** en MariaDB, con dos registros a la vez no hubo
   ningún error; con tres o más pueden salir errores 500 incluso con tres intentos (por ejemplo, 8 de
-  30 con cinco a la vez). El plan lo deja como riesgo aceptado, **pendiente de que José lo
-  confirme**.
+  30 con cinco a la vez). **Riesgo aceptado** (José, 2026-12-26; lo comunica José): CA-09 pide dos a
+  la vez y se cumple (0 de 60). En CMP-12 se repite la prueba de cinco a la vez en PostgreSQL y se
+  anota el resultado; si allí falla alguno, se detiene y se deja escrito.
 - **Carga masiva de casos, si se reabre:** cerró el 2026-11-30 (`config/repositorio.php`). Si se
   vuelve a abrir, en MariaDB registrar un caso y atender el último esperan mientras dure el lote,
   como pasa hoy.
@@ -1153,7 +1161,7 @@ mientras no las escriba o las ratifique al aprobar esta spec, PA-13):
 - **José: acepta las propuestas de PA-04, PA-05, PA-06, PA-07, PA-08, PA-21, PA-22 y PA-23**, con
   tres precisiones: el arquitecto parte de la técnica del arreglo D salvo que haya una razón para
   cambiarla (PA-04); la suite y `datos:copiar` se corren contra MariaDB 10.11 antes de `main`, sin
-  tocar la constitución (PA-22). *PA-04 se reabrió el 2026-12-26.* Y la copia no audita, con constancia de cada copia (fecha, quién y
+  tocar la constitución (PA-22). *PA-04 se reabrió y se resolvió el 2026-12-26 (abajo).* Y la copia no audita, con constancia de cada copia (fecha, quién y
   filas) en el historial de esta spec (PA-23).
 - **José: la entrega 1 queda aprobada.** El resto de la spec sigue en Borrador.
 - **José:** la actualización de seguridad de Laravel no espera a la mudanza y va por su cuenta,
@@ -1168,6 +1176,20 @@ José):
   CA-33 se cumple a mano.
 - **CMP-07 entra en la entrega 1:** los guardados al mismo tiempo que hoy dan error del servidor
   (CA-03, sin cambios).
+
+**José, 2026-12-26** (con la aprobación completa de Edwar; lo comunica José; no está en
+`fuentes/`):
+
+- **PA-04, resuelta:** opción d en la entrega 1; ninguna búsqueda por encima de 1 s; extensión
+  `unaccent` (pendiente de que José la confirme con AWS); conteos y largos máximos sin datos, que
+  saca José al volver; CMP-12 mide con volumen y datos inventados.
+- **CA-01:** su prueba incluye un texto guardado en mayúsculas con tilde y ñ.
+- **Riesgo aceptado:** en MariaDB, con tres o más registros de casos a la vez alguno puede dar error.
+  La prueba de cinco a la vez se repite en PostgreSQL en CMP-12.
+- **Aceptado:** el campo «Orden» de los tipos de turno ya no acepta decimales.
+- **PA-36:** Laravel a la 12.x más reciente (12.77.0 o posterior), sin avisos de `composer audit`,
+  en una rama propia desde `develop`, en una carpeta aparte y después de la entrega 1. Sigue fuera
+  de DOC-39.
 
 **Comunicado por José, pendiente de quedar escrito en `fuentes/`** (no son decisiones mientras
 tanto):
@@ -1375,6 +1397,7 @@ pruebas en PostgreSQL de los PR a `main` las pide CA-21.
 | 0.14 | 2026-12-25 | Notas de construir y revisar la entrega 1 (lo comunica José). CA-09: la simultaneidad se verifica también en MariaDB y se corrige el error `1213` que ya pasa al numerar. CA-34: precisiones sobre Seguridad CCTV y carga masiva, sin cambiar lo que pide. «Contradicciones y riesgos»: bloqueos mutuos (con lo medido por `qa` con tres o más registros a la vez) y carga masiva. §3 bis: la copia se conecta directo a la base. Candidatos C-17 y C-18. Redactó el especificador |
 | 0.15 | 2026-12-26 | Notas de la pasada 2 de `qa` (CMP-03 y CMP-04; lo comunica José). Dirección con letras pegadas al número: es un cambio visible y queda anotado (§ «Entrega 1» y §1). CA-35: precisiones sobre «recepciones» y sobre las direcciones «bien escritas», sin cambiar lo que pide. «Contradicciones y riesgos»: fallos que solo se ven en PostgreSQL. Candidato C-19. Redactó el especificador |
 | 0.16 | 2026-12-26 | **PA-04 reabierta:** con la técnica elegida, buscar en PostgreSQL es mucho más lento; bloquea CMP-06 y las tareas que siguen. Opciones a a d; el arquitecto recomienda d y decide José. «Contradicciones y riesgos»: con los datos de demostración no se ve. Candidatos C-20 y C-21. Redactó el especificador |
+| 0.17 | 2026-12-26 | **Decisiones de José** (con la aprobación completa de Edwar; lo comunica José). **PA-04 resuelta:** la intercalación queda para igualdad, repetidos y orden, y toda búsqueda pasa por un solo punto común, en la entrega 1; ninguna búsqueda pasa de 1 s; extensión `unaccent` (falta confirmarla con AWS); CMP-12 mide con volumen. CA-01: precisión de su prueba. CA-31, CA-32, § «Entrega 1» y §1: «Orden» ya no acepta decimales (segunda excepción a «no cambia nada»). Riesgo en MariaDB con tres o más a la vez, aceptado. PA-12: conteos y largos máximos. PA-36: Laravel 12.77.0 o posterior. Redactó el especificador |
 | 0.11 | 2026-12-25 | **Lo comunica José:** Edwar le dio aprobación completa de DOC-39 y las decisiones las toma él (no está en `fuentes/`). Decisiones de José: copia única en la ventana con `datos:copiar`, sin DMS (PA-24 resuelta, CA-45 retirado, CA-54 nuevo, corte de 30 a 60 minutos); el cron sigue apagado en el VPS (PA-32, sigue abierta); C-12 a C-14 pasan a criterio o PA al revisar las entregas 3 y 4; 150 MB por tanda (C-15). PA-39 nueva (binlog). Ajustadas PA-26, PA-27, PA-37 y PA-38. **Entrega 1, sus criterios y sus preguntas, sin cambios.** Redactó el especificador |
 | 0.10 | 2026-12-25 | **La spec cubre la mudanza completa y sale por entregas** (pedido de José). Entra F-15, lo medido en producción y lo ya hecho (lo comunica José). Entrega 1 (arreglos A a J sin F ni G) aprobable sola, con CA-32 a CA-40 y los CA-01 a 04, 07, 09 a 11, 22, 30 y 31. Dos caminos para los datos (DMS o `datos:copiar`), archivos en S3, tareas programadas, versión de producción, lo compartido, pruebas y corte. PA-20 a PA-38 (sin PA-33) y CA-41 a CA-53. Se deja a la vista la copia de producción hecha antes del concepto jurídico. **Nada queda aprobado.** Después, el mismo día, candidatos C-11 a C-16 con los insumos de José (algunos informados por AWS): no cambian el alcance, los criterios ni la entrega 1. Redactó el especificador |
 | 0.9 | 2026-12-18 | **Decisiones de Edwar, 2026-12-18, por escrito.** (1) Autoriza los arreglos A a J de la rama de ensayo, solo allí; ya no es un comunicado de palabra. (2) PA-03 resuelta: PostgreSQL 18 en todos los ambientes; la versión y la región del RDS las lee en la consola de AWS. (3) PA-10 resuelta como proponía la spec. (4) PA-01 sigue abierta; la decide la semana del 21 de diciembre con el piloto completo. (5) Lecturas de conexiones y regla (pico sobre 20: pico × 1,5) en la guía de despliegue. (6) Cuenta de demostración del seeder: pendiente de su confirmación; candidato C-06. **Sin cambios en los criterios de aceptación.** Edwar decide; redactó el especificador |
