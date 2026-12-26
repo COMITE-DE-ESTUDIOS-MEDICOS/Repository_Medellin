@@ -1,6 +1,6 @@
 # Spec: Mudanza de Documenta a AWS, con PostgreSQL y los archivos en S3
 
-> **Cómo leer la versión 0.18.** **PA-04 quedó resuelta** (José, 2026-12-26): toda búsqueda pasa por
+> **Cómo leer la versión 0.19.** **PA-04 quedó resuelta** (José, 2026-12-26): toda búsqueda pasa por
 > un solo punto común. **Al verificarla con datos inventados, dos pantallas no cumplen el límite de
 > 1 s** (documentos y auditoría): decide José (ver «Contradicciones y riesgos»). La spec sale **por
 > entregas**. La **entrega 1** (arreglos de
@@ -14,7 +14,7 @@
 | Historia | DOC-39 (hasta la v0.3 se numeró DOC-35, que ya es «Contraseña personalizada») |
 | Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principio VII) y **cambios a DOC-32** (motor de la base de datos en AWS). **La migración no está aprobada:** el piloto local terminó, con el recorrido a mano hecho el 2026-12-18; la revisión de ese día lo dio por aprobado con pendientes, y Edwar decide con su resultado (PA-01) |
 | Estado | **Entrega 1: Aprobada.** El resto de la spec: **Borrador** |
-| Versión | 0.18 |
+| Versión | 0.19 |
 | Fuentes (0.10) | **F-15**, «Mudanza de Documenta a AWS: esquema con réplica continua» (Ricardo Matheus, 2026-12-23): es una propuesta técnica, no una decisión. **Lo que comunica José** (2026-12-23 a 2026-12-25): mediciones de producción, lo ya hecho y decisiones de Edwar **que aún no están en `fuentes/`**. De la rama `ensayo/postgresql`: `despliegue-paso-a-paso.md` (§2.2; su parte 2 es un borrador no aprobado) y `ensayo-cambios.md`. De la rama `ensayo/aws`: `ensayo-cambios.md` («Ensayo en AWS») y DOC-40 (`specs/ensayo-archivos-s3/`, sin commit) |
 | Fuentes | **Edwar, 2026-12-17, por escrito:** «Piloto local: Documenta en PostgreSQL 18» (`piloto-local.md`, en la rama `eduDev`, commit `26aa203`; no se copia a esta rama). Dice: «Queremos saber qué pasaría si migramos, incluso en los peores casos. Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. **Comunicado de palabra por Brandon** el mismo día: la intención de migrar a PostgreSQL con AWS «de inmediato» y la versión 18 (PA-13); prevalece lo escrito. Diagnóstico del 2026-12-17 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/`. De otras ramas (leídas en copia, sin traerlas): el flujo «Pruebas» de `chore/ci-runner-propio` y las dos migraciones que llegaron a `develop` el 2026-12-17. Del piloto, en la rama `ensayo/postgresql` (leídas, sin traerlas): la bitácora de arreglos `ensayo-cambios.md` (A a J) y la guía `despliegue-paso-a-paso.md`. **Revisión del resultado del piloto, 2026-12-18** (texto que recibió Brandon). **Edwar, 2026-12-18, por escrito:** las decisiones de la sección «Decisiones» (autorización de los arreglos, PA-03, PA-10 y fecha de revisión de PA-01) |
 | Base | DOC-32 (infraestructura y migración a AWS, Borrador v0.6, en especial §3, §5, PA-10, PA-11, PA-24 y C-07) y la comparación `infraestructura/comparacion-aws-kvm8.md`. Para §9: DOC-37 (Aprobada v0.8) y DOC-38 (Aprobada v1.0), en la rama `eduDev` |
@@ -840,8 +840,16 @@ auditoría inventados, ninguna búsqueda pasa de 1 s en PostgreSQL (PA-04); se r
 los conteos y largos de producción (PA-12). Además se repite la prueba de cinco registros de casos
 a la vez en PostgreSQL y se anota el resultado; si falla alguno, se detiene y se deja escrito.
 
-**Hoy la rapidez no se cumple** en documentos ni en auditoría (medición de CMP-06). CMP-12 no se da
-por cumplida en este punto hasta que José decida (ver «Contradicciones y riesgos»).
+**Resultados de la verificación (CMP-12, 2026-12-26):**
+
+- **CA-32 cumple:** al migrar con la rama una base de `develop` con datos, solo cambian las dos filas
+  de la tabla `migrations` (el registro de migraciones).
+- **CA-38 cumple:** la copia de MariaDB a PostgreSQL y la vuelta a una MariaDB recién migrada dieron
+  «Todo coincide» (ver «Constancia de copias (PA-23)», al final).
+- **Cinco registros de casos a la vez en PostgreSQL:** 0 errores en 600 intentos.
+- **Rapidez: se midió y no cumple** en documentos ni en auditoría; espera la decisión de José.
+
+CMP-12 no se da por cumplida en este punto hasta que José decida (ver «Contradicciones y riesgos»).
 
 ### Entrega 2. Datos
 
@@ -948,31 +956,49 @@ CA-23 a CA-29, de las tablas de abajo. CA-16 y CA-21 empiezan en la entrega 1.
 ## Contradicciones y riesgos
 
 **Nuevo en la 0.18, abierto: con volumen, dos pantallas no cumplen el límite de 1 s** (resultado de
-verificar PA-04; **decide José**).
+verificar PA-04; **decide José**). Cifras actualizadas en la 0.19 con la medición final.
 
-Medición de CMP-06: pantalla completa, sobre los mismos **datos inventados, no de producción**
-(60 000 documentos y 250 000 filas de auditoría), en PostgreSQL 18 con un ayudante paralelo y en
-MariaDB 10.11 como referencia.
+Medición de CMP-12 (código final, commit `e665cb1`): pantalla completa, peor de tres y peor término,
+sobre **datos inventados, no de producción** (60 000 documentos y 250 000 filas de auditoría). En
+PostgreSQL 18 se midió con un ayudante (un segundo proceso que ayuda en la consulta), con un solo
+proceso y sin límite; MariaDB 10.11, el motor de hoy, va como referencia. En milisegundos (1000 ms
+son 1 s):
 
-| Pantalla | PostgreSQL | MariaDB |
-|---|---|---|
-| Documentos y carpetas | 1345 ms | 1046 ms |
-| Auditoría | 1138 ms | 974 ms |
+| Pantalla | PostgreSQL, un ayudante | PostgreSQL, un solo proceso | PostgreSQL, sin límite | MariaDB |
+|---|---|---|---|---|
+| Documentos y carpetas | **1419** | **1266** | **1396** | 901 |
+| Auditoría | 970 | **1291** | **1011** | **1151** |
 
-- Las demás pantallas quedan por debajo de 500 ms. «En turno», con un número realista de tipos de
-  turno (393 ms con 17); en la primera pasada, con 200, dio 2144 ms.
-- MariaDB, el motor de hoy, tampoco queda por debajo de 1 s en documentos, y en auditoría queda
-  casi en el límite.
-- **Opciones medidas por el arquitecto** (`plan-entrega-1.md` §4, «Decisión pendiente de José:
-  rapidez con volumen»). Recomienda juntar dos:
-  - contar y paginar en una sola consulta, solo en PostgreSQL;
+- **El peor caso de auditoría es un término con pocas coincidencias** (12 filas de 250 000):
+  PostgreSQL recorre hacia atrás el índice de fechas esperando llenar la página. La medición anterior
+  no lo probaba; ahora cada pantalla se mide con tres términos (ninguna, muchas y pocas
+  coincidencias), salvo componentes, que solo tiene 6 filas y no tiene el de pocas. El de pocas
+  (de 5 a 20 filas) se midió en todas las demás listas: ese recorrido hacia atrás solo apareció en
+  auditoría. Documentos pasa de 1 s también con muchas coincidencias.
+- **MariaDB también pasa de 1 s en ese caso** de auditoría (1151 ms). En documentos queda por debajo
+  (901 ms).
+- Las demás pantallas quedan por debajo de 0,53 s en PostgreSQL. En MariaDB, «En turno» tarda
+  4762 ms; según el plan, no lo causa la búsqueda.
+- *Antecedente (CMP-06, superado):* documentos 1345 ms y auditoría 1138 ms en PostgreSQL; 1046 y
+  974 ms en MariaDB.
+- **Recomendación del arquitecto** (`plan-entrega-1.md` §4, «Decisión pendiente de José: rapidez con
+  volumen»), juntar dos cambios:
+  - contar y paginar en una sola consulta (solo en PostgreSQL), apartando primero las
+    coincidencias;
   - apagar el JIT (PostgreSQL prepara cada consulta antes de correrla, y aquí eso cuesta más de lo
-    que ahorra) solo para la cuenta de Documenta, con
-    `ALTER ROLE … IN DATABASE … SET jit = off`. La propia cuenta puede hacerlo y no toca a PQRSD.
-- Con las dos, la consulta queda en unos 400 ms. La pantalla completa con las dos **no se ha
-  medido**.
-- **Para después**, cuando lleguen los volúmenes reales: índices `pg_trgm`, que piden otra
-  extensión.
+    que ahorra) solo para la cuenta de Documenta. La propia cuenta puede hacerlo y no toca a PQRSD.
+- Con las dos, las consultas de las dos pantallas quedan entre 0,40 y 0,48 s. **En pantalla
+  completa no se han medido.**
+- Esas cifras son con un ayudante; con un solo proceso, la auditoría llega a 0,58 s, y la pantalla
+  completa sumaría unos 0,1 s (calculado).
+- **`pg_trgm`** (índices de búsqueda, que piden otra extensión) **no hace falta** con este volumen.
+- **Si José no quiere contar y paginar en una sola consulta**, la salida más pequeña es apagar el
+  JIT y que la página de auditoría no use ese índice de fechas: cumple con poco margen, y **solo se
+  midió en las consultas, no en pantalla**.
+- **Preguntas para José:** (1) ¿se construye el contar y paginar en una sola consulta (solo en
+  PostgreSQL)?; (2) ¿se apaga el JIT para la cuenta?; (3) ¿`pg_trgm` queda para después de ver los
+  volúmenes reales? Esta primera pregunta es nueva: no es la opción que ya aprobó en PA-04 (la de
+  buscar sin tildes ni mayúsculas).
 - CMP-12 no se da por cumplida en este punto hasta que José decida.
 
 **Nuevas en la 0.10** (ninguna resuelta):
@@ -1098,10 +1124,16 @@ MariaDB 10.11 como referencia.
   podía hacer perder un egreso. El diseño cambió (`plan-entrega-1.md` §2, paso 1) sin cambiar lo que
   pide CA-09. En MariaDB queda la forma de hoy, con reintento al numerar. Lo de sedes que sigue
   pasando en MariaDB es C-17. **Medido por `qa`:** en MariaDB, con dos registros a la vez no hubo
-  ningún error; con tres o más pueden salir errores 500 incluso con tres intentos (por ejemplo, 8 de
-  30 con cinco a la vez). **Riesgo aceptado** (José, 2026-12-26; lo comunica José): CA-09 pide dos a
-  la vez y se cumple (0 de 60). En CMP-12 se repite la prueba de cinco a la vez en PostgreSQL y se
-  anota el resultado; si allí falla alguno, se detiene y se deja escrito.
+  ningún error; con tres o más pueden salir errores 500 incluso con tres intentos. **Riesgo aceptado**
+  (José, 2026-12-26; lo comunica José): CA-09 pide dos a la vez y se cumple (0 de 60).
+  **Cifra nueva, para que José la vea (verificación de CMP-12, 2026-12-26):** en MariaDB, con cinco
+  a la vez saliendo juntos (una barrera común los suelta en el mismo momento), **68 de 180 terminan
+  con error `1213`** (derivación, 33 de 90; CCTV, 35 de 90). Con tres a la vez, 0 de 108; con dos,
+  0 de 120: en esta verificación el error se vio con cinco, no con tres. Reemplaza el ejemplo
+  anterior de `qa` (8 de 30 con cinco a la vez).
+  **En PostgreSQL, 0 errores:** 600 intentos de cinco a la vez; 180 en la serie de cinco a la vez
+  con barrera común (la misma que dio 68 de 180 en MariaDB); y 108 con tres.
+  **La condición que puso José para PostgreSQL se cumple.**
 - **Carga masiva de casos, si se reabre:** cerró el 2026-11-30 (`config/repositorio.php`). Si se
   vuelve a abrir, en MariaDB registrar un caso y atender el último esperan mientras dure el lote,
   como pasa hoy.
@@ -1454,6 +1486,7 @@ pruebas en PostgreSQL de los PR a `main` las pide CA-21.
 | 0.16 | 2026-12-26 | **PA-04 reabierta:** con la técnica elegida, buscar en PostgreSQL es mucho más lento; bloquea CMP-06 y las tareas que siguen. Opciones a a d; el arquitecto recomienda d y decide José. «Contradicciones y riesgos»: con los datos de demostración no se ve. Candidatos C-20 y C-21. Redactó el especificador |
 | 0.17 | 2026-12-26 | **Decisiones de José** (con la aprobación completa de Edwar; lo comunica José). **PA-04 resuelta:** la intercalación queda para igualdad, repetidos y orden, y toda búsqueda pasa por un solo punto común, en la entrega 1; ninguna búsqueda pasa de 1 s; extensión `unaccent` (falta confirmarla con AWS); CMP-12 mide con volumen. CA-01: precisión de su prueba. CA-31, CA-32, § «Entrega 1» y §1: «Orden» ya no acepta decimales (segunda excepción a «no cambia nada»). Riesgo en MariaDB con tres o más a la vez, aceptado. PA-12: conteos y largos máximos. PA-36: Laravel 12.77.0 o posterior. Redactó el especificador |
 | 0.18 | 2026-12-26 | Hallazgos de construir y medir la entrega 1, con datos inventados. **Riesgo abierto:** documentos y auditoría pasan de 1 s con volumen (también MariaDB en documentos); decide José y CMP-12 no se da por cumplida en ese punto. Diferencias conocidas entre motores al buscar (§1). Dos mejoras en casos de borde (§ «Entrega 1»). Candidatos C-22 a C-26. **Sin cambios en lo que construye la entrega 1, en los criterios ni en PA-04.** Redactó el especificador |
+| 0.19 | 2026-12-26 | Resultados de la verificación de CMP-12: CA-32 y CA-38 cumplen; cinco registros de casos a la vez en PostgreSQL, 0 errores de 600. Riesgo aceptado en MariaDB: cifra nueva (68 de 180 con cinco a la vez). Constancia de las dos copias con datos de demostración (PA-23). Rapidez: entran las cifras de la medición final (CMP-12), que no cumple en documentos ni en auditoría, y la recomendación del arquitecto; sigue pendiente de la decisión de José. **Sin cambios en los criterios de aceptación.** Redactó el especificador |
 | 0.11 | 2026-12-25 | **Lo comunica José:** Edwar le dio aprobación completa de DOC-39 y las decisiones las toma él (no está en `fuentes/`). Decisiones de José: copia única en la ventana con `datos:copiar`, sin DMS (PA-24 resuelta, CA-45 retirado, CA-54 nuevo, corte de 30 a 60 minutos); el cron sigue apagado en el VPS (PA-32, sigue abierta); C-12 a C-14 pasan a criterio o PA al revisar las entregas 3 y 4; 150 MB por tanda (C-15). PA-39 nueva (binlog). Ajustadas PA-26, PA-27, PA-37 y PA-38. **Entrega 1, sus criterios y sus preguntas, sin cambios.** Redactó el especificador |
 | 0.10 | 2026-12-25 | **La spec cubre la mudanza completa y sale por entregas** (pedido de José). Entra F-15, lo medido en producción y lo ya hecho (lo comunica José). Entrega 1 (arreglos A a J sin F ni G) aprobable sola, con CA-32 a CA-40 y los CA-01 a 04, 07, 09 a 11, 22, 30 y 31. Dos caminos para los datos (DMS o `datos:copiar`), archivos en S3, tareas programadas, versión de producción, lo compartido, pruebas y corte. PA-20 a PA-38 (sin PA-33) y CA-41 a CA-53. Se deja a la vista la copia de producción hecha antes del concepto jurídico. **Nada queda aprobado.** Después, el mismo día, candidatos C-11 a C-16 con los insumos de José (algunos informados por AWS): no cambian el alcance, los criterios ni la entrega 1. Redactó el especificador |
 | 0.9 | 2026-12-18 | **Decisiones de Edwar, 2026-12-18, por escrito.** (1) Autoriza los arreglos A a J de la rama de ensayo, solo allí; ya no es un comunicado de palabra. (2) PA-03 resuelta: PostgreSQL 18 en todos los ambientes; la versión y la región del RDS las lee en la consola de AWS. (3) PA-10 resuelta como proponía la spec. (4) PA-01 sigue abierta; la decide la semana del 21 de diciembre con el piloto completo. (5) Lecturas de conexiones y regla (pico sobre 20: pico × 1,5) en la guía de despliegue. (6) Cuenta de demostración del seeder: pendiente de su confirmación; candidato C-06. **Sin cambios en los criterios de aceptación.** Edwar decide; redactó el especificador |
@@ -1466,3 +1499,33 @@ pruebas en PostgreSQL de los PR a `main` las pide CA-21.
 | 0.3 | 2026-12-17 | Diagnóstico en PostgreSQL 18 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)): las 65 migraciones corren sin cambios (PA-08); 50 pruebas fallan solo en PostgreSQL. Se corrige §0 (sí se busca dentro de los avisos de la campana) y se agregan los números «sin signo» y los errores dentro de una transacción (§0, §6, «Lo encontrado en el código»); nuevos CA-30 y CA-31 |
 | 0.2 | 2026-12-17 | Quien comunicó la decisión es Brandon (no Geancarlo). Edwar pide la migración **de inmediato**: queda en «Decisiones» y en PA-01. La versión es **PostgreSQL 18** (PA-03) |
 | 0.1 | 2026-12-17 | Borrador. Parte de la decisión de migrar a PostgreSQL con AWS, comunicada por Brandon el 2026-12-17 (Edwar la ratifica al aprobar esta spec), de DOC-32 §5 y de la lectura del código. Propone la enmienda a la constitución (Stack, VII y, según PA-08, VIII) y los cambios a DOC-32, sin modificarlos |
+
+### Constancia de copias (PA-23)
+
+La herramienta de copia (`datos:copiar`) no deja auditoría: cada copia se anota aquí. Las dos se
+hicieron en bases locales, con **datos de demostración, sin datos personales**. Horas de Colombia.
+
+| | Copia 1 (ida) | Copia 2 (vuelta) |
+|---|---|---|
+| Fecha y hora | 2026-12-26, de 11:50:27 a 11:50:32 a. m. | 2026-12-26, de 11:50:53 a 11:50:56 a. m. |
+| Quién | El agente `backend`, en la sesión de Claude Code de José | El mismo |
+| Origen | MariaDB 10.11, `documenta_cmp12_a` | PostgreSQL 18, `documenta_cmp12_pg` |
+| Destino | PostgreSQL 18, `documenta_cmp12_pg` | MariaDB 10.11, `documenta_cmp12_vuelta`, recién migrada |
+| Resultado | 46 tablas, 899 filas, «Todo coincide», 4,9 s | 46 tablas, 901 filas, «Todo coincide», 3,4 s |
+
+**Filas por tabla, copia 1:**
+
+- **Con filas (27 tablas):** dependencias 2, notifications 1, users 1, componentes 6,
+  grupos_custodia 1, tipos_documento 8, auditorias 325, carpetas 6, dependencia_usuario 1, nodos 9,
+  sedes 3, usuarios_hc 20, documentos 2, estadias 6, sede_capacidades 3, usuario_hc_cambios 84,
+  usuario_hc_caracterizaciones 11, usuario_hc_fotos 1, usuario_hc_identidades 2,
+  usuario_hc_respuestas 54, colaboradores 7, documento_versiones 2, enlaces_turno 1, casos_cctv 2,
+  derivaciones 2, marcaciones 298, novedades_turno 41.
+- **Con 0 filas (19 tablas):** catalogo_cie10, catalogo_paises, password_reset_tokens, avisos,
+  etiquetas, grupo_custodia_usuario, tipos_turno, carpeta_lider, cierres, enlaces_carga,
+  puntos_criticos, comentarios_documento, documento_etiqueta, estadia_cambios, estadia_respuestas,
+  ausencias, recepciones, supervisiones, comentarios_derivacion.
+
+**Copia 2:** las mismas filas que la copia 1, salvo **carpetas 7 y derivaciones 3**. Antes de volver
+se creó en PostgreSQL una carpeta y una derivación para comprobar que llegaban, y llegaron. Las
+mismas 19 tablas en 0.

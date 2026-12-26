@@ -463,8 +463,12 @@ Lo que no son documentos ni auditoría es **estimado del arquitecto**, no medido
   paginación y vista; en las tablas de Filament, `searchTable`): documentos y carpetas, auditoría,
   derivaciones, Seguridad CCTV, supervisión, personas de campo, marcaciones por cédula, «En turno»,
   usuarios, Usuarios HC (lista y selector del ingreso), catálogo CIE-10 y las 4 columnas de Filament.
-  De cada una, un término sin coincidencias (el peor caso) y uno con muchas, con tildes. Se anota el
-  peor de tres, después de una corrida de calentamiento.
+  De cada una, **tres términos**, con tildes: sin coincidencias, con muchas y **con pocas** (al menos
+  una y menos de las que caben en una página; en auditoría, por ejemplo, «capacitación territorio
+  médica», 12 de 250 000). El de pocas es el peor donde la lista va por fecha: PostgreSQL recorre el
+  índice de fechas esperando llenar la página y lo lee entero. Se anota cuántas filas encontró cada
+  uno y el peor de tres, después de una corrida de calentamiento. Componentes queda sin el término de
+  pocas coincidencias: solo tiene 6 filas.
 - **Condición:** `alter database documenta_medida set max_parallel_workers_per_gather = 1`. **`= 1`
   es un ayudante además del proceso principal: dos procesos, no uno** (`= 0` es un solo proceso). No
   se conoce el tamaño del RDS; `= 1` es lo más parecido a una máquina pequeña de 2 procesadores sin
@@ -478,108 +482,125 @@ Lo que no son documentos ni auditoría es **estimado del arquitecto**, no medido
 
 ### Decisión pendiente de José: rapidez con volumen
 
-**Hoy no se cumple el umbral.** En PostgreSQL, documentos y auditoría pasan de 1 s con 60 000
-documentos y 250 000 filas de auditoría inventados. **No se añade índice, extensión ni ajuste de la
-base sin que José lo decida**, y CMP-12 no se puede dar por cumplida hasta entonces.
+**Hoy no se cumple el umbral** (CMP-12, código de `e665cb1`, 20 tipos de turno, datos inventados).
+En ms, pantalla completa, peor de tres:
 
-**Por qué.** Cada búsqueda recorre la tabla **dos veces** (el conteo de la paginación y la página),
-unos 0,4 a 0,5 s cada vez. En documentos se suma que PostgreSQL compila la consulta antes de
-correrla (JIT, activo de fábrica): unos 0,2 s por recorrido, que aquí cuestan más de lo que ahorran.
+| Pantalla | PG `= 1` | PG `= 0` | PG sin límite | MariaDB |
+|---|---|---|---|---|
+| Documentos y carpetas | **1419** | **1266** | **1396** | 901 |
+| Auditoría | 970 | **1291** | **1011** | **1151** |
 
-**Cómo se midió** (arquitecto, 2026-12-26): PostgreSQL 18.7 en `doc39-pg`, sobre una copia de
-`documenta_medida` ya borrada, con un ayudante (`= 1`), pantalla completa, peor de tres con
-calentamiento, y la peor de dos rondas en las filas a y b. A la copia se le sumaron palabras para
-tener términos menos comunes que «atención» (47 % de los documentos, 22 % de la auditoría):
-«zuluaga» (3000 documentos, 12 501 filas de auditoría), «zarzamora» (10 y 10) y «xilófono»
-(ninguno). **El equipo no estaba dedicado** (se corrían pruebas): las tandas con la máquina ocupada
-se descartaron y se repitieron, pero hay que leer los tiempos con un margen de 20 a 30 %. CMP-12 los
-repite sola.
+Las demás pantallas quedan por debajo de 0,53 s («En turno», 340 en PostgreSQL con `= 1`). **No se añade índice,
+extensión ni ajuste de la base sin que José lo decida.**
 
-Tiempos en ms, en el orden «atención / zuluaga / zarzamora / xilófono»:
+**Por qué.** Cada búsqueda son **dos consultas** (el conteo de la paginación y la página):
+- **Documentos:** las dos recorren la tabla, y PostgreSQL además compila cada una antes de correrla
+  (JIT, activo de fábrica): 308 de los 686 ms de la página. El peor caso es «para belén castilla»
+  (13 documentos): 1387 a 1419 ms; «atención» (28 164), 1334.
+- **Auditoría, con pocas coincidencias** («capacitación territorio médica», 12 filas): la página
+  recorre hacia atrás `auditorias_dependencia_id_created_at_index` esperando llenar 50 filas
+  (PostgreSQL estima 1250), lee las 250 000 (`Rows Removed by Filter: 249988`) sin ayudante: 593 ms,
+  más el conteo, unos 0,3 s. «atención» tarda 433 ms y sin coincidencias 396.
+
+**Antecedente (CMP-06).** Documentos 1345 ms, auditoría 1138 («atención») y «En turno» 2144. «En
+turno» salía de 200 tipos de turno en un componente, que no es realista (2,6 s con 200, 770 ms con
+50, 393 con 17).
+
+**Opciones medidas** (arquitecto, 2026-12-26). PostgreSQL 18.7, copia de `documenta_medida` ya
+borrada, `= 1`, **solo las consultas** de la pantalla, con el SQL que hoy arma la aplicación; peor de
+tres, y la peor de dos tandas salvo en c. Documentos: «para belén castilla / atención / xilófono».
+Auditoría: «capacitación territorio médica / atención / xilófono». Las letras son de esta tabla: su
+**d** (contar y paginar en una consulta) **no es la opción d de PA-04** (la macro de búsqueda, ya
+aprobada y construida).
 
 | Opción | Documentos | Auditoría | ¿Menos de 1 s? |
 |---|---|---|---|
-| **a.** Como está | 1496 / 1425 / 1456 / 768 | 1009 / 803 / 977 / 579 | No |
-| **b.** JIT apagado | 992 / 1054 / 1128 / 522 | 965 / 832 / 877 / 507 | No en documentos, o sin margen |
-| b y el término calculado una sola vez en la macro | 984 / 1091 / 1046 / 495 | 447 / 727 / **1338** / 480 | No |
-| **c.** Índices `pg_trgm`, con JIT | 1388 / 1427 / 1272 / 691 | 354 / 184 / 725 / 82 | No en documentos |
-| **c** y **b** | 939 / 968 / 869 / 576 | 376 / 178 / 696 / 102 | Sí, sin margen en documentos |
-| **d.** Contar y paginar en una sola pasada, con **b** (solo la consulta) | 410 / 383 / 398 / 397 | 424 / 325 / 323 / 339 | Sí: la pantalla quedaría en unos **0,5 a 0,6 s** (calculado, no medido en pantalla) |
-| d sin b (solo la consulta) | 812 / 803 / 821 / 861 | 504 / 509 / 488 / 536 | Documentos quedaría cerca de 1 s |
+| **a.** Como está | 1536 / 1664 / 662 | 1164 / 311 / 447 | No |
+| **b.** JIT apagado | 758 / 818 / 378 | **1258** / 369 / 412 | No en auditoría |
+| **b** y la página de auditoría sin poder usar el índice de fechas | 895 / 887 / 430 | 725 / 697 / 361 | Sí, con poco margen (**medido solo en las consultas, no en pantalla**); «atención» empeora |
+| **d.** Una sola pasada, con JIT | 891 / 954 / 674 | 448 / 439 / 352 | Justo en documentos |
+| **d** y **b** | 471 / 416 / 381 | 344 / 369 / 343 | Sí |
+| **d** (coincidencias apartadas) y **b** | 475 / 460 / 450 | 438 / 481 / 401 | **Sí, y no depende del planificador** |
+| **c** (`pg_trgm`) y **b**, con las dos consultas de hoy | 698 / 691 / 384 | **971** / 246 / 2 | Sin margen: la página sigue en el índice de fechas |
+| **c**, **d** apartada y **b** | 352 / 358 / 340 | 53 / 247 / 3 | Sí |
 
-Las demás pantallas no pasan de 0,6 s, con JIT y sin él. «En turno» no es de la búsqueda
-(abajo).
+- **Pantalla completa, para a y b** (una tanda): con JIT, documentos 1643 / 1469 / 636 y auditoría
+  1113 / 487 / 344; sin JIT, 818 / 892 / 449 y **1201** / 369 / 426.
+- **d no se pudo medir en pantalla sin código.** La pantalla suma a la consulta unos 0,1 s: con d y b,
+  documentos y auditoría quedarían **cerca de 0,6 s** (calculado).
+- **Con `= 0`** y b: d apartada, 450 / 420 / 404 y 559 / 584 / 578. Sin límite, d sin apartar, 398 /
+  495 / 471 y 480 / 366 / 323.
+- **Los 0,40 a 0,48 s de la fila «d apartada y b» son con un ayudante.** Con `= 0` la auditoría llega a
+  0,58 s, y la pantalla suma unos 0,1 s: cerca de 0,7 s (calculado).
+- **Carga del equipo:** `qa` podía estar corriendo rondas cortas. No se vio otra sesión en las bases
+  al revisar, pero entre las dos tandas de una fila hubo hasta 50 % de diferencia (más con JIT). Las
+  tandas `= 0` y sin límite coincidieron en parte con otra medición del propio arquitecto. Sirven para
+  **comparar opciones**; la cifra final se mide de nuevo con el equipo libre.
 
-**a. Aceptarlo como está.** MariaDB con los mismos datos da 1046 ms en documentos y 974 en
-auditoría: con este volumen tampoco cumple el umbral, que por tanto pide más de lo que hoy se tiene.
-El porcentaje de coincidencias de «atención» es alto (el texto inventado usa unas 50 palabras), pero
-**no es la causa**: con 5 % y con 10 filas los tiempos de documentos son casi iguales. Solo la
-búsqueda sin resultados tarda la mitad, porque no hay segunda pasada. Los 60 000 documentos sí se
-parecen al orden de magnitud de hoy (la spec habla de unos 52 000 textos).
+**a. Aceptarlo como está.** MariaDB, el motor de hoy, da 901 ms en documentos y 1151 en auditoría:
+el umbral pide en auditoría más de lo que hoy se tiene. Aun así, PostgreSQL queda por encima en
+documentos.
 
 **b. JIT apagado.** No es un índice ni una extensión y no cambia resultados, pero es un ajuste de la
-base: lo decide José. Baja documentos en unos 400 ms; auditoría y las demás, casi nada.
+base. Arregla documentos; **no** la auditoría con pocas coincidencias.
 
 | Cómo | Quién puede | A quién afecta | Con un intermediario de conexiones |
 |---|---|---|---|
 | Grupo de parámetros del RDS (`jit = 0`) | Quien administra AWS | **A todo el RDS, también a PQRSD** | Sirve |
-| `ALTER DATABASE <base> SET jit = off` | El dueño de la base o un administrador (comprobado: otra cuenta recibe «must be owner») | Solo la base de Documenta | Sirve: lo aplica el servidor |
+| `ALTER DATABASE <base> SET jit = off` | El dueño de la base o un administrador (otra cuenta recibe «must be owner») | Solo la base de Documenta | Sirve: lo aplica el servidor |
 | **`ALTER ROLE CURRENT_USER IN DATABASE <base> SET jit = off`** | **La propia cuenta de Documenta** (comprobado) | Solo esa cuenta en esa base | Sirve |
 | Por conexión: `Event::listen(ConnectionEstablished::class, …)` con `set jit = off` | El código | Solo Documenta; una sentencia más por conexión | RDS Proxy fija la sesión ante un `SET`; PgBouncer en modo transacción no lo garantiza |
 
-Laravel 12 no tiene una opción de `config/database.php` para esto: su conector no pasa `options` al
-DSN de `pgsql`, y la variable `PGOPTIONS` dependería de cómo se arranque PHP en cada servidor.
-**Propuesta:** la sentencia `ALTER ROLE` en la migración `2026_12_26_000002` (solo `pgsql`; siguen
-siendo dos migraciones y CA-32 no cambia), con su prueba y `show jit` en la guía del despliegue. Vale
-para conexiones nuevas; si se cambia la cuenta o se restaura la base en otro servidor, se repite. No
-se sabe si el RDS ya lo trae apagado (se mira con `show jit`; por confirmar con AWS).
+`config/database.php` no tiene una opción para esto (el conector de Laravel 12 no pasa `options` al
+DSN de `pgsql`). **Propuesta:** la sentencia `ALTER ROLE` en la migración `2026_12_26_000002` (solo
+`pgsql`; siguen siendo dos migraciones y CA-32 no cambia), con su prueba y `show jit` en la guía del
+despliegue. Vale para conexiones nuevas; si se cambia la cuenta o se restaura la base en otro
+servidor, se repite. Falta ver con AWS qué trae el RDS.
 
-**c. Índices `pg_trgm`.** Son 5 (nombre y descripción de documentos, nombre de archivo, etiquetas y
-descripción de auditoría), unos 25 MB en documentos y 26 MB en auditoría (la tabla pesa 73 MB).
-Lo que cambia:
-- **Macro:** `plano(col::text collate "default") like plano(?)`, con una función propia declarada
-  inmutable que envuelve `lower(unaccent('public.unaccent'::regdictionary, …))`. Si cambiaran las
-  reglas de `unaccent`, habría que rehacer los índices.
-- **Migración:** `create extension pg_trgm`, la función y los índices, solo en `pgsql`; `down` los
-  quita. Falta confirmar la extensión con AWS.
-- **CA-32** no cambia (en MariaDB no hace nada). **CA-36** sigue comprobando la intercalación; haría
-  falta otra prueba de que los índices existen. **La prueba estática** no cambia, pero nada avisa si
-  una columna buscada nueva queda sin índice.
-- **En documentos, el índice casi no sirve con la consulta de hoy:** el `or` con las versiones y las
-  etiquetas obliga a recorrer toda la tabla. Reescrita como unión, la consulta sola baja a 3-35 ms
-  con términos poco comunes y unos 450 ms con «atención» (no se probó en pantalla): es otro cambio de
-  código, en `scopeBuscar`.
-- En auditoría, con muy pocas coincidencias la página sigue tardando unos 0,6 s (recorre el índice
-  de fechas).
-- El costo al escribir (cargas masivas) **no se midió**.
+**c. Índices `pg_trgm`.** **No hacen falta para cumplir con este volumen, y solos no bastan:** con las
+dos consultas de hoy, PostgreSQL sigue eligiendo el índice de fechas para la página con pocas
+coincidencias. Son 5 índices (unos 25 MB en documentos y 26 MB en auditoría), otra extensión (por
+confirmar con AWS), una función inmutable que envuelve `unaccent` (si cambian sus reglas, se rehacen
+los índices), otra expresión en la macro y una prueba de que los índices existen. CA-32 no cambia.
+En documentos, con el `or` de versiones y etiquetas, casi no sirven sin reescribir `scopeBuscar`. El
+costo al escribir **no se midió**.
 
-**d. Una sola pasada.** `select id, count(*) over() … order by created_at desc, id desc limit …` y
-después se cargan esas filas; el total se entrega a `paginate()` (Laravel 12 lo acepta). **La persona
-ve lo mismo:** total, números de página y orden. Solo en PostgreSQL, para que en MariaDB siga la
-consulta de hoy (spec, «Entrega 1»). Toca `DocumentoController` y `AuditoriaController` cuando hay
-término; si se pide una página que ya no existe, se cuenta aparte. `simplePaginate` **no** se
-propone: quita el total y los números de página. La macro **no** se cambia para calcular el término
-una sola vez: ayuda en un caso y empeora otro (fila de 1338 ms).
+**d. Contar y paginar en una sola consulta.** Como hay que contar todas las coincidencias, PostgreSQL
+las busca recorriendo la tabla una vez (con ayudante) y **deja de recorrer el índice de fechas**. La
+forma recomendada aparta primero las coincidencias, y así no depende de lo que estime el
+planificador:
 
-**e. Esperar los volúmenes reales.** Hay que repetir de todos modos (PA-12): el tiempo crece con las
-filas y el largo de los textos. Sola, deja CMP-12 detenida; con menos volumen o sin descripciones
-largas, a o b podrían bastar.
+```sql
+with c as materialized (select id, created_at from … where …)
+select id, count(*) over() as total from c order by created_at desc, id desc limit … offset …
+```
 
-**f. Recomendación: d y b.** Deja documentos y auditoría cerca de 0,5 s con cualquier término (en una
-tanda con la máquina ocupada, la sola consulta de d con b llegó a 0,76 s), sin
-índices, sin otra extensión y sin cambiar lo que se ve. Pide una tarea de backend nueva, antes de
-CMP-12, y medirla en pantalla: **si no cumple, se detiene otra vez.** Con `= 0` la auditoría en una
-pasada estuvo entre 0,7 y 1,2 s: si el RDS resulta muy pequeño o va cargado, quedaría sin margen y
-tocaría **c**, que se deja para cuando haya volúmenes reales (**e**).
+Después se cargan esas filas y el total se entrega a `paginate()`. **La persona ve lo mismo:** total,
+números de página y orden. Solo en PostgreSQL (en MariaDB sigue la consulta de hoy, spec «Entrega
+1»), en `DocumentoController` y `AuditoriaController` cuando hay término; si se pide una página que ya
+no existe, se cuenta aparte. `simplePaginate` **no** se propone: quita el total y los números de
+página.
 
-**Lo que decide José:**
-1. ¿Se construye d (contar y paginar en una pasada, solo en PostgreSQL)?
-2. ¿Se apaga el JIT para la cuenta de Documenta?
-3. ¿Los índices `pg_trgm` quedan para después de ver los volúmenes reales?
+**Solo sacar la página de auditoría del índice** (`order by created_at + interval '0' desc`) es el
+cambio más pequeño y, con b, cumple con poco margen (**medido solo en las consultas, no en
+pantalla**); deja dos recorridos, «atención» pasa de 0,4 a 0,7 s y documentos queda en 0,9 s. Es la
+salida si José no quiere contar y paginar en una consulta.
 
-**Tipos de turno y «En turno».** Los 2,1 s de «En turno» en PostgreSQL salían de los 200 tipos de
-turno que la tabla de volúmenes ponía en un componente. Medido: 2,6 s con 200, 770 ms con 50 y
-**393 ms con 17**. Se mide con 20.
+**e. Esperar los volúmenes reales** (PA-12): hay que repetir de todos modos. Sola, deja CMP-12
+detenida.
+
+**f. Recomendación: contar y paginar en una consulta, y apagar el JIT** (filas «d apartada» y «b» de
+la tabla). Es la misma de antes, ahora apartando primero las coincidencias. Deja las dos pantallas
+cerca de 0,6 s con un ayudante (cerca de 0,7 con `= 0`), con pocas, muchas o ninguna coincidencia,
+sin índices ni otra extensión y sin cambiar lo que se ve. Pide una tarea de backend nueva y repetir
+la medición en pantalla con el equipo libre: **si no cumple, se detiene otra vez.** `pg_trgm` queda
+para cuando haya volúmenes reales, si el recorrido de la tabla no alcanza.
+
+**Lo que decide José** (la opción d de PA-04 ya está aprobada; esto es aparte):
+1. ¿Se cambia documentos y auditoría para **contar y paginar en una consulta**, solo en PostgreSQL?
+   (letra d de la tabla)
+2. ¿Se apaga el JIT para la cuenta de Documenta? (letra b)
+3. ¿Los índices `pg_trgm` se dejan para después de ver los volúmenes reales? (letra c)
 
 ## 5. CA-21: la suite en GitHub (CMP-13, depende de `chore/ci-runner-propio`)
 
@@ -610,9 +631,10 @@ CMP-01 -> CMP-02 -> [qa 1] -> CMP-03 | CMP-04 -> [qa 2] -> CMP-05 -> [qa 3a]
 CMP-10 fue en la pasada 1. CMP-13, cuando exista el flujo.
 ```
 
-- **Hechas y revisadas, con commit local:** CMP-01 a 08 y CMP-10 (pasada 1, `2fe1910`; 2, `2e291ee`;
-  3a, `dff3b98`; 3b, `24a9d47`).
-- **Pasada 3b:** CMP-06, 07 y 08. **Pasada 4:** CMP-09 y 11. **Pasada final:** CMP-12.
+- **Hechas y revisadas, con commit local:** CMP-01 a 11 (pasada 1, `2fe1910`; 2, `2e291ee`;
+  3a, `dff3b98`; 3b, `24a9d47`; 4, `e665cb1`).
+- **Pasada 3b:** CMP-06, 07 y 08. **Pasada 4:** CMP-09 y 11 (hechas y revisadas, commit `e665cb1`).
+  **Pasada final:** CMP-12, verificada salvo la rapidez, que espera la decisión de José (sección 4).
 - CMP-07 y CMP-08 comparten `Livewire\Turnos\PuntosCriticos`; CMP-06 cambia además las tablas que
   tocan las dos, y CMP-09 controladores que tocó CMP-06: van en ese orden.
 - `qa` va antes de cada commit, con la spec y la lista de archivos, y corre SQLite y las pruebas de
@@ -641,7 +663,7 @@ a `main`. Ojo: ese PR lleva todo lo que `develop` tenga y `main` no (hoy, parte 
 | Una columna de texto nueva, o un `->change()`, pierde la regla y SQLite y MariaDB no lo ven | `test_ca36_…` en PostgreSQL. Sin CI, solo se nota al correr a mano: por eso CMP-13 |
 | Numerar pone en cola a quien registra: en PostgreSQL solo entre registros de la misma tabla y dependencia; en MariaDB, como hoy, sobre el último caso, también frente a quien lo atiende | Aceptado. **Volver a revisar con S3** (entrega 3): guardar archivos alarga el turno, sobre todo en la carga masiva |
 | Código nuevo que numere o cuente bloqueando filas, o que bloquee una fila a la que otros apuntan con llave foránea, repite el bloqueo mutuo, y SQLite no lo ve | Las pruebas de dos procesos; la regla va en `docs/COMPATIBILIDAD-MOTORES.md` (CMP-11) |
-| **MariaDB, tres o más registros de casos a la vez** pueden agotar los tres intentos: error 500 (`1213`), sin caso a medias ni archivo suelto. Con 5 a la vez, 8 de 30; con 3 sobre el primer caso, 2 de 3 (cifras en la sección 2). Ya pasa en producción, con un solo intento | **Aceptado por José** (2026-12-26). CMP-12 repite cinco a la vez en PostgreSQL y se detiene si alguno falla. Posible arreglo para después, **sin probar**: más intentos o una espera aleatoria entre ellos |
+| **MariaDB, tres o más registros de casos a la vez** pueden agotar los tres intentos: error 500 (`1213`), sin caso a medias ni archivo suelto. Medido en CMP-12: con 5 a la vez, **68 de 180** con `1213` (derivación, 33 de 90; CCTV, 35 de 90); con tres, 0 de 108; con dos, 0 de 120. En PostgreSQL, 0 de 600 con cinco a la vez. Ya pasa en producción, con un solo intento | **Aceptado por José** (2026-12-26). La condición de PostgreSQL se cumple. Posible arreglo para después, **sin probar**: más intentos o una espera aleatoria entre ellos |
 | El reintento también actúa ante `Lock wait timeout`: en MariaDB una petición puede esperar unos 150 s en vez de 50. Si el servidor web corta antes, la persona ve un 504 y el caso puede crearse después; al reenviar no se duplica (`clave_formulario` única), al abrir «Nuevo caso» otra vez sí puede quedar repetido | Aceptable según qa: exige un bloqueo de más de 50 s y la carga masiva está cerrada. **Repasar con S3** (entrega 3) |
 | Archivo suelto (ya existía): la ruta se anota en `$rutas` cuando `guardarSoporte()` o `documento()` ya terminaron. Si el bloqueo mutuo salta al insertar la versión, después de `storeAs` (`AlmacenamientoDocumentos`), nadie borra el archivo; con el reintento la petición termina bien y sobra sin que se note | Muy improbable. No se arregla aquí (`AlmacenamientoDocumentos` no está en el plan). Candidato |
 | **Ya existe en producción, no lo cambia la entrega:** en MariaDB, desactivar una sede mientras se registra un egreso en ella puede dar `1213`; pierde la desactivación (error 500) y el egreso se guarda | No se toca (reproducido). Candidato para después |
@@ -650,7 +672,8 @@ a `main`. Ojo: ese PR lleva todo lo que `develop` tenga y `main` no (hoy, parte 
 | Buscar el aviso con `like` depende de cómo se escribe el JSON | `test_ca30_…`, con casos cuyos números sean prefijo uno de otro (5 y 51) |
 | Un error de la copia en MariaDB puede imprimir el valor repetido (un correo) | La salida de la copia no se pega en documentos ni en IA externas |
 | **`unaccent` en el RDS:** que no esté permitida o que la cuenta de Documenta no tenga `CREATE` en su base | **Por confirmar con AWS** (José). La migración falla con un mensaje claro antes de cambiar nada |
-| **Rapidez de documentos y auditoría:** con volumen inventado pasan de 1 s en PostgreSQL | **Detenido:** decide José (sección 4, «Decisión pendiente») |
+| **Rapidez de documentos y auditoría:** con volumen inventado pasan de 1 s en PostgreSQL; en auditoría, con un término de pocas coincidencias | **Detenido:** decide José (sección 4, «Decisión pendiente») |
+| **El planificador estima mal las búsquedas** (1250 filas donde hay 12) y elige el índice de fechas en una lista paginada. **Se buscó en todas las listas** (CMP-12, término de 5 a 20 filas; componentes no, tiene 6) **y solo apareció en auditoría**; las demás no pasan de 1 s. Puede aparecer en otra cuando crezca su tabla | Cada pantalla se vuelve a medir con un término de pocas coincidencias al repetir con volúmenes reales (sección 4) |
 | `Marcador` (`ultimaDe`, `vecina`) y `Novedades::entradaDe` eligen una marca por `marcada_at` sin desempate: con dos marcas a la misma hora, cada motor puede elegir una distinta | No son listas (fuera de CA-37) y deciden reglas de turnos: no se tocan aquí. Candidato C-25 de la spec (v0.18) |
 | La búsqueda nueva no usa índices; crece con las filas | Se repite la medición cuando José traiga los conteos de producción (PA-12) |
 | Un `like` nuevo directo sobre columnas con la intercalación vuelve a ser lento, y ni SQLite ni los datos de demostración lo muestran | La macro, su prueba estática y `docs/COMPATIBILIDAD-MOTORES.md` |
@@ -661,8 +684,8 @@ a `main`. Ojo: ese PR lleva todo lo que `develop` tenga y `main` no (hoy, parte 
 
 No se resuelven aquí. La sesión principal los pasa al `especificador` y a José.
 
-- **«En turno» en MariaDB, el motor que usa hoy producción:** 8037 ms con 200 tipos de turno y unos
-  6,9 s con 16, con 100 000 marcaciones inventadas. Pesa la subconsulta correlacionada de
+- **«En turno» en MariaDB, el motor que usa hoy producción:** 4762 ms en CMP-12, con 20 tipos de turno
+  y 100 000 marcaciones inventadas. Pesa la subconsulta correlacionada de
   `Marcacion::entradasAbiertas()`, no la búsqueda. No se sabe cuántas marcaciones tiene producción.
 - **`PoliticaDatosSeeder` está roto:** usa `App\Models\PoliticaDatos`, que no existe. La medición lo
   omitió.
