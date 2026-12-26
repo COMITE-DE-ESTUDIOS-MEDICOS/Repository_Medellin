@@ -516,6 +516,9 @@ class DerivacionController extends Controller
     /** Sirve un archivo de una derivación a quien tenga el enlace firmado del reporte. */
     public function archivo(string $documento)
     {
+        // En PostgreSQL un uuid mal escrito es un error de SQL, no «sin filas».
+        abort_unless(Str::isUuid($documento), 404);
+
         $documento = Documento::withoutGlobalScopes()->where('uuid', $documento)->with('versionActual')->firstOrFail();
 
         $deUnaDerivacion = Derivacion::withoutGlobalScopes()->withTrashed()

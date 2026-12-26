@@ -67,7 +67,7 @@ class SupervisionController extends Controller
             'avg(calificacion_global) as global',
             "sum({$relevante}) as relevantes",
             "sum(case when incidencia = 'critica' then 1 else 0 end) as criticas",
-            'sum(case when casos_escalados = 1 then 1 else 0 end) as escalados',
+            'sum(case when casos_escalados is true then 1 else 0 end) as escalados',
             'sum(case when lat is null then 1 else 0 end) as sin_ubicacion',
             ...array_map(fn ($c) => "avg({$c}) as {$c}", array_keys(Supervision::CRITERIOS)),
         ]))->first();
