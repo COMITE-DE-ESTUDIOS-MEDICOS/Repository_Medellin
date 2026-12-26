@@ -95,8 +95,11 @@ class SedesIngresos
             $sede = $this->bloquear($id);
 
             if (! $activa) {
-                // Lectura con bloqueo: ve lo último confirmado aunque la transacción ya hubiera leído antes.
-                $dentro = Estadia::where('sede_id', $sede->id)->where('estado', Estadia::ACTIVA)->lockForUpdate()->count();
+                // MariaDB: lectura con bloqueo, ve lo último confirmado aunque la transacción ya hubiera leído
+                // antes. PostgreSQL ya lo ve, y bloquear estadías daba bloqueo mutuo con un egreso (la sede
+                // ya está bloqueada: nadie puede ingresar en ella).
+                $dentro = Estadia::where('sede_id', $sede->id)->where('estado', Estadia::ACTIVA)
+                    ->when(DB::getDriverName() !== 'pgsql', fn ($q) => $q->lockForUpdate())->count();
                 if ($dentro > 0) {
                     throw ValidationException::withMessages([
                         'activa' => "{$sede->nombre} tiene {$dentro} ".($dentro === 1 ? 'persona dentro' : 'personas dentro').'; regístrales el egreso antes de desactivarla',
