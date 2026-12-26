@@ -50,6 +50,21 @@ cuenta de Documenta tiene `CREATE` sobre la base. Si no, un administrador corre 
 base, `CREATE EXTENSION unaccent;`. Sin una cosa ni la otra, la migración se detiene con un
 mensaje que dice qué falta.
 
+### El JIT
+
+La misma migración apaga el JIT (PostgreSQL compila cada consulta antes de correrla, y en las
+búsquedas cuesta más de lo que ahorra) **solo para la cuenta de Documenta en su base**: no toca
+otras bases ni a PQRSD.
+
+Después de migrar se comprueba siempre, desde una conexión nueva con esa cuenta: `show jit;`
+responde `off`. Si responde `on` (la migración avisó que no pudo, cambió la cuenta, la base se
+restauró en otro servidor o `migrate` corrió con otra cuenta), la cuenta de Documenta o un
+administrador corre:
+
+```sql
+ALTER ROLE "<cuenta>" IN DATABASE "<base>" SET jit = off;
+```
+
 ## Consultas
 
 ### Búsquedas de texto
