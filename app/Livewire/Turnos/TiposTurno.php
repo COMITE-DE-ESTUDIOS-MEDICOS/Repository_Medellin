@@ -131,7 +131,7 @@ class TiposTurno extends Component implements HasActions, HasSchemas, HasTable
                     ->step(0.1)
                     ->default(0)
                     ->required(),
-                TextInput::make('orden')->label('Orden en las listas')->numeric()->default(0),
+                TextInput::make('orden')->label('Orden en las listas')->integer()->minValue(0)->maxValue(65535)->default(0)->required(),
                 Toggle::make('activo')->label('Activo')->default(true)->inline(false),
             ]),
         ];

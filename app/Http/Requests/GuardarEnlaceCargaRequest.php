@@ -80,7 +80,7 @@ class GuardarEnlaceCargaRequest extends FormRequest
 
             // Hoy vale: prepareForValidation() ya lo llevó al final del día.
             'expira_at' => ['nullable', 'date', 'after_or_equal:today'],
-            'max_usos' => ['nullable', 'integer', 'min:1'],
+            'max_usos' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
         ];
     }
 
