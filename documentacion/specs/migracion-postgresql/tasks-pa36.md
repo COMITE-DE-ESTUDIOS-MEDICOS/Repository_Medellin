@@ -7,15 +7,20 @@ crea la sesión principal (plan §1). Ningún agente hace commit ni push. No hay
 | Tarea | Qué | CA | Quién | Depende de | Estado |
 |---|---|---|---|---|---|
 | DEP-01 | **Inventario, solo lectura:** `composer audit` (paquete, versión, aviso, severidad, versión que lo arregla), `composer outdated --minor-only` y `composer outdated --major-only` (dato), `composer why` de los indirectos con aviso. Guarda una copia del `composer.lock` de partida fuera del repositorio. `npm audit` como dato. Llena «Inventario» | PA-36 | backend | Carpeta creada | Hecha |
-| DEP-02 | **Actualizar** (plan §2): los paquetes con aviso y Laravel 12.x, en seco primero; `composer.json` sin cambios; ninguna versión mayor. Leer las notas de versión de lo que suba. Si un paquete pide cambiar código, detenerse en ese paquete | PA-36 | backend | DEP-01 | Hecha (Filament detenido en 5.10.3) |
+| DEP-02 | **Actualizar** (plan §2): los paquetes con aviso y Laravel 12.x, en seco primero; `composer.json` sin cambios; ninguna versión mayor. Leer las notas de versión de lo que suba. Si un paquete pide cambiar código, detenerse en ese paquete | PA-36 | backend | DEP-01 | Hecha (Filament detenido en 5.10.3; sube en DEP-07) |
 | DEP-03 | **Comprobar y anotar:** tabla de versiones antes y después, `composer audit`, «Avisos que quedan» con su razón, `npm ci && npm run build`, `git status` (plan §3) y suite SQLite. Llena lo de abajo | PA-36 | backend | DEP-02 | Hecha |
 | DEP-04 | **Las tres suites completas**, una tras otra, y Pint (plan §5) | PA-36 | sesión principal | DEP-03 | **Hecha** (2026-12-26), sobre una copia fija con el `composer.lock` de DEP-03 (Filament en 5.10.3): SQLite 1514 pruebas, 0 fallas, 26 omitidas (258 s); MariaDB 10.11 1514, 0, 9 (768 s); PostgreSQL 18 1514, 0, 1 (802 s). Pint: la 1.33.0 y la 1.30.4 marcan los mismos 99 archivos con las mismas reglas en todo el repositorio (deuda previa, no de PA-36); PA-36 no cambia ningún archivo PHP |
 | DEP-05 | **Revisión** (plan §5, punto 3) | PA-36 | qa | DEP-04 | **Hecha** (2026-12-26): lista; corregida la frase sobre el bloqueo de Composer al resolver. Para José: de los 5 avisos altos de Filament, 2 son de `RichEditor` (no se usa) y 3 son un mismo fallo (GHSA-qvqf-qc49-v7f8, autorización de acciones montadas) contado en `actions`, `schemas` y `tables`, que puede tocar las acciones de `app/Livewire`. Probar a mano tras desplegar en pruebas: ingreso por Authentik (sube Guzzle), carga por Excel (`openspout`), «recordarme» del superadministrador y un enlace firmado emitido antes; recargar las páginas abiertas (Livewire) |
 | DEP-06 | **Commit local**, sin push; `composer audit` se repite antes del PR | PA-36 | sesión principal | DEP-05 | **Hecha** (2026-12-26): commit local en `feature/doc39-pa36-dependencias`, sin push |
+| DEP-07 | **Subir Filament** (plan, «Decisión de José»): en `test_doc26_ca14_motivo_que_llega_como_arreglo_no_da_error_del_servidor`, y en ninguna otra prueba, esperar el error en `data.motivo`; subir los 8 paquetes de Filament de 5.10.3 a 5.12.7, nombrados y con la versión exacta, primero en seco y con `--minimal-changes`; `composer.json` sin cambios y ninguna versión mayor. `composer audit` sin altos ni críticos; lo que quede, en «Avisos que quedan» con su razón. Tabla de versiones antes (`f237551`) y después. `npm run build`, `git status` y suite SQLite. Actualiza «Avisos que quedan» y «Paquetes detenidos». **Detenerse y escribirlo** si Composer quisiera cambiar algo fuera de Filament y sus dependencias, o si falla otra prueba | PA-36, DOC-26 CA-14 | backend | DEP-06 | **Hecha** (2026-12-27): Filament 5.12.7, `composer audit` sin avisos, suite SQLite sin fallas |
+| DEP-08 | **Las tres suites completas**, una tras otra, y Pint (plan §5) | PA-36 | sesión principal | DEP-07 | **Hecha** (2026-12-27): suites completas sobre una copia fija, una tras otra: SQLite 1514 pruebas, 0 fallas, 26 omitidas (423 s); MariaDB 1514, 0, 9 (1180 s); PostgreSQL 1514, 0, 1 (1017 s). Pint 1.33.0: los mismos 99 archivos y reglas que en DEP-04, ninguno nuevo |
+| DEP-09 | **Revisión** (plan §5, punto 3, y «Decisión de José»): además, las notas de versión de Filament 5.11.0 a 5.12.7 sobre las acciones de `app/Livewire` | PA-36, DOC-26 CA-14 | qa | DEP-08 | **Hecha** (2026-12-27): lista. El lock solo cambia los 8 paquetes de Filament; `composer audit --locked` sin avisos; la prueba falla con 5.10.3 y pasa con 5.12.7; ninguna acción de la aplicación queda permitida de más; mejora: una petición armada a mano a `mountAction` en Estadías ya no da 500. Corregidos después: dos frases del análisis de `main` (arquitecto) y la tabla histórica de avisos (backend). Observación para José: con 5.12.7, si una acción deja de estar disponible mientras está abierta (dos personas con el mismo egreso), la ventana se cierra sin aviso; candidato |
+| DEP-10 | **Commit local**, sin push; `composer audit` se repite antes del PR | PA-36 | sesión principal | DEP-09 | **Hecha** (2026-12-27): commit local, sin push |
 
 **Si MariaDB o PostgreSQL fallan en DEP-04** (o SQLite, o Pint por la actualización), vuelve a
 `backend`, que devuelve o ajusta ese paquete y lo anota abajo; después se repiten las tres suites.
-La sesión principal no lo corrige.
+La sesión principal no lo corrige. Lo mismo vale para DEP-08, con una diferencia: Filament no se
+devuelve sin decisión de José; `backend` se detiene y lo escribe.
 
 ## Inventario (DEP-01)
 
@@ -235,6 +240,8 @@ iguales que en el lock de partida (versión, requisitos y `dist`).
 
 ## Versiones antes y después (DEP-03)
 
+Estado de `f237551`. La subida de Filament va en la tabla de DEP-07.
+
 Comparación del `composer.lock` de partida con el actual: 23 actualizaciones y 1 instalación, ningún
 retiro y ninguna versión mayor. Filament no cambia (5.10.3). `composer.json` y `package-lock.json` sin cambios.
 
@@ -269,7 +276,7 @@ retiro y ninguna versión mayor. Filament no cambia (5.10.3). `composer.json` y 
 
 Hechas con Filament ya devuelto a 5.10.3.
 
-- **`composer audit`:** 15 avisos en 6 paquetes, todos de Filament (5 altos y 10 medios; abajo). Ningún
+- **`composer audit`:** 15 avisos en 6 paquetes, todos de Filament (5 altos y 10 medios; en «Avisos que había antes de DEP-07», abajo). Ningún
   paquete abandonado. Los otros 22 paquetes con aviso de DEP-01 quedaron sin avisos.
 - **`npm run build`:** bien (Vite 7.3.6, 87 módulos, con el CSS de Filament 5.10.3). Antes se había
   corrido `npm ci` (89 paquetes); `package-lock.json` no cambió.
@@ -281,13 +288,54 @@ Hechas con Filament ya devuelto a 5.10.3.
 - **Suite SQLite** (sin `.env`, `APP_LOCALE=es`, `TEST_TOKEN=dep03b`): 1514 pruebas, 11530 aserciones,
   0 fallas, 26 omitidas, 3 min 13 s.
 
+## Subida de Filament (DEP-07)
+
+Hecha el 2026-12-27 sobre `f237551`. Primero en seco (mismo resultado) y después:
+
+```bash
+composer update filament/actions:5.12.7 filament/forms:5.12.7 filament/notifications:5.12.7 filament/tables:5.12.7 filament/schemas:5.12.7 filament/support:5.12.7 filament/infolists:5.12.7 filament/query-builder:5.12.7 --minimal-changes --no-interaction
+```
+
+**No hizo falta `--no-security-blocking`.** 8 actualizaciones, 0 instalaciones, 0 retiros. Ningún paquete
+fuera de Filament cambia y ninguno cambia de versión mayor. `composer.json` y `package-lock.json` sin cambios.
+
+| Paquete | Antes (`f237551`) | Después | Tipo |
+|---|---|---|---|
+| `filament/actions` | 5.10.3 | 5.12.7 | directo |
+| `filament/forms` | 5.10.3 | 5.12.7 | directo |
+| `filament/notifications` | 5.10.3 | 5.12.7 | directo |
+| `filament/tables` | 5.10.3 | 5.12.7 | directo |
+| `filament/infolists` | 5.10.3 | 5.12.7 | indirecto |
+| `filament/query-builder` | 5.10.3 | 5.12.7 | indirecto |
+| `filament/schemas` | 5.10.3 | 5.12.7 | indirecto |
+| `filament/support` | 5.10.3 | 5.12.7 | indirecto |
+
+**Requisitos:** `filament/support` pide ahora `livewire/livewire` ^4.4.9, `symfony/html-sanitizer` ^7.4.24
+y `league/flysystem` ^3.0; `filament/forms`, `ueberdosis/tiptap-php` ^2.2.1. Lo instalado ya los cumple.
+`composer check-platform-reqs` pasa en local.
+
+**Prueba ajustada** (la única): `test_doc26_ca14_motivo_que_llega_como_arreglo_no_da_error_del_servidor`
+cambia `assertHasNoErrors()` por `assertOk()->assertHasErrors(['data.motivo'])`.
+
+### Comprobaciones
+
+- **`composer audit`:** antes, 15 avisos en 6 paquetes (5 altos y 10 medios); después, **ninguno**.
+- **`npm run build`:** bien (Vite 7.3.6, 87 módulos, con el CSS de Filament 5.12.7).
+- **`git status`:** `composer.lock`, esa prueba y los documentos de PA-36.
+- **Suite SQLite** (sin `.env`, `APP_LOCALE=es`): 1514 pruebas, 11533 aserciones, 0 fallas, 26 omitidas,
+  4 min 31 s.
+- **Pint** (`--test` sobre la prueba): marca `fully_qualified_strict_types`, `php_unit_method_casing` y
+  `ordered_imports`, los mismos que en el archivo de `f237551` (deuda previa; no se aplicó).
+
 ## Avisos que quedan
 
-**La meta de PA-36 (sin avisos altos ni críticos) queda sin cumplir: hay 5 avisos altos de Filament.**
+**Ninguno** (DEP-07, 2026-12-27): `composer audit` no encuentra avisos de ninguna severidad. La meta de
+PA-36 (sin avisos altos ni críticos) se cumple. Se repite antes del PR.
 
-Razón, para todos: se devolvió a 5.10.3 porque la 5.12.x rechaza el motivo que llega como arreglo y
-hace fallar `test_doc26_ca14_motivo_que_llega_como_arreglo_no_da_error_del_servidor` (DOC-26 CA-14);
-cambiar la prueba lo decide José. La severidad es la de los avisos de GitHub (Composer no la trae).
+## Avisos que había antes de DEP-07 (histórico)
+
+Los 15 avisos de Filament que quedaban en `f237551`, con Filament en 5.10.3. **DEP-07 los cerró todos.**
+La severidad es la de los avisos de GitHub (Composer no la trae).
 
 | Paquete | Aviso | Severidad | La arregla |
 |---|---|---|---|
@@ -306,17 +354,7 @@ cambiar la prueba lo decide José. La severidad es la de los avisos de GitHub (C
 
 ## Paquetes detenidos por pedir cambios de código
 
-| Paquete | De partida | Se intentó | Avisos y severidad | Qué pediría cambiar |
-|---|---|---|---|---|
-| Filament (`actions`, `forms`, `notifications`, `tables`, `schemas`, `support`, `infolists`, `query-builder`; van juntos) | 5.10.3 | 5.12.7 | 15: 5 altos y 10 medios (arriba) | Una prueba (opciones abajo) |
-
-- **Falla con 5.12.7:** `UsuariosHcCaracterizacionCasosTest::test_doc26_ca14_motivo_que_llega_como_arreglo_no_da_error_del_servidor`
-  (suite SQLite: 1514 pruebas, 1 falla). Con 5.10.3 pasa.
-- **Causa:** `filament/forms` ahora rechaza en sus campos de texto lo que no es texto (`textualState`, en
-  `CanBeValidated`). Si `motivo` llega como arreglo (petición armada a mano) sale «El campo motivo del
-  cambio debe ser texto.» en vez de guardar como si no hubiera motivo. No hay error 500, que es lo que
-  protege la prueba; en uso normal no cambia nada.
-- **Opción 1:** ajustar la prueba para que espere el error en `data.motivo` y subir Filament a 5.12.7;
-  se cierran los 15 avisos. El plan §2 no deja tocar pruebas.
-- **Opción 2:** dejar Filament en 5.10.3, con sus 15 avisos y la meta sin cumplir. Es como queda ahora.
-- **Decide José.**
+**Ninguno.** Filament estuvo detenido en 5.10.3 en `f237551`, porque la 5.12.x rechaza el motivo que llega
+como arreglo (`textualState`, en `CanBeValidated`) y la prueba de DOC-26 CA-14 esperaba que no hubiera
+errores. José decidió el 2026-12-27 ajustar esa prueba y subirlo (plan, «Decisión de José»). Con 5.12.7
+sale «El campo motivo del cambio debe ser texto.», sin error del servidor.
