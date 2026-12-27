@@ -30,8 +30,16 @@ fallos=0
 for carpeta in documentos usuarios-hc cierres; do
     origen="$base/$carpeta"
 
+    # Un enlace a un destino que no está (un volumen sin montar) no es una carpeta vacía.
+    if [ -L "$origen" ] && [ ! -e "$origen" ]; then
+        anotar "$carpeta: ERROR (es un enlace a un destino que no existe o no se puede leer)"
+        fallos=$((fallos + 1))
+        continue
+    fi
+
     # Se salta solo si de verdad está vacía: si no se puede recorrer, aws lo dirá.
-    if [ ! -e "$origen" ] || { hallado=$(find "$origen" -type f -print -quit 2>/dev/null) && [ -z "$hallado" ]; }; then
+    # -L: sigue las carpetas que sean enlaces simbólicos, como hace `aws s3 sync`.
+    if [ ! -e "$origen" ] || { hallado=$(find -L "$origen" -type f -print -quit 2>/dev/null) && [ -z "$hallado" ]; }; then
         anotar "$carpeta: sin archivos, se salta"
         continue
     fi

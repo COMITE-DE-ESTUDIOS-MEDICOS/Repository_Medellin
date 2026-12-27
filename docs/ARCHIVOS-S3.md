@@ -113,6 +113,13 @@ alarma queda para la entrega 4.
    lee: dice cuántos archivos faltan y cuántos tienen otro tamaño, y termina con error si hay alguno.
    En ese caso, correr otra pasada y repetirla.
 
+   `Sin ruta válida: tabla …, id …` es una fila de la base que no dice dónde está su archivo. Otra
+   pasada no lo arregla: hay que revisar esa fila.
+
+   Si dice `No se pudo revisar la carpeta …`, la comprobación no se completó: no dio ningún
+   resultado. El motivo queda en `storage/logs` (normalmente `laravel.log`). Ese registro puede
+   nombrar el bucket y su dirección: no lo copie fuera del servidor sin revisarlo.
+
 ## Permisos en AWS
 
 Los pone quien administra AWS, no el guion.

@@ -28,8 +28,17 @@ class VerificarArchivos extends Command
         // DB::table, sin modelos: entran todas las dependencias y los documentos inactivos.
         // Una recepción apunta al mismo archivo que su versión: se cuenta una vez.
         $esperados = [];
+        $sinRuta = 0;
         foreach (self::TABLAS as $tabla) {
-            foreach (DB::table($tabla)->select('ruta', 'tamano')->cursor() as $fila) {
+            foreach (DB::table($tabla)->select('id', 'ruta', 'tamano')->cursor() as $fila) {
+                // Sin carpeta principal habría que listar el bucket entero: se informa aparte.
+                if (in_array(explode('/', (string) $fila->ruta)[0], ['', '.'], true)) {
+                    $sinRuta++;
+                    $this->line("Sin ruta válida: tabla {$tabla}, id {$fila->id}");
+
+                    continue;
+                }
+
                 $esperados[$fila->ruta] = (int) $fila->tamano;
             }
         }
@@ -47,7 +56,7 @@ class VerificarArchivos extends Command
                 }
             } catch (Throwable $e) {
                 report($e);
-                $this->error("No se pudo revisar la carpeta «{$carpeta}» en S3. La verificación no se completó.");
+                $this->error("No se pudo revisar la carpeta «{$carpeta}» en S3. La verificación no se completó. El detalle del motivo quedó en storage/logs.");
 
                 return self::FAILURE;
             }
@@ -67,7 +76,11 @@ class VerificarArchivos extends Command
 
         $resumen = 'Archivos revisados: '.count($esperados).". Faltan: {$faltan}. Con otro tamaño: {$distintos}.";
 
-        if ($faltan || $distintos) {
+        if ($sinRuta) {
+            $resumen .= " Filas sin ruta válida: {$sinRuta}.";
+        }
+
+        if ($faltan || $distintos || $sinRuta) {
             $this->error($resumen);
 
             return self::FAILURE;

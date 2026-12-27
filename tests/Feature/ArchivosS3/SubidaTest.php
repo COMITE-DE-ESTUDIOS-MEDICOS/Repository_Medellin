@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ArchivosS3;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -39,9 +40,11 @@ class SubidaTest extends TestCase
 
     protected function tearDown(): void
     {
-        File::deleteDirectory($this->dir);
-
+        // Primero parent::tearDown(), que quita los enlaces; después se borra la carpeta.
         parent::tearDown();
+
+        // Sin la fachada: la aplicación ya se cerró.
+        (new Filesystem)->deleteDirectory($this->dir);
     }
 
     public function test_ca47_la_pasada_sube_las_tres_carpetas_con_candado_y_lo_anota(): void
@@ -103,6 +106,49 @@ class SubidaTest extends TestCase
         $this->assertStringContainsString('cierres: sin archivos, se salta', $pasada->getOutput());
     }
 
+    public function test_ca47_sube_la_carpeta_que_es_un_enlace_a_otro_sitio(): void
+    {
+        $carpeta = "$this->dir/storage/app/private/documentos";
+        File::moveDirectory($carpeta, "$this->dir/volumen");
+        $this->enlazar("$this->dir/volumen", $carpeta);
+
+        $pasada = $this->pasada();
+
+        $this->assertSame(0, $pasada->getExitCode(), $pasada->getOutput());
+        $this->assertStringContainsString('documentos: bien', $pasada->getOutput());
+        $this->assertCount(3, $this->llamadas('aws'));
+    }
+
+    public function test_ca47_sube_si_los_archivos_estan_tras_un_enlace_dentro_de_la_carpeta(): void
+    {
+        $carpeta = "$this->dir/storage/app/private/documentos/1";
+        File::moveDirectory($carpeta, "$this->dir/volumen");
+        $this->enlazar("$this->dir/volumen", $carpeta);
+
+        $pasada = $this->pasada();
+
+        $this->assertSame(0, $pasada->getExitCode(), $pasada->getOutput());
+        $this->assertStringContainsString('documentos: bien', $pasada->getOutput());
+        $this->assertCount(3, $this->llamadas('aws'));
+    }
+
+    public function test_ca47_un_enlace_a_un_destino_que_no_existe_es_un_error_y_sigue_con_las_demas(): void
+    {
+        $carpeta = "$this->dir/storage/app/private/documentos";
+        File::moveDirectory($carpeta, "$this->dir/volumen");
+        $this->enlazar("$this->dir/volumen", $carpeta);
+        File::deleteDirectory("$this->dir/volumen"); // como un volumen sin montar
+
+        $pasada = $this->pasada();
+
+        $this->assertSame(1, $pasada->getExitCode(), $pasada->getOutput());
+        $this->assertStringContainsString('documentos: ERROR (es un enlace a un destino que no existe', $pasada->getOutput());
+        $this->assertStringNotContainsString('documentos: sin archivos', $pasada->getOutput());
+        $this->assertStringContainsString('cierres: bien', $pasada->getOutput());
+        $this->assertStringContainsString('fin de la pasada: CON ERRORES en 1 carpeta(s)', $pasada->getOutput());
+        $this->assertCount(2, $this->llamadas('aws'));
+    }
+
     public function test_ca47_sin_bucket_o_sin_region_sale_con_error_y_no_sube(): void
     {
         foreach (['AWS_BUCKET', 'AWS_DEFAULT_REGION'] as $variable) {
@@ -113,6 +159,23 @@ class SubidaTest extends TestCase
         }
 
         $this->assertSame([], $this->llamadas('aws'));
+    }
+
+    /** Enlace simbólico; en Windows, una unión (no pide permisos y Git Bash la trata igual). */
+    private function enlazar(string $destino, string $enlace): void
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            symlink($destino, $enlace);
+        } else {
+            (new Process(['cmd', '/c', 'mklink', '/J', str_replace('/', '\\', $enlace), str_replace('/', '\\', $destino)]))->run();
+        }
+
+        if (! is_dir($enlace)) {
+            $this->markTestSkipped('Este equipo no deja crear enlaces a carpetas.');
+        }
+
+        // Se quita antes que la carpeta temporal, para que el borrado no lo recorra.
+        $this->beforeApplicationDestroyed(fn () => PHP_OS_FAMILY === 'Windows' ? @rmdir($enlace) : @unlink($enlace));
     }
 
     private function falso(string $programa, string $cuerpo): void
