@@ -175,7 +175,7 @@ class ZipYExcelTest extends TestCase
         $disco->shouldReceive('readStream')->andReturn(null);
         Storage::set('s3', $disco);
 
-        $this->actingAs($this->coordinador)->get(route('carpetas.descargar', $raiz))->assertStatus(500);
+        $this->actingAs($this->coordinador)->get(route('carpetas.descargar', $raiz))->assertStatus(503);
 
         $this->assertFalse(Auditoria::where('accion', AccionAuditoria::CarpetaDescargada->value)->exists());
     }
@@ -208,7 +208,7 @@ class ZipYExcelTest extends TestCase
         });
         Storage::set('s3', $disco);
 
-        $this->assertFallaSinTemporales(route('carpetas.descargar', $raiz), 'leer a medias');
+        $this->assertFallaSinTemporales(route('carpetas.descargar', $raiz), 'leer a medias', 503);
         $this->assertFalse(Auditoria::where('accion', AccionAuditoria::CarpetaDescargada->value)->exists());
     }
 
@@ -347,7 +347,7 @@ class ZipYExcelTest extends TestCase
             return ++$veces === 1 ? $real->readStream($ruta) : null;
         });
         Storage::set('s3', $disco);
-        $this->assertFallaSinTemporales(route('carpetas.descargar', $raiz), 'traer el archivo');
+        $this->assertFallaSinTemporales(route('carpetas.descargar', $raiz), 'traer el archivo', 503);
 
         // close() falso.
         Storage::set('s3', $real);
@@ -373,7 +373,7 @@ class ZipYExcelTest extends TestCase
         $disco = Mockery::mock($real);
         $disco->shouldReceive('readStream')->andReturn(null);
         Storage::set('s3', $disco);
-        $this->assertFallaSinTemporales($url, 'traer el archivo');
+        $this->assertFallaSinTemporales($url, 'traer el archivo', 503);
 
         // Falla el Excel: S3 no contesta si el archivo existe.
         $disco = Mockery::mock($real);
@@ -397,7 +397,7 @@ class ZipYExcelTest extends TestCase
 
         // Falla el Excel: la miniatura no se puede guardar.
         $this->fallaAlGuardarEnS3();
-        $this->assertFallaSinTemporales($url, 'Excel');
+        $this->assertFallaSinTemporales($url, 'Excel', 503);
         $this->fallaAlGuardarEnS3(false);
 
         // El Excel sale (las miniaturas ya quedan hechas) y después no llega una imagen.
@@ -407,7 +407,7 @@ class ZipYExcelTest extends TestCase
             fn (string $ruta) => str_starts_with($ruta, 'miniaturas/') ? $real->readStream($ruta) : null,
         );
         Storage::set('s3', $disco);
-        $this->assertFallaSinTemporales($url, 'traer el archivo');
+        $this->assertFallaSinTemporales($url, 'traer el archivo', 503);
 
         Storage::set('s3', $real);
         $this->almacenamiento->rompeElZip = true;
@@ -448,7 +448,7 @@ class ZipYExcelTest extends TestCase
 
         // La miniatura no se puede guardar.
         $this->fallaAlGuardarEnS3();
-        $this->assertFallaSinTemporales($url, 'guardar la miniatura');
+        $this->assertFallaSinTemporales($url, 'guardar la miniatura', 503);
         $this->fallaAlGuardarEnS3(false);
 
         // close(): al traer la segunda foto desaparece la primera, ya anotada en el Excel.
@@ -655,12 +655,12 @@ class ZipYExcelTest extends TestCase
         return $fotos;
     }
 
-    /** La descarga responde 500 y no queda ninguno de los temporales que creó. */
-    private function assertFallaSinTemporales(string $url, string $caso): void
+    /** La descarga falla (503 si es el disco el que no deja leer o guardar) y no queda ningún temporal. */
+    private function assertFallaSinTemporales(string $url, string $caso, int $estado = 500): void
     {
         TemporalesAnotados::$rutas = [];
 
-        $this->actingAs($this->coordinador)->get($url)->assertStatus(500);
+        $this->actingAs($this->coordinador)->get($url)->assertStatus($estado);
         gc_collect_cycles();
         clearstatcache();
 

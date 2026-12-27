@@ -23,7 +23,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -165,7 +164,7 @@ class DerivacionController extends Controller
         abort_if($version === null || ! $this->almacenamiento->existe($version), 404);
 
         // En línea, para verlo en <img> o en otra pestaña; el tipo es el que se detectó al guardarlo.
-        return Storage::disk($this->almacenamiento->disco())->response($version->ruta, $version->nombre_original, [
+        return $this->almacenamiento->respuesta($version->ruta, $version->nombre_original, [
             'Content-Type' => $version->mime,
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',

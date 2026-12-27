@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ArchivoNoLegible;
 use App\Models\Carpeta;
 use App\Models\Documento;
 use App\Models\DocumentoVersion;
@@ -11,9 +12,11 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use League\Flysystem\FilesystemException;
 use League\Flysystem\UnableToCheckExistence;
 use League\Flysystem\UnableToCreateDirectory;
-use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Única puerta de entrada y salida de los archivos físicos. Todo pasa por el
@@ -125,7 +128,7 @@ class AlmacenamientoDocumentos
             if ($origen === null || ! $this->existe($origen)) {
                 return null;
             }
-        } catch (UnableToCheckExistence $e) {
+        } catch (ArchivoNoLegible $e) {
             report($e);
             throw $this->avisoNoSeGuardo();
         }
@@ -191,7 +194,8 @@ class AlmacenamientoDocumentos
 
     /**
      * Con un disco que no es local (S3) el archivo se baja a un temporal, que se borra al
-     * terminar la petición: ZipArchive lo lee al cerrar. Nunca devuelve una ruta a medias.
+     * terminar la petición: ZipArchive lo lee al cerrar. Nunca devuelve una ruta a medias:
+     * si no llega completo, lanza ArchivoNoLegible.
      */
     private function rutaLocalDeRuta(string $ruta): string
     {
@@ -204,11 +208,16 @@ class AlmacenamientoDocumentos
         $temporal = tempnam(sys_get_temp_dir(), 'disco');
         app()->terminating(fn () => @unlink($temporal));
 
-        $origen = $disco->readStream($ruta);
-
         // El tamaño se compara porque una conexión cortada entrega menos bytes sin avisar.
-        if (! $origen || file_put_contents($temporal, $origen) !== $disco->size($ruta)) {
-            throw new RuntimeException("No se pudo traer el archivo «{$ruta}».");
+        try {
+            $origen = $disco->readStream($ruta);
+            $completo = $origen && file_put_contents($temporal, $origen) === $disco->size($ruta);
+        } catch (Throwable $e) {
+            throw new ArchivoNoLegible("No se pudo traer el archivo «{$ruta}».", $e);
+        }
+
+        if (! $completo) {
+            throw new ArchivoNoLegible("No se pudo traer el archivo «{$ruta}».");
         }
 
         return $temporal;
@@ -224,24 +233,68 @@ class AlmacenamientoDocumentos
         return $this->existeRuta($version->ruta);
     }
 
+    /** False solo si de verdad no está: sin respuesta del disco, lanza ArchivoNoLegible. */
     public function existeRuta(string $ruta): bool
     {
-        return Storage::disk($this->disco())->exists($ruta);
+        try {
+            return Storage::disk($this->disco())->exists($ruta);
+        } catch (UnableToCheckExistence $e) {
+            throw new ArchivoNoLegible("No se pudo saber si está el archivo «{$ruta}».", $e);
+        }
     }
 
-    public function contenidoDeRuta(string $ruta): ?string
+    /** El archivo entero, o ArchivoNoLegible: una lectura fallida o cortada no se entrega. */
+    public function contenidoDeRuta(string $ruta): string
     {
-        return Storage::disk($this->disco())->get($ruta);
+        $disco = Storage::disk($this->disco());
+
+        try {
+            $contenido = $disco->get($ruta);
+            $completo = $contenido !== null && strlen($contenido) === $disco->size($ruta);
+        } catch (FilesystemException $e) {
+            throw new ArchivoNoLegible("No se pudo leer el archivo «{$ruta}».", $e);
+        }
+
+        if (! $completo) {
+            throw new ArchivoNoLegible("No se pudo leer el archivo «{$ruta}».");
+        }
+
+        return $contenido;
+    }
+
+    /**
+     * La respuesta de Storage::response(), con el archivo ya abierto: Laravel lo abre cuando
+     * las cabeceras ya salieron, y entonces no queda forma de avisar.
+     */
+    public function respuesta(string $ruta, string $nombre, array $cabeceras = [], string $disposicion = 'inline'): StreamedResponse
+    {
+        $disco = Storage::disk($this->disco());
+
+        try {
+            $flujo = $disco->readStream($ruta);
+            $respuesta = $flujo ? $disco->response($ruta, $nombre, $cabeceras, $disposicion) : null;
+        } catch (FilesystemException $e) {
+            throw new ArchivoNoLegible("No se pudo abrir el archivo «{$ruta}».", $e);
+        }
+
+        if ($respuesta === null) {
+            throw new ArchivoNoLegible("No se pudo abrir el archivo «{$ruta}».");
+        }
+
+        return $respuesta->setCallback(function () use ($flujo) {
+            fpassthru($flujo);
+            fclose($flujo);
+        });
     }
 
     public function descargar(DocumentoVersion $version)
     {
         abort_unless($this->existe($version), 404, 'El archivo ya no está disponible en el servidor.');
 
-        return Storage::disk($this->disco())->download($version->ruta, $version->nombre_original);
+        return $this->respuesta($version->ruta, $version->nombre_original, disposicion: 'attachment');
     }
 
-    public function contenido(DocumentoVersion $version): ?string
+    public function contenido(DocumentoVersion $version): string
     {
         return $this->contenidoDeRuta($version->ruta);
     }
@@ -249,7 +302,9 @@ class AlmacenamientoDocumentos
     /**
      * La miniatura de una foto para los Excel, como celda de Xlsx. Se hace una sola vez por
      * versión (una versión no cambia) y queda en miniaturas/: los reportes siguientes no
-     * vuelven a abrir la foto. Null si no es foto, falta el archivo o no se puede leer.
+     * vuelven a abrir la foto. Null si no es foto, falta el archivo o GD no la puede abrir;
+     * ArchivoNoLegible si el disco no la deja leer o no deja guardar la miniatura: un Excel
+     * no sale sin fotos sin avisar.
      *
      * @return array{archivo: string, ancho: int, alto: int}|null
      */
@@ -258,13 +313,13 @@ class AlmacenamientoDocumentos
         $disco = Storage::disk($this->disco());
         $ruta = "miniaturas/{$version->id}.jpg";
 
-        if (! $disco->exists($ruta)) {
+        if (! $this->existeRuta($ruta)) {
             if (! $this->existe($version) || ! ($miniatura = Xlsx::miniatura($this->contenido($version)))) {
                 return null;
             }
 
             if (! $disco->put($ruta, $miniatura['imagen'])) {
-                throw new RuntimeException("No se pudo guardar la miniatura «{$ruta}».");
+                throw new ArchivoNoLegible("No se pudo guardar la miniatura «{$ruta}».");
             }
         }
 

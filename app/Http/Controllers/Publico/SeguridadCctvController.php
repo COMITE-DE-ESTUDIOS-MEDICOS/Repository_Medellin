@@ -24,7 +24,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -169,7 +168,7 @@ class SeguridadCctvController extends Controller
 
         abort_if($version === null || ! $this->almacenamiento->existe($version), 404);
 
-        return Storage::disk($this->almacenamiento->disco())->response($version->ruta, $version->nombre_original, [
+        return $this->almacenamiento->respuesta($version->ruta, $version->nombre_original, [
             'Content-Type' => $version->mime,
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',

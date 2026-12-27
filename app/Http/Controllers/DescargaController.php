@@ -35,6 +35,9 @@ class DescargaController extends Controller
         $version = $documento->versionActual;
         abort_if($version === null, 404, 'El documento no tiene archivo asociado.');
 
+        // Primero se abre el archivo: lo que no se entrega no queda auditado (CA-44).
+        $respuesta = $this->almacenamiento->descargar($version);
+
         $this->auditor->registrar(
             AccionAuditoria::DocumentoDescargado,
             $documento,
@@ -42,13 +45,16 @@ class DescargaController extends Controller
             ['version' => $version->numero],
         );
 
-        return $this->almacenamiento->descargar($version);
+        return $respuesta;
     }
 
     public function descargarVersion(Documento $documento, DocumentoVersion $version): StreamedResponse
     {
         $this->authorize('verVersiones', $documento);
         abort_unless($version->documento_id === $documento->id, 404);
+
+        // Primero se abre el archivo: lo que no se entrega no queda auditado (CA-44).
+        $respuesta = $this->almacenamiento->descargar($version);
 
         $this->auditor->registrar(
             AccionAuditoria::DocumentoDescargado,
@@ -57,7 +63,7 @@ class DescargaController extends Controller
             ['version' => $version->numero],
         );
 
-        return $this->almacenamiento->descargar($version);
+        return $respuesta;
     }
 
     /**

@@ -14,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -130,12 +129,15 @@ class FichaController
         $version = $caso->{$campo}()->withoutGlobalScopes()->with('versionActual')->first()?->versionActual;
         abort_if($version === null || ! $this->almacenamiento->existe($version), 404);
 
-        $this->auditor->registrar(AccionAuditoria::CasoCctvArchivoAbierto, $caso, "Abrió {$campo} de {$caso->codigo()}", ['campo' => $campo]);
-
-        return Storage::disk($this->almacenamiento->disco())->response($version->ruta, $version->nombre_original, [
+        // Primero se abre el archivo: lo que no se entrega no queda auditado (CA-44).
+        $respuesta = $this->almacenamiento->respuesta($version->ruta, $version->nombre_original, [
             'Content-Type' => $version->mime,
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+
+        $this->auditor->registrar(AccionAuditoria::CasoCctvArchivoAbierto, $caso, "Abrió {$campo} de {$caso->codigo()}", ['campo' => $campo]);
+
+        return $respuesta;
     }
 }

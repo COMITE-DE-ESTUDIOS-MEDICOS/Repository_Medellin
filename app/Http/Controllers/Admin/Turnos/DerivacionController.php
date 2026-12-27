@@ -523,10 +523,14 @@ class DerivacionController extends Controller
         abort_unless($version && str_starts_with((string) $version->mime, 'image/') && $this->almacenamiento->existe($version), 404);
 
         $etiqueta = array_keys($derivacion->archivos())[$n];
+
+        // Primero se lee la foto: lo que no se entrega no queda auditado (CA-44).
+        $contenido = $this->almacenamiento->contenido($version);
+
         $this->auditor->registrar(AccionAuditoria::DerivacionFotoAbierta, $derivacion,
             "Abrió {$etiqueta} de {$derivacion->codigo()}", ['campo' => $etiqueta]);
 
-        return response($this->almacenamiento->contenido($version), 200, [
+        return response($contenido, 200, [
             'Content-Type' => $version->mime,
             'Content-Disposition' => 'inline; filename="'.addslashes($version->nombre_original).'"',
             'Cache-Control' => 'no-store, private',

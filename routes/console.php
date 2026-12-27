@@ -140,7 +140,12 @@ Artisan::command('miniaturas:generar', function (\App\Services\AlmacenamientoDoc
     $hechas = 0;
     \App\Models\DocumentoVersion::withoutGlobalScopes()->where('mime', 'like', 'image/%')
         ->lazyById()->each(function ($version) use ($almacenamiento, &$hechas) {
-            $hechas += $almacenamiento->miniatura($version) ? 1 : 0;
+            // Una foto que no se puede leer no detiene las demás.
+            try {
+                $hechas += $almacenamiento->miniatura($version) ? 1 : 0;
+            } catch (\App\Exceptions\ArchivoNoLegible $e) {
+                report($e);
+            }
         });
     $this->info("Fotos con miniatura: {$hechas}");
 })->purpose('Genera las miniaturas que faltan para las fotos de los Excel (derivaciones, supervisión, CCTV)');
