@@ -310,22 +310,49 @@ class AlmacenamientoDocumentos
      */
     public function miniatura(DocumentoVersion $version): ?array
     {
-        $disco = Storage::disk($this->disco());
-        $ruta = "miniaturas/{$version->id}.jpg";
+        $ruta = $this->rutaMiniatura($version);
 
-        if (! $this->existeRuta($ruta)) {
-            if (! $this->existe($version) || ! ($miniatura = Xlsx::miniatura($this->contenido($version)))) {
-                return null;
-            }
-
-            if (! $disco->put($ruta, $miniatura['imagen'])) {
-                throw new ArchivoNoLegible("No se pudo guardar la miniatura «{$ruta}».");
-            }
+        if (! $this->existeRuta($ruta) && ! $this->generarMiniatura($version)) {
+            return null;
         }
 
         $local = $this->rutaLocalDeRuta($ruta);
         [$ancho, $alto] = getimagesize($local);
 
         return ['archivo' => $local, 'ancho' => $ancho, 'alto' => $alto];
+    }
+
+    /**
+     * Hace y guarda la miniatura de una foto que todavía no la tiene: quien llama ya lo
+     * comprobó. No baja nada a temporales. False y ArchivoNoLegible, como en miniatura().
+     */
+    public function generarMiniatura(DocumentoVersion $version): bool
+    {
+        if (! $this->existe($version) || ! ($miniatura = Xlsx::miniatura($this->contenido($version)))) {
+            return false;
+        }
+
+        $ruta = $this->rutaMiniatura($version);
+
+        if (! Storage::disk($this->disco())->put($ruta, $miniatura['imagen'])) {
+            throw new ArchivoNoLegible("No se pudo guardar la miniatura «{$ruta}».");
+        }
+
+        return true;
+    }
+
+    public function rutaMiniatura(DocumentoVersion $version): string
+    {
+        return "miniaturas/{$version->id}.jpg";
+    }
+
+    /**
+     * Las miniaturas que ya existen, con una sola consulta al disco (CA-46).
+     *
+     * @return array<string, int> la ruta de cada una como clave
+     */
+    public function miniaturasHechas(): array
+    {
+        return array_flip(Storage::disk($this->disco())->files('miniaturas'));
     }
 }

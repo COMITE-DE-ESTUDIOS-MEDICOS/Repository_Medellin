@@ -138,11 +138,14 @@ Artisan::command('derivaciones:recordar', function () {
 // Las miniaturas de los Excel, hechas de antemano: el reporte solo las lee del disco.
 Artisan::command('miniaturas:generar', function (\App\Services\AlmacenamientoDocumentos $almacenamiento) {
     $hechas = 0;
+    // Se lista una vez: de las que ya están no se baja ni la foto ni la miniatura.
+    $yaEstan = $almacenamiento->miniaturasHechas();
     \App\Models\DocumentoVersion::withoutGlobalScopes()->where('mime', 'like', 'image/%')
-        ->lazyById()->each(function ($version) use ($almacenamiento, &$hechas) {
+        ->lazyById()->each(function ($version) use ($almacenamiento, $yaEstan, &$hechas) {
             // Una foto que no se puede leer no detiene las demás.
             try {
-                $hechas += $almacenamiento->miniatura($version) ? 1 : 0;
+                $hechas += isset($yaEstan[$almacenamiento->rutaMiniatura($version)])
+                    || $almacenamiento->generarMiniatura($version) ? 1 : 0;
             } catch (\App\Exceptions\ArchivoNoLegible $e) {
                 report($e);
             }
