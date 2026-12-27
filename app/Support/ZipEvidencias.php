@@ -17,8 +17,9 @@ use ZipArchive;
  *   vez solo gasta tiempo) y se leen del disco al cerrar el ZIP, no todas en memoria;
  * - un archivo que ya no está en el disco se salta.
  *
- * ponytail: si el disco deja de ser local (S3 o MinIO), cada imagen se trae a memoria
- * con addFromString; con rangos grandes, armar el ZIP en una cola.
+ * ponytail: con un disco que no es local (S3), cada imagen se baja a un temporal (rutaLocal)
+ * antes de cerrar el ZIP, así que ocupa el doble en disco, y si una no llega completa no hay
+ * ZIP; con rangos grandes, armar el ZIP en una cola.
  */
 class ZipEvidencias
 {

@@ -6,9 +6,14 @@ use App\Models\Carpeta;
 use App\Models\Documento;
 use App\Models\DocumentoVersion;
 use App\Support\Xlsx;
+use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use League\Flysystem\UnableToCheckExistence;
+use League\Flysystem\UnableToCreateDirectory;
+use RuntimeException;
 
 /**
  * Única puerta de entrada y salida de los archivos físicos. Todo pasa por el
@@ -42,7 +47,9 @@ class AlmacenamientoDocumentos
         $directorio = sprintf('documentos/%d/%d', $documento->dependencia_id, $documento->id);
         $nombreEnDisco = sprintf('v%d-%s.%s', $numero, Str::uuid(), $extension ?: 'bin');
 
-        $ruta = $archivo->storeAs($directorio, $nombreEnDisco, ['disk' => $this->disco()]);
+        $ruta = $this->guardarOAvisar(
+            fn () => $archivo->storeAs($directorio, $nombreEnDisco, ['disk' => $this->disco()]),
+        );
 
         return $documento->versiones()->create([
             'numero' => $numero,
@@ -68,7 +75,7 @@ class AlmacenamientoDocumentos
             $destino->dependencia_id, $destino->id, Str::uuid(), $origen->extension ?: 'bin',
         );
 
-        abort_unless(Storage::disk($this->disco())->copy($origen->ruta, $ruta), 500, 'No se pudo copiar el archivo.');
+        $this->guardarOAvisar(fn () => Storage::disk($this->disco())->copy($origen->ruta, $ruta));
 
         return $destino->versiones()->create([
             'numero' => 1,
@@ -79,6 +86,32 @@ class AlmacenamientoDocumentos
     }
 
     /**
+     * Sin archivo guardado no hay versión (CA-44). El aviso es un error de validación: deshace la
+     * transacción de quien llama y se ve en la pantalla. El disco dice false cuando no puede
+     * escribir, pero lanza cuando no puede crear la carpeta (disco local sin permisos).
+     */
+    private function guardarOAvisar(Closure $guardar): string|bool
+    {
+        try {
+            $guardado = $guardar();
+        } catch (UnableToCreateDirectory $e) {
+            report($e);
+            $guardado = false;
+        }
+
+        if ($guardado === false) {
+            throw $this->avisoNoSeGuardo();
+        }
+
+        return $guardado;
+    }
+
+    private function avisoNoSeGuardo(): ValidationException
+    {
+        return ValidationException::withMessages(['archivo' => 'No se pudo guardar el archivo. Inténtalo de nuevo.']);
+    }
+
+    /**
      * Documento nuevo en otra carpeta con los mismos datos, etiquetas y un
      * archivo propio. Null si el original no tiene archivo en disco.
      */
@@ -86,8 +119,15 @@ class AlmacenamientoDocumentos
     {
         $origen = $documento->versionActual;
 
-        if ($origen === null || ! $this->existe($origen)) {
-            return null;
+        // Sin respuesta del disco, preguntar si existe lanza: es un fallo de la copia, no un
+        // original sin archivo.
+        try {
+            if ($origen === null || ! $this->existe($origen)) {
+                return null;
+            }
+        } catch (UnableToCheckExistence $e) {
+            report($e);
+            throw $this->avisoNoSeGuardo();
         }
 
         $copia = Documento::create([
@@ -146,7 +186,32 @@ class AlmacenamientoDocumentos
     /** Ruta absoluta en disco, para armar el ZIP sin cargar el archivo en memoria. */
     public function rutaLocal(DocumentoVersion $version): string
     {
-        return Storage::disk($this->disco())->path($version->ruta);
+        return $this->rutaLocalDeRuta($version->ruta);
+    }
+
+    /**
+     * Con un disco que no es local (S3) el archivo se baja a un temporal, que se borra al
+     * terminar la petición: ZipArchive lo lee al cerrar. Nunca devuelve una ruta a medias.
+     */
+    private function rutaLocalDeRuta(string $ruta): string
+    {
+        $disco = Storage::disk($this->disco());
+
+        if (config("filesystems.disks.{$this->disco()}.driver") === 'local') {
+            return $disco->path($ruta);
+        }
+
+        $temporal = tempnam(sys_get_temp_dir(), 'disco');
+        app()->terminating(fn () => @unlink($temporal));
+
+        $origen = $disco->readStream($ruta);
+
+        // El tamaño se compara porque una conexión cortada entrega menos bytes sin avisar.
+        if (! $origen || file_put_contents($temporal, $origen) !== $disco->size($ruta)) {
+            throw new RuntimeException("No se pudo traer el archivo «{$ruta}».");
+        }
+
+        return $temporal;
     }
 
     public function eliminar(string $ruta): void
@@ -198,11 +263,14 @@ class AlmacenamientoDocumentos
                 return null;
             }
 
-            $disco->put($ruta, $miniatura['imagen']);
+            if (! $disco->put($ruta, $miniatura['imagen'])) {
+                throw new RuntimeException("No se pudo guardar la miniatura «{$ruta}».");
+            }
         }
 
-        [$ancho, $alto] = getimagesize($disco->path($ruta));
+        $local = $this->rutaLocalDeRuta($ruta);
+        [$ancho, $alto] = getimagesize($local);
 
-        return ['archivo' => $disco->path($ruta), 'ancho' => $ancho, 'alto' => $alto];
+        return ['archivo' => $local, 'ancho' => $ancho, 'alto' => $alto];
     }
 }

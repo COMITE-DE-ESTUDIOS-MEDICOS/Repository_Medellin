@@ -23,6 +23,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -379,9 +380,17 @@ class DerivacionController extends Controller
     {
         $this->authorize('viewAny', Derivacion::class);
 
-        return response()
-            ->download($this->excel($request, tempnam(sys_get_temp_dir(), 'deriv')), $this->nombreArchivo($request, 'xlsx'))
-            ->deleteFileAfterSend();
+        $excel = tempnam(sys_get_temp_dir(), 'deriv');
+
+        try {
+            $this->excel($request, $excel);
+        } catch (Throwable $e) {
+            @unlink($excel);
+
+            throw $e;
+        }
+
+        return response()->download($excel, $this->nombreArchivo($request, 'xlsx'))->deleteFileAfterSend();
     }
 
     /** El mismo filtro, en un ZIP: el Excel y una carpeta por caso con sus fotos y su soporte. */
@@ -392,34 +401,45 @@ class DerivacionController extends Controller
         set_time_limit(300);
 
         $temporal = tempnam(sys_get_temp_dir(), 'derivzip');
-        $excel = $this->excel($request, tempnam(sys_get_temp_dir(), 'deriv'));
+        $excel = tempnam(sys_get_temp_dir(), 'deriv');
 
-        $zip = new ZipArchive();
-        $zip->open($temporal, ZipArchive::OVERWRITE);
-        $zip->addFile($excel, $this->nombreArchivo($request, 'xlsx'));
+        // Un ZIP que falla no deja temporales: el Excel lleva nombres y cédulas.
+        try {
+            $this->excel($request, $excel);
 
-        // ponytail: addFile sobre el disco local, como el ZIP de carpetas.
-        foreach ($this->consulta($request)->with(['soporte.versionActual', 'evidencia1.versionActual', 'evidencia2.versionActual', 'evidencia3.versionActual'])->lazy() as $derivacion) {
-            $carpeta = collect([
-                $derivacion->esCaso() ? $derivacion->codigo() : sprintf('%04d', $derivacion->id),
-                $derivacion->fecha_requerimiento->format('Y-m-d'),
-                Str::slug((string) $derivacion->nombre),
-            ])->filter()->join(' ');
+            $zip = new ZipArchive();
+            $zip->open($temporal, ZipArchive::OVERWRITE);
+            $zip->addFile($excel, $this->nombreArchivo($request, 'xlsx'));
 
-            foreach ($derivacion->archivos() as $etiqueta => $documento) {
-                $version = $documento?->versionActual;
+            // ponytail: con S3 cada archivo baja a un temporal, como en el ZIP de carpetas.
+            foreach ($this->consulta($request)->with(['soporte.versionActual', 'evidencia1.versionActual', 'evidencia2.versionActual', 'evidencia3.versionActual'])->lazy() as $derivacion) {
+                $carpeta = collect([
+                    $derivacion->esCaso() ? $derivacion->codigo() : sprintf('%04d', $derivacion->id),
+                    $derivacion->fecha_requerimiento->format('Y-m-d'),
+                    Str::slug((string) $derivacion->nombre),
+                ])->filter()->join(' ');
 
-                if ($version && $this->almacenamiento->existe($version)) {
-                    $nombre = "{$carpeta}/{$etiqueta}.{$version->extension}";
-                    $zip->addFile($this->almacenamiento->rutaLocal($version), $nombre);
-                    // Sin comprimir: una foto ya viene comprimida y comprimirla otra vez solo gasta tiempo.
-                    $zip->setCompressionName($nombre, ZipArchive::CM_STORE);
+                foreach ($derivacion->archivos() as $etiqueta => $documento) {
+                    $version = $documento?->versionActual;
+
+                    if ($version && $this->almacenamiento->existe($version)) {
+                        $nombre = "{$carpeta}/{$etiqueta}.{$version->extension}";
+                        $zip->addFile($this->almacenamiento->rutaLocal($version), $nombre);
+                        // Sin comprimir: una foto ya viene comprimida y comprimirla otra vez solo gasta tiempo.
+                        $zip->setCompressionName($nombre, ZipArchive::CM_STORE);
+                    }
                 }
             }
-        }
 
-        $zip->close();
-        @unlink($excel);
+            abort_unless($zip->close(), 500, 'No se pudo terminar el ZIP.');
+        } catch (Throwable $e) {
+            unset($zip); // al soltarlo escribe lo que llevara: primero eso y después se borra
+            @unlink($temporal);
+
+            throw $e;
+        } finally {
+            @unlink($excel);
+        }
 
         return response()->download($temporal, $this->nombreArchivo($request, 'zip'))->deleteFileAfterSend();
     }
