@@ -73,7 +73,10 @@ class Casos extends Component implements HasActions, HasSchemas, HasTable
                 TextColumn::make('comuna')
                     ->label('Comuna')
                     ->state(fn (CasoCctv $record): string => $record->nombreComuna())
-                    ->sortable(),
+                    // Sin comuna: primero al subir y últimos al bajar, como en MariaDB.
+                    ->sortable(query: fn (Builder $query, string $direction) => $query
+                        ->orderByRaw("comuna is not null {$direction}")
+                        ->orderBy('comuna', $direction)),
                 TextColumn::make('nodo.nombre')->label('Nodo')->placeholder('Sin nodo'),
                 TextColumn::make('asignado.nombre')->label('Se le pasó a')->placeholder('Sin asignar'),
                 TextColumn::make('tiempo_respuesta_min')

@@ -280,7 +280,7 @@ class UsuariosHcFotosTest extends TestCase
         $this->corregir(['foto' => $this->imagen(), 'motivo' => 'Primera foto'])->assertSessionHasNoErrors();
 
         $auditoria = Auditoria::where('accion', AccionAuditoria::UsuarioHcActualizado->value)->sole();
-        $this->assertSame(['cambios' => ['Foto'], 'motivo' => 'Primera foto'], $auditoria->datos);
+        $this->assertMismosDatos(['cambios' => ['Foto'], 'motivo' => 'Primera foto'], $auditoria->datos);
         $this->assertStringNotContainsString($this->disco()->allFiles()[0], json_encode($auditoria->toArray()));
         $this->assertStringNotContainsString('Ana', json_encode($auditoria->toArray()));
     }

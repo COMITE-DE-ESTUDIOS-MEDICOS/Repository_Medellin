@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Turnos;
 
+use App\Livewire\Turnos\Concerns\GuardaSinRepetir;
 use App\Models\Componente;
+use App\Models\Documento;
 use App\Models\Nodo;
 use App\Models\PuntoCritico;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -25,6 +27,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
 use Livewire\Component;
 
@@ -34,6 +37,7 @@ use Livewire\Component;
  */
 class PuntosCriticos extends Component implements HasActions, HasSchemas, HasTable
 {
+    use GuardaSinRepetir;
     use InteractsWithActions;
     use InteractsWithSchemas;
     use InteractsWithTable;
@@ -49,8 +53,14 @@ class PuntosCriticos extends Component implements HasActions, HasSchemas, HasTab
             ->paginated([25, 50, 100])
             ->defaultSort('nombre')
             ->columns([
-                TextColumn::make('nombre')->label('Punto crítico')->searchable()->sortable()->wrap(),
-                TextColumn::make('nodo.nombre')->label('Nodo')->placeholder('—')->sortable(),
+                TextColumn::make('nombre')->label('Punto crítico')
+                    ->searchable(query: fn ($query, $search) => $query->whereTexto('nombre', Documento::patronLike($search), Documento::ESCAPE_LIKE))
+                    ->sortable()->wrap(),
+                TextColumn::make('nodo.nombre')->label('Nodo')->placeholder('—')
+                    // Sin nodo: primero al subir y últimos al bajar, como en MariaDB.
+                    ->sortable(query: fn ($query, $direction) => $query
+                        ->orderByRaw("puntos_criticos.nodo_id is not null {$direction}")
+                        ->orderBy(Nodo::select('nombre')->whereColumn('nodos.id', 'puntos_criticos.nodo_id'), $direction)),
                 TextColumn::make('ubicacion')
                     ->label('Ubicación')
                     ->state(fn (PuntoCritico $p) => $p->urlMapa() ? 'Ver en el mapa' : 'Sin ubicación')
@@ -81,7 +91,8 @@ class PuntosCriticos extends Component implements HasActions, HasSchemas, HasTab
                     ->model(PuntoCritico::class)
                     ->authorize('create', PuntoCritico::class)
                     ->schema(self::formulario())
-                    ->mutateDataUsing(fn (array $data) => self::conCoordenadas($data)),
+                    ->mutateDataUsing(fn (array $data) => self::conCoordenadas($data))
+                    ->using(fn (array $data) => $this->guardarSinRepetir(fn () => PuntoCritico::create($data))),
             ])
             ->recordActions([
                 EditAction::make()
@@ -90,7 +101,8 @@ class PuntosCriticos extends Component implements HasActions, HasSchemas, HasTab
                     ->mutateRecordDataUsing(fn (array $data) => $data + [
                         'coordenadas' => isset($data['lat'], $data['lng']) ? "{$data['lat']}, {$data['lng']}" : null,
                     ])
-                    ->mutateDataUsing(fn (array $data) => self::conCoordenadas($data)),
+                    ->mutateDataUsing(fn (array $data) => self::conCoordenadas($data))
+                    ->using(fn (Model $record, array $data) => $this->guardarSinRepetir(fn () => $record->update($data))),
                 DeleteAction::make()->authorize('delete'),
             ])
             ->emptyStateHeading('Aún no hay puntos críticos');

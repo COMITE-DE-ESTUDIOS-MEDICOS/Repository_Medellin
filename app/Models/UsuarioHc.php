@@ -223,7 +223,7 @@ class UsuarioHc extends Model
             foreach ($palabras as $palabra) {
                 $q->where(function ($q) use ($columnas, $palabra) {
                     foreach ($columnas as $columna) {
-                        $q->orWhere($columna, 'like', "%{$palabra}%");
+                        $q->orWhereTexto($columna, "%{$palabra}%");
                     }
                 });
             }
@@ -231,7 +231,7 @@ class UsuarioHc extends Model
 
         return $query->where(function ($q) use ($cadaPalabra, $codigo) {
             $q->where(fn ($q) => $cadaPalabra($q, ['usuarios_hc.nombre_busqueda', 'usuarios_hc.alias_busqueda']))
-                ->orWhere('usuarios_hc.documento_normalizado', 'like', "%{$codigo}%")
+                ->orWhereTexto('usuarios_hc.documento_normalizado', "%{$codigo}%")
                 ->orWhere('usuarios_hc.ficha_normalizada', $codigo)
                 ->orWhereIn('usuarios_hc.id', fn ($sub) => $sub->select('usuario_hc_identidades.usuario_hc_id')
                     ->from('usuario_hc_identidades')
@@ -240,7 +240,7 @@ class UsuarioHc extends Model
                             $s->where('usuario_hc_identidades.campo', IdentidadUsuarioHc::NOMBRE);
                             $cadaPalabra($s, ['usuario_hc_identidades.valor_busqueda']);
                         })->orWhere(fn ($s) => $s->where('usuario_hc_identidades.campo', IdentidadUsuarioHc::DOCUMENTO)
-                            ->where('usuario_hc_identidades.valor_busqueda', 'like', "%{$codigo}%"));
+                            ->whereTexto('usuario_hc_identidades.valor_busqueda', "%{$codigo}%"));
                     }))
                 ->orWhere(fn ($q) => $q
                     ->whereIn('usuarios_hc.id', fn ($sub) => $sub->select('usuario_hc_identidades.usuario_hc_id')

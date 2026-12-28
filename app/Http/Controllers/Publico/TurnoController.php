@@ -111,7 +111,7 @@ class TurnoController extends Controller
             ],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:lat'],
-            'precision_m' => ['nullable', 'numeric', 'min:0'],
+            'precision_m' => ['nullable', 'numeric', 'min:0', 'max:2147483647'],
             'municipio' => ['nullable', 'string', 'max:255'],
             'tomadas' => ['nullable', 'array'],
             'tomadas.*' => ['nullable', 'string', 'max:40'],

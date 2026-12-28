@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GuardarCasoCctvRequest;
 use App\Models\CasoCctv;
 use App\Models\Colaborador;
+use App\Models\Dependencia;
 use App\Models\Documento;
 use App\Models\Nodo;
 use App\Models\PuntoCritico;
@@ -78,6 +79,10 @@ class CasoController extends Controller
 
             try {
                 $caso = DB::transaction(function () use ($datos, $componente, $peticion, &$rutas): CasoCctv {
+                    // Si un bloqueo mutuo repite la transacción, los archivos del intento deshecho sobran.
+                    $this->borrar($rutas);
+                    $rutas = [];
+
                     // Doble toque: la misma clave devuelve el caso ya creado.
                     $existente = CasoCctv::query()->where('clave_formulario', $datos['clave_formulario'])->first();
                     if ($existente !== null) {
@@ -85,10 +90,7 @@ class CasoController extends Controller
                     }
 
                     // Sin scopes: el consecutivo es por dependencia, no por componente.
-                    $numero = (int) CasoCctv::withoutGlobalScopes()
-                        ->where('dependencia_id', $componente->dependencia_id)
-                        ->lockForUpdate()
-                        ->max('numero') + 1;
+                    $numero = Dependencia::ultimoNumero($componente->dependencia_id, CasoCctv::class) + 1;
 
                     $caso = CasoCctv::create([
                         'dependencia_id' => $componente->dependencia_id,
@@ -113,7 +115,7 @@ class CasoController extends Controller
                     );
 
                     return $caso;
-                });
+                }, self::INTENTOS);
 
                 break;
             } catch (UniqueConstraintViolationException $e) {

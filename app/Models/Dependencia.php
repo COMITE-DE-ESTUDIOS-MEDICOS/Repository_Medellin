@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Dependencia extends Model
 {
@@ -19,6 +20,29 @@ class Dependencia extends Model
     protected function casts(): array
     {
         return ['activa' => 'boolean'];
+    }
+
+    /**
+     * Último número usado por los casos de la dependencia (RN-29), contando los eliminados y sin contar
+     * los que no tienen número. Se llama siempre dentro de una transacción: quien numera espera su turno
+     * hasta que la anterior confirme. La fila de la dependencia no se bloquea: daba bloqueo mutuo con
+     * quien atiende un caso, que lo bloquea y después inserta filas con llave foránea a ella.
+     * PostgreSQL no admite FOR UPDATE con max(): usa un bloqueo consultivo por tabla y dependencia.
+     * MariaDB bloquea al leer el máximo; SQLite no bloquea.
+     *
+     * @param  class-string<Model>  $modelo
+     */
+    public static function ultimoNumero(int $id, string $modelo): int
+    {
+        $casos = $modelo::withoutGlobalScopes()->where('dependencia_id', $id);
+
+        if (DB::getDriverName() === 'pgsql') {
+            DB::select('select pg_advisory_xact_lock(hashtext(?::text), ?::int)', [(new $modelo)->getTable(), $id]);
+        } else {
+            $casos->lockForUpdate();
+        }
+
+        return (int) $casos->max('numero');
     }
 
     public function usuarios(): BelongsToMany

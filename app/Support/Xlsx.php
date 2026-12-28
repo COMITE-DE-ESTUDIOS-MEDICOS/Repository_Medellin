@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use Closure;
+use RuntimeException;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -47,8 +50,38 @@ class Xlsx
     {
         $xml = fn (string $texto) => htmlspecialchars($texto, ENT_XML1 | ENT_QUOTES, 'UTF-8');
         $zip = new ZipArchive();
-        $zip->open($ruta, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
+        if ($zip->open($ruta, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException('No se pudo crear el Excel.');
+        }
+
+        // Un libro que falla no deja su temporal: lleva nombres y cédulas.
+        try {
+            self::escribir($zip, $xml, $hojas);
+        } catch (Throwable $e) {
+            $zip->unchangeAll(); // si no, al soltarlo volvería a escribir el archivo
+            $zip->close();
+            @unlink($ruta);
+
+            throw $e;
+        }
+
+        // Laravel convierte en excepción el aviso de PHP, así que close() puede lanzar o dar false.
+        try {
+            if (! $zip->close()) {
+                throw new RuntimeException('No se pudo terminar el Excel.');
+            }
+        } catch (Throwable $e) {
+            @unlink($ruta);
+
+            throw $e;
+        }
+
+        return $ruta;
+    }
+
+    private static function escribir(ZipArchive $zip, Closure $xml, array $hojas): void
+    {
         $tipos = '';
         $relacionesLibro = '';
         $hojasLibro = '';
@@ -115,10 +148,6 @@ class Xlsx
             .'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top"/></xf>'
             .'<xf numFmtId="0" fontId="3" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="top"/></xf></cellXfs>'
             .'</styleSheet>');
-
-        $zip->close();
-
-        return $ruta;
     }
 
     /**

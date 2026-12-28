@@ -20,6 +20,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 /**
  * Reporte de Seguridad CCTV (DOC-33): cifras, Excel y ZIP con las imágenes. Los tres
@@ -73,9 +74,17 @@ class ReporteController
         $filtros = $this->filtros($request);
         $casos = $this->consulta($filtros)->with(self::RELACIONES)->get();
 
-        return response()
-            ->download($this->excel($casos, $filtros, $request->user(), tempnam(sys_get_temp_dir(), 'cctv')), $this->nombre($filtros, 'xlsx'))
-            ->deleteFileAfterSend();
+        $excel = tempnam(sys_get_temp_dir(), 'cctv');
+
+        try {
+            $this->excel($casos, $filtros, $request->user(), $excel);
+        } catch (Throwable $e) {
+            @unlink($excel);
+
+            throw $e;
+        }
+
+        return response()->download($excel, $this->nombre($filtros, 'xlsx'))->deleteFileAfterSend();
     }
 
     /** CA-36 y CA-37: el Excel y una carpeta por caso con sus imágenes, si caben en el tope. */
@@ -100,16 +109,27 @@ class ReporteController
         }
 
         set_time_limit(config('repositorio.zip_reportes.segundos'));
-        $excel = $this->excel($casos, $filtros, $usuario, tempnam(sys_get_temp_dir(), 'cctv'), paraZip: true);
-        $zip = $paquete->guardar(tempnam(sys_get_temp_dir(), 'cctvzip'), $excel, $this->nombre($filtros, 'xlsx'));
-        @unlink($excel);
+        $excel = tempnam(sys_get_temp_dir(), 'cctv');
+        $zip = tempnam(sys_get_temp_dir(), 'cctvzip');
 
-        $this->auditor->registrar(
-            AccionAuditoria::CasoCctvImagenesDescargadas,
-            null,
-            "Descargó {$paquete->cantidad()} imágenes de {$casos->count()} casos de Seguridad CCTV ({$filtros['desde']} a {$filtros['hasta']})",
-            ['filtros' => $filtros, 'casos' => $casos->count(), 'archivos' => $paquete->cantidad(), 'mb' => $paquete->megas()],
-        );
+        // Un ZIP que falla no deja temporales: el Excel lleva nombres y cédulas.
+        try {
+            $this->excel($casos, $filtros, $usuario, $excel, paraZip: true);
+            $paquete->guardar($zip, $excel, $this->nombre($filtros, 'xlsx'));
+
+            $this->auditor->registrar(
+                AccionAuditoria::CasoCctvImagenesDescargadas,
+                null,
+                "Descargó {$paquete->cantidad()} imágenes de {$casos->count()} casos de Seguridad CCTV ({$filtros['desde']} a {$filtros['hasta']})",
+                ['filtros' => $filtros, 'casos' => $casos->count(), 'archivos' => $paquete->cantidad(), 'mb' => $paquete->megas()],
+            );
+        } catch (Throwable $e) {
+            @unlink($zip);
+
+            throw $e;
+        } finally {
+            @unlink($excel);
+        }
 
         return response()->download($zip, $this->nombre($filtros, 'zip'))->deleteFileAfterSend();
     }
@@ -160,12 +180,12 @@ class ReporteController
                 $texto = '%'.$buscado.'%';
                 $numero = preg_match('/^(?:cctv\s*-?\s*)?0*(\d+)$/i', $buscado, $m) ? (int) $m[1] : null;
 
-                return $q->where(fn (Builder $q): Builder => $q->where('nombre', 'like', $texto)->orWhere('cedula', 'like', $texto)
-                    ->orWhere('descripcion', 'like', $texto)->orWhere('ubicacion', 'like', $texto)
-                    ->orWhere('entidad_otra', 'like', $texto)->orWhere('punto_critico_otro', 'like', $texto)
+                return $q->where(fn (Builder $q): Builder => $q->whereTexto('nombre', $texto)->orWhereTexto('cedula', $texto)
+                    ->orWhereTexto('descripcion', $texto)->orWhereTexto('ubicacion', $texto)
+                    ->orWhereTexto('entidad_otra', $texto)->orWhereTexto('punto_critico_otro', $texto)
                     ->when($numero !== null, fn (Builder $q): Builder => $q->orWhere('numero', $numero)));
             })
-            ->orderBy('requerido_at');
+            ->orderBy('requerido_at')->orderBy('id');
     }
 
     /** Las cifras nunca cuentan los anulados, aunque el filtro los pida (§10). */

@@ -18,6 +18,7 @@ Evidencia de entrada: lo que se pidió, lo que respondieron las áreas y lo que 
 | F-13 | [`decisiones-2026-12.md`](decisiones-2026-12.md) | Decisiones de Edwar en diciembre de 2026: sedes reales de Habitante de Calle, aprobación de DOC-30, fotos del Excel de derivaciones como enlaces, reunión con la PO del 4/12 |
 | F-10 | [`CHANGELOG.md`](../../CHANGELOG.md) | Lo publicado, en palabras para el usuario |
 | F-14 | [`formatos-secretaria-2026-12.md`](formatos-secretaria-2026-12.md) | Inventario de los 19 formatos oficiales de la secretaría (carpeta «Enviar a la jefe», archivos no versionados): campos, quién los llena, frecuencia y cruce con DOC-26 y DOC-27 |
+| F-15 | [`2026-12-23-esquema-mudanza-aws.pdf`](2026-12-23-esquema-mudanza-aws.pdf) | «Mudanza de Documenta a AWS: esquema con réplica continua» (Ricardo Matheus, 23 de diciembre de 2026): propuesta técnica para DOC-39 (PostgreSQL en RDS, fotos en S3, réplica con DMS, corte y vuelta atrás) y decisiones que deja abiertas |
 
 ## Cómo se agrega una fuente
 

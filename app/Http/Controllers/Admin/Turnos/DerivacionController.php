@@ -23,6 +23,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -96,7 +97,7 @@ class DerivacionController extends Controller
         $meta = Derivacion::META_MINUTOS;
         $cuenta = 'count(*) as total, sum(case when tiempo_respuesta_min <= ? then 1 else 0 end) as a_tiempo, avg(tiempo_respuesta_min) as promedio';
 
-        $pendientes = $base()->where('estado', Derivacion::PENDIENTE)->with('nodo')->get();
+        $pendientes = $base()->where('estado', Derivacion::PENDIENTE)->with('nodo')->orderBy('id')->get();
         $solucionadas = $base()->where('estado', Derivacion::SOLUCIONADA)->toBase()->selectRaw($cuenta, [$meta])->first();
 
         return [
@@ -113,7 +114,8 @@ class DerivacionController extends Controller
             // anteriores los respondía un líder: su nombre sigue en la ficha y en el Excel.
             'personas' => $base()->where('estado', Derivacion::SOLUCIONADA)->whereNotNull('numero')->toBase()
                 ->selectRaw("nombre, cedula, {$cuenta}", [$meta])
-                ->groupBy('colaborador_id', 'nombre', 'cedula')->orderByDesc('total')->get(),
+                ->groupBy('colaborador_id', 'nombre', 'cedula')->orderByDesc('total')
+                ->orderBy('nombre')->orderBy('colaborador_id')->orderBy('cedula')->get(),
         ];
     }
 
@@ -378,9 +380,17 @@ class DerivacionController extends Controller
     {
         $this->authorize('viewAny', Derivacion::class);
 
-        return response()
-            ->download($this->excel($request, tempnam(sys_get_temp_dir(), 'deriv')), $this->nombreArchivo($request, 'xlsx'))
-            ->deleteFileAfterSend();
+        $excel = tempnam(sys_get_temp_dir(), 'deriv');
+
+        try {
+            $this->excel($request, $excel);
+        } catch (Throwable $e) {
+            @unlink($excel);
+
+            throw $e;
+        }
+
+        return response()->download($excel, $this->nombreArchivo($request, 'xlsx'))->deleteFileAfterSend();
     }
 
     /** El mismo filtro, en un ZIP: el Excel y una carpeta por caso con sus fotos y su soporte. */
@@ -391,34 +401,45 @@ class DerivacionController extends Controller
         set_time_limit(300);
 
         $temporal = tempnam(sys_get_temp_dir(), 'derivzip');
-        $excel = $this->excel($request, tempnam(sys_get_temp_dir(), 'deriv'));
+        $excel = tempnam(sys_get_temp_dir(), 'deriv');
 
-        $zip = new ZipArchive();
-        $zip->open($temporal, ZipArchive::OVERWRITE);
-        $zip->addFile($excel, $this->nombreArchivo($request, 'xlsx'));
+        // Un ZIP que falla no deja temporales: el Excel lleva nombres y cédulas.
+        try {
+            $this->excel($request, $excel);
 
-        // ponytail: addFile sobre el disco local, como el ZIP de carpetas.
-        foreach ($this->consulta($request)->with(['soporte.versionActual', 'evidencia1.versionActual', 'evidencia2.versionActual', 'evidencia3.versionActual'])->lazy() as $derivacion) {
-            $carpeta = collect([
-                $derivacion->esCaso() ? $derivacion->codigo() : sprintf('%04d', $derivacion->id),
-                $derivacion->fecha_requerimiento->format('Y-m-d'),
-                Str::slug((string) $derivacion->nombre),
-            ])->filter()->join(' ');
+            $zip = new ZipArchive();
+            $zip->open($temporal, ZipArchive::OVERWRITE);
+            $zip->addFile($excel, $this->nombreArchivo($request, 'xlsx'));
 
-            foreach ($derivacion->archivos() as $etiqueta => $documento) {
-                $version = $documento?->versionActual;
+            // ponytail: con S3 cada archivo baja a un temporal, como en el ZIP de carpetas.
+            foreach ($this->consulta($request)->with(['soporte.versionActual', 'evidencia1.versionActual', 'evidencia2.versionActual', 'evidencia3.versionActual'])->lazy() as $derivacion) {
+                $carpeta = collect([
+                    $derivacion->esCaso() ? $derivacion->codigo() : sprintf('%04d', $derivacion->id),
+                    $derivacion->fecha_requerimiento->format('Y-m-d'),
+                    Str::slug((string) $derivacion->nombre),
+                ])->filter()->join(' ');
 
-                if ($version && $this->almacenamiento->existe($version)) {
-                    $nombre = "{$carpeta}/{$etiqueta}.{$version->extension}";
-                    $zip->addFile($this->almacenamiento->rutaLocal($version), $nombre);
-                    // Sin comprimir: una foto ya viene comprimida y comprimirla otra vez solo gasta tiempo.
-                    $zip->setCompressionName($nombre, ZipArchive::CM_STORE);
+                foreach ($derivacion->archivos() as $etiqueta => $documento) {
+                    $version = $documento?->versionActual;
+
+                    if ($version && $this->almacenamiento->existe($version)) {
+                        $nombre = "{$carpeta}/{$etiqueta}.{$version->extension}";
+                        $zip->addFile($this->almacenamiento->rutaLocal($version), $nombre);
+                        // Sin comprimir: una foto ya viene comprimida y comprimirla otra vez solo gasta tiempo.
+                        $zip->setCompressionName($nombre, ZipArchive::CM_STORE);
+                    }
                 }
             }
-        }
 
-        $zip->close();
-        @unlink($excel);
+            abort_unless($zip->close(), 500, 'No se pudo terminar el ZIP.');
+        } catch (Throwable $e) {
+            unset($zip); // al soltarlo escribe lo que llevara: primero eso y después se borra
+            @unlink($temporal);
+
+            throw $e;
+        } finally {
+            @unlink($excel);
+        }
 
         return response()->download($temporal, $this->nombreArchivo($request, 'zip'))->deleteFileAfterSend();
     }
@@ -502,10 +523,14 @@ class DerivacionController extends Controller
         abort_unless($version && str_starts_with((string) $version->mime, 'image/') && $this->almacenamiento->existe($version), 404);
 
         $etiqueta = array_keys($derivacion->archivos())[$n];
+
+        // Primero se lee la foto: lo que no se entrega no queda auditado (CA-44).
+        $contenido = $this->almacenamiento->contenido($version);
+
         $this->auditor->registrar(AccionAuditoria::DerivacionFotoAbierta, $derivacion,
             "Abrió {$etiqueta} de {$derivacion->codigo()}", ['campo' => $etiqueta]);
 
-        return response($this->almacenamiento->contenido($version), 200, [
+        return response($contenido, 200, [
             'Content-Type' => $version->mime,
             'Content-Disposition' => 'inline; filename="'.addslashes($version->nombre_original).'"',
             'Cache-Control' => 'no-store, private',
@@ -516,6 +541,9 @@ class DerivacionController extends Controller
     /** Sirve un archivo de una derivación a quien tenga el enlace firmado del reporte. */
     public function archivo(string $documento)
     {
+        // En PostgreSQL un uuid mal escrito es un error de SQL, no «sin filas».
+        abort_unless(Str::isUuid($documento), 404);
+
         $documento = Documento::withoutGlobalScopes()->where('uuid', $documento)->with('versionActual')->firstOrFail();
 
         $deUnaDerivacion = Derivacion::withoutGlobalScopes()->withTrashed()
@@ -554,13 +582,14 @@ class DerivacionController extends Controller
                 $texto = '%'.$buscado.'%';
                 $numero = preg_match('/^(?:dc\s*-?\s*)?0*(\d+)$/i', $buscado, $m) ? (int) $m[1] : null;
 
-                $q->where(fn ($q) => $q->where('nombre', 'like', $texto)->orWhere('cedula', 'like', $texto)
-                    ->orWhere('entidad', 'like', $texto)->orWhere('descripcion', 'like', $texto)
+                $q->where(fn ($q) => $q->whereTexto('nombre', $texto)->orWhereTexto('cedula', $texto)
+                    ->orWhereTexto('entidad', $texto)->orWhereTexto('descripcion', $texto)
                     ->when($numero !== null, fn ($q) => $q->orWhere('numero', $numero)));
             })
             ->orderByRaw('estado = ? desc', [Derivacion::PENDIENTE])
             ->orderByDesc('fecha_requerimiento')
-            ->orderByDesc('hora_requerimiento');
+            ->orderByDesc('hora_requerimiento')
+            ->orderByDesc('id');
     }
 
     protected function nombreArchivo(Request $request, string $extension): string

@@ -38,7 +38,7 @@ class EnlaceCargaController extends Controller
             // Quien gestiona ve todos los de la dependencia; un líder solo
             // los que él mismo generó.
             ->when(! $usuario->puedeGestionarEn($dependencia->id), fn ($q) => $q->where('creado_por', $usuario->id))
-            ->latest()
+            ->latest()->latest('id')
             ->paginate(config('repositorio.por_pagina'));
 
         return view('admin.enlaces.index', ['enlaces' => $enlaces]);
@@ -63,7 +63,7 @@ class EnlaceCargaController extends Controller
             : $usuario->carpetasLideradas()->where('dependencia_id', $dependencia->id)->activas()->orderBy('nombre')->get();
 
         $sugerida = $peticion->filled('carpeta')
-            ? Carpeta::where('uuid', $peticion->string('carpeta'))->first()
+            ? Carpeta::conUuid(is_string($uuid = $peticion->input('carpeta')) ? $uuid : '')->first()
             : null;
 
         return view('admin.enlaces.create', [

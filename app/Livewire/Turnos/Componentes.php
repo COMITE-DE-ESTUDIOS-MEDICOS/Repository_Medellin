@@ -4,6 +4,7 @@ namespace App\Livewire\Turnos;
 
 use App\Enums\AccionAuditoria;
 use App\Models\Componente;
+use App\Models\Documento;
 use App\Models\Scopes\ComponenteScope;
 use App\Models\TipoTurno;
 use App\Services\Auditor;
@@ -76,7 +77,9 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
             ->query(self::lista())
             ->defaultSort('nombre')
             ->columns([
-                TextColumn::make('nombre')->label('Componente')->searchable()->sortable()->weight('semibold'),
+                TextColumn::make('nombre')->label('Componente')
+                    ->searchable(query: fn ($query, $search) => $query->whereTexto('nombre', Documento::patronLike($search), Documento::ESCAPE_LIKE))
+                    ->sortable()->weight('semibold'),
                 TextColumn::make('nodos_count')->label('Nodos')->badge()->color('gray')->sortable(),
                 TextColumn::make('colaboradores_count')->label('Personas')->sortable(),
                 TextColumn::make('jornada')

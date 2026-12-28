@@ -78,7 +78,7 @@ Route::middleware(['auth', 'usuario.activo', 'contrasena.propia', 'dependencia']
     // DOC-25 (D7): la llegada y el selector de componente, fuera de todo módulo.
     Route::get('inicio', InicioController::class)->name('inicio');
     Route::put('componente/{componente}', [InicioController::class, 'cambiarComponente'])
-        ->whereNumber('componente')->name('componente.cambiar');
+        ->where('componente', '[0-9]{1,18}')->name('componente.cambiar'); // sin tope, un número enorme da 500
 
     // DOC-25: el módulo Documentos (RN-49, RN-51). Sin él, 403 aunque el rol alcance.
     Route::middleware("can:modulo,'documentos'")->group(function () {

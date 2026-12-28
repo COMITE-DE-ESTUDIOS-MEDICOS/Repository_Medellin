@@ -141,7 +141,7 @@ Ningún agente hace commit ni PR.
 
 ## Producción (checklist antes de fusionar a `main`)
 
-- Extensiones de PHP: `intl`, `xmlreader`, `zip`, `gd`, `pdo_mysql`.
+- Extensiones de PHP: `intl`, `xmlreader`, `zip`, `gd`, `pdo_mysql`, `pdo_pgsql`.
 - Cron: `* * * * * cd <ruta> && php artisan schedule:run` (cierre de turnos, «no registró
   entrada», recordatorios de derivaciones).
 - `php.ini`: `max_file_uploads = 50`, límites de subida acordes, parche de seguridad al día.
@@ -157,6 +157,7 @@ Ningún agente hace commit ni PR.
 | Puesta en marcha y decisiones iniciales | `docs/INICIO.md` |
 | Turnos (uso, despliegue, técnica) | `docs/turnos/README.md` |
 | Filament dentro de Documenta | `docs/FILAMENT.md` |
+| Compatibilidad con MariaDB y PostgreSQL (búsquedas, desempates, pruebas en los dos) | `docs/COMPATIBILIDAD-MOTORES.md` |
 | Fotos con sello y geolocalización | `docs/GEOLOCALIZACION.md`, `docs/RESOLUCION-FOTOS.md` |
 | Interfaz | `docs/INTERFAZ.md` |
 | Cambios publicados | `CHANGELOG.md` |

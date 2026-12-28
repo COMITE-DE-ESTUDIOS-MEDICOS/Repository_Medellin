@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Carpeta;
 use App\Models\Colaborador;
 use App\Models\Componente;
+use App\Models\Dependencia;
 use App\Models\Derivacion;
 use App\Models\Documento;
 use App\Services\AlmacenamientoDocumentos;
@@ -184,8 +185,12 @@ class CargaMasivaCasosController extends Controller
 
         try {
             return DB::transaction(function () use ($casos, $dependenciaId, $usuarioId, $archivo, &$rutas) {
+                // Si un bloqueo mutuo repite la transacción, los archivos del intento deshecho sobran.
+                array_map(fn ($ruta) => $this->almacenamiento->eliminar($ruta), $rutas);
+                $rutas = [];
+
                 // Como en «Nuevo caso»: las eliminadas cuentan, el código nunca se repite.
-                $numero = (int) Derivacion::withoutGlobalScopes()->where('dependencia_id', $dependenciaId)->lockForUpdate()->max('numero');
+                $numero = Dependencia::ultimoNumero($dependenciaId, Derivacion::class);
                 $codigos = [];
 
                 foreach ($casos as $fila => $d) {
@@ -249,7 +254,7 @@ class CargaMasivaCasosController extends Controller
                 }
 
                 return $codigos;
-            });
+            }, 3);
         } catch (Throwable $e) {
             // Los documentos se deshacen con la transacción; los archivos físicos, aquí.
             array_map(fn ($ruta) => $this->almacenamiento->eliminar($ruta), $rutas);
