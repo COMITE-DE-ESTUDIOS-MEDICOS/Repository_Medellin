@@ -7,7 +7,8 @@
  *
  * Los de Inspector son las páginas de `aws ecr describe-image-scan-findings`. Sale con 0 solo si hay
  * resultado de las dos revisiones y toda alta o crítica está aceptada por escrito. Lo que Composer trae
- * en `filter` (programas maliciosos) cuenta como crítica. Ante la duda, 1.
+ * en `filter` (programas maliciosos) cuenta como crítica. Un `config.policy` en composer.json, o un
+ * repositorio con su `filter` apagado, detienen. Ante la duda, 1.
  */
 function detener(string $motivo): never
 {
@@ -56,6 +57,22 @@ function leerAceptadas(string $ruta): array
 
 if ($argc < 4) {
     detener('faltan archivos: aceptadas, composer audit y al menos una página de Inspector.');
+}
+
+// config.policy puede apagar las listas de Composer o sacar paquetes de ellas sin que quede rastro en el
+// resultado, y nadie firmaría nada. config.audit no hace falta mirarlo: lo que ignora sale en
+// `ignored-advisories`, que se revisa abajo.
+$proyecto = leerJson(dirname(__DIR__).'/composer.json');
+if (array_key_exists('policy', (array) ($proyecto['config'] ?? []))) {
+    detener('composer.json trae «config.policy», que puede ocultar paquetes de la revisión: hay que quitarlo.');
+}
+
+// Cada repositorio de tipo composer puede apagar sus listas: `filter: false` todas, o `{"lista": false}` una.
+foreach ((array) ($proyecto['repositories'] ?? []) as $nombre => $repositorio) {
+    $filtro = is_array($repositorio) ? ($repositorio['filter'] ?? null) : null;
+    if ($filtro === false || (is_array($filtro) && in_array(false, $filtro, true))) {
+        detener("el repositorio «{$nombre}» de composer.json apaga con «filter» la revisión de paquetes maliciosos: hay que quitarlo.");
+    }
 }
 
 $firmas = leerAceptadas($argv[1]);

@@ -96,6 +96,14 @@ terceros van **fijadas por commit**, no por etiqueta.
    (`identificador | razón | José o Edwar | AAAA-MM-DD`). Las altas las acepta José; las críticas, además
    Edwar (CA-49). **La fecha es la de hoy (hora de Bogotá) o una anterior**: una aceptación con fecha
    posterior, o una línea mal escrita, detiene el despliegue.
+   **También detiene que la lista `filter` de Composer (paquetes maliciosos) no se pueda revisar:**
+   - el flujo exige **Composer 2.10 o posterior** antes del `audit` (paso 1), porque sin eso esa lista no existe;
+     si no puede leer la versión, también se detiene;
+   - `bin/revisar-vulnerabilidades.php` se detiene si `composer.json` trae **`config.policy`**, porque con ella
+     Composer oculta entradas de esa lista sin dejarlas en el JSON;
+   - el guion se detiene también si una entrada de `repositories` trae **`"filter": false`** (o un objeto con
+     alguna lista en `false`), que apaga esa lista sin pasar por `config.policy` (según el código de Composer
+     2.10.3).
    Con Inspector el estado de la revisión en ECR queda en `ACTIVE`, no en `COMPLETE`: el flujo no usa la
    espera de la revisión básica (se confirma en la primera corrida).
 6. Registrar una revisión nueva de cada definición de tarea cambiando **solo la imagen**. Variables y
@@ -171,10 +179,70 @@ Después del `up`, lo decide José sabiendo eso.
 |---|---|---|
 | 1 | `php artisan down` (si la base responde) y pasar **los dos servicios a cero** | Nadie conectado a la base de Documenta |
 | 2 | Restaurar el snapshot en una **instancia aparte** y sacar de ella solo la base de Documenta. **Nunca encima de la compartida**: se llevaría lo de PQRSD | Copia de la base de Documenta |
-| 3 | En la instancia compartida, renombrar la base dañada (no se borra) y cargar la copia en una nueva **con el nombre de siempre** y su cuenta | Mismo `DB_NAME`, sin cambiar variables |
-| 4 | Poner los dos servicios en la **revisión anterior** y devolver las tareas del web | Tareas sanas; las pantallas siguen en 503 (el mantenimiento viaja en el snapshot). Si no, `down` |
-| 5 | `php artisan up` con la revisión anterior, `/health` y devolver el programador | `200 ok` con la versión anterior |
-| 6 | Borrar la instancia aparte. La base dañada y el snapshot se conservan hasta que José diga | Sin instancia de más |
+| 3 | En la instancia compartida, renombrar la base dañada (no se borra), crear una **vacía con el nombre de siempre**, con la misma dueña, codificación y configuración regional, **cerrarla a todos** (`REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;`). **Si responde con `WARNING`, parar** y correrlo **como la dueña** (abajo). **Comprobar el `datacl` en `pg_database`** y solo entonces cargar la copia, con los objetos a nombre de la cuenta de Documenta | Sin `WARNING` en el `REVOKE` que vale; la consulta del `datacl` da `cerrada = t` (ninguna entrada empieza por `=`) **antes de cargar**. Mismo `DB_NAME`, sin cambiar variables; las tablas son de la cuenta de Documenta |
+| 4 | **Reponer lo que la base nueva no trae** (abajo): permisos de conexión, límite de conexiones y `jit` | Igual que en la base renombrada |
+| 5 | **Comprobar** (abajo): aislamiento como en J4-4, paso 1, límite, `jit`, intercalación y `unaccent`. **Si algo falla, no se sigue** | Las dos conexiones cruzadas se rechazan; `show jit;` da `off` |
+| 6 | Poner los dos servicios en la **revisión anterior** y devolver las tareas del web | Tareas sanas; las pantallas siguen en 503 (el mantenimiento viaja en el snapshot). Si no, `down` |
+| 7 | `php artisan up` con la revisión anterior, `/health` y devolver el programador | `200 ok` con la versión anterior |
+| 8 | Borrar la instancia aparte. La base dañada y el snapshot se conservan hasta que José diga | Sin instancia de más |
+
+**Lo que una base nueva no trae (pasos 3 a 5).** El destino es siempre una base nueva en la instancia
+compartida, aunque la copia salga de una instancia restaurada que sí conserve los ajustes. Por cómo funciona
+PostgreSQL (**sin verificar en RDS**), los permisos sobre la base y sus ajustes no viajan con su contenido, y
+una base recién creada deja conectar a cualquiera. La base renombrada los conserva y sirve de referencia:
+
+```sql
+-- Referencia: antes de cerrar y reponer, y después. Las dos bases deben coincidir.
+select datname, pg_get_userbyid(datdba) as duena, datacl, datconnlimit,
+       pg_encoding_to_char(encoding) as codificacion, datlocprovider, datcollate, datctype, datlocale
+  from pg_database where datname in ('<base>', '<base_dañada>');
+select d.datname, r.rolname, s.setconfig
+  from pg_db_role_setting s
+  join pg_database d on d.oid = s.setdatabase
+  left join pg_roles r on r.oid = s.setrole
+ where d.datname in ('<base>', '<base_dañada>');
+select rolconnlimit from pg_roles where rolname = '<cuenta>';
+
+-- Paso 3: cerrar la base recién creada (quien administra la base).
+REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;
+GRANT CONNECT ON DATABASE "<base>" TO "<cuenta>";
+-- Si alguna de las dos responde WARNING, no hizo nada: parar y repetirlas como la dueña
+-- (o conectado como ella):
+--   SET ROLE "<cuenta>";
+--   REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;
+--   GRANT CONNECT ON DATABASE "<base>" TO "<cuenta>";
+--   RESET ROLE;
+
+-- Antes de cargar la copia. Resultado esperado: una fila con cerrada = t.
+select datacl,
+       datacl is not null
+       and not exists (select 1 from unnest(datacl) as a where a::text like '=%') as cerrada
+  from pg_database where datname = '<base>';
+
+-- Paso 4: reponer (quien administra la base).
+ALTER ROLE "<cuenta>" CONNECTION LIMIT <limite>;
+ALTER ROLE "<cuenta>" IN DATABASE "<base>" SET jit = off;
+```
+
+- **El `REVOKE` puede no hacer nada y terminar bien.** Reproducido en PostgreSQL 18 con un administrador
+  que no es superusuario (como en RDS) y es miembro de la dueña sin `INHERIT`: `CREATE DATABASE … OWNER`
+  funciona, el `REVOKE` solo responde `WARNING: no privileges could be revoked`, el `datacl` queda
+  `{=Tc/<cuenta>,…}` y la cuenta de PQRSD puede entrar. La entrada que empieza por `=` es la de `PUBLIC`.
+  Un `datacl` vacío (`NULL`) son los permisos de fábrica, que también dejan entrar a `PUBLIC`: por eso
+  `cerrada` exige las dos cosas. Con `cerrada = f` **no se carga la copia**.
+- Los permisos sobre la base que se repongan se dan igual: si responden `WARNING`, como la dueña.
+- **Cualquier otro permiso o ajuste** que la primera consulta o la segunda muestren en la renombrada se repone
+  igual. Si el límite está puesto en la base (`datconnlimit` distinto de `-1`):
+  `ALTER DATABASE "<base>" CONNECTION LIMIT <limite>;`. El de la cuenta no se pierde; se comprueba.
+- **`jit`** lo puso la migración `2026_12_26_000002`, que en la copia ya figura como corrida: `migrate` **no**
+  lo repone.
+- **Intercalación `documenta_ci_ai` y extensión `unaccent`** viven dentro de la base y llegan con la copia; se
+  comprueba que estén (`select collname from pg_collation where collname = 'documenta_ci_ai';` y
+  `select extname from pg_extension where extname = 'unaccent';`, una fila cada una).
+- **`search_path` y la zona horaria** no tienen ajuste en la base: el primero lo pone la aplicación al
+  conectar (`config/database.php`).
+- **Comprobación:** con la cuenta de Documenta, abrir la base de PQRSD, y con la de PQRSD, abrir `<base>`: las
+  dos se rechazan (CA-50). Desde una conexión **nueva** con la cuenta de Documenta, `show jit;` da `off`.
 
 El orden importa: **primero la base, después la imagen anterior, y el `up` de último.** El código fusionado
 se revierte o corrige antes de quitar `AWS_SOLO_CONSTRUIR`, o el siguiente despliegue repetiría la

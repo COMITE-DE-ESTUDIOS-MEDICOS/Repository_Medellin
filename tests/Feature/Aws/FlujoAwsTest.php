@@ -63,7 +63,10 @@ class FlujoAwsTest extends TestCase
             esac
             SH);
         $this->falso('php', 'echo "php $*" >> "$REGISTRO"; exit "$REVISION"');
-        $this->falso('composer', 'echo "composer $1" >> "$REGISTRO"');
+        $this->falso('composer', <<<'SH'
+            echo "composer $1" >> "$REGISTRO"
+            if [ "$1" = "--version" ]; then echo "$SALIDA_COMPOSER"; fi
+            SH);
         $this->falso('docker', 'echo "docker $1" >> "$REGISTRO"; cat > /dev/null');
         $this->falso('curl', 'echo "curl" >> "$REGISTRO"');
         $this->falso('uname', 'echo aarch64');
@@ -108,6 +111,32 @@ class FlujoAwsTest extends TestCase
                 $this->assertContains("{$permiso}: {$nivel}",
                     ['contents: read', 'contents: none', 'id-token: write', 'id-token: none'], $nombre);
             }
+        }
+    }
+
+    public function test_ca49_no_hay_otro_trabajo_que_pueda_desplegar(): void
+    {
+        // Las demás pruebas solo leen «desplegar»: otro trabajo quedaría sin revisar.
+        $this->assertSame(['desplegar'], array_keys($this->flujo()['jobs']));
+    }
+
+    public function test_ca49_con_un_composer_anterior_a_2_10_no_sigue(): void
+    {
+        $paso = 'Revisar las dependencias de PHP';
+
+        foreach (['2.10.0', '2.10.3', '2.11.0', '3.0.0'] as $version) {
+            $revision = $this->correr($paso, ['SALIDA_COMPOSER' => "Composer version {$version} 2026-08-27 13:34:23\nPHP version 8.3.0"]);
+
+            $this->assertSame(0, $revision->getExitCode(), $version.$revision->getOutput().$revision->getErrorOutput());
+            $this->assertContains('composer audit', $this->registro(), $version);
+        }
+
+        foreach (['Composer version 2.9.8 2026-01-01', 'Composer version 2.2.25 2024-12-11', 'Composer version 1.10.27', 'otra cosa', ''] as $salida) {
+            $revision = $this->correr($paso, ['SALIDA_COMPOSER' => $salida]);
+
+            $this->assertSame(1, $revision->getExitCode(), $salida);
+            $this->assertStringContainsString('::error::Se necesita Composer 2.10', $revision->getOutput(), $salida);
+            $this->assertNotContains('composer audit', $this->registro(), $salida);
         }
     }
 
@@ -434,6 +463,7 @@ class FlujoAwsTest extends TestCase
                 'EN_PROGRAMADOR' => 'nueva', 'REVISION_NUEVA' => 'nueva', 'IMAGEN_EN_REGISTRO' => 'si',
                 'INSPECTOR' => "ACTIVE\t2026-12-28T10:00:00", 'REVISION' => '0', 'CODIGO' => '0',
                 'SALUD' => "healthy\thealthy", 'FALLA' => '', 'JQ' => '', 'SALIDA_SERVICIOS' => '0',
+                'SALIDA_COMPOSER' => 'Composer version 2.10.3 2026-08-27 13:34:23',
             ], $variables),
         );
         $proceso->run();

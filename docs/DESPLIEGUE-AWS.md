@@ -104,7 +104,7 @@ de AWS por OIDC.
 | `AWS_URL_PUBLICA` | La dirección del sitio, para pedir `/health` al terminar. **Sin poner en el ensayo** (la entrada no es pública) | No |
 | `AWS_RUNNER` | `ubuntu-latest` si el plan de GitHub no da runner ARM (construye con emulación, más lento) | No |
 | `AWS_ANUNCIAR_VERSION` | `si` para que cada despliegue anuncie la versión. **Sin poner hasta que la copia del corte esté verificada** (ver §9) | No |
-| `AWS_SOLO_CONSTRUIR` | `si` **solo para una migración incompatible** (§10): el flujo construye, sube y revisa la imagen y termina ahí, sin registrar definiciones, migrar, tocar los servicios ni anunciar. Se quita al terminar | No |
+| `AWS_SOLO_CONSTRUIR` | `si` **solo para una migración incompatible** (§10): el flujo construye, sube y revisa la imagen y termina ahí, sin registrar definiciones, migrar, tocar los servicios ni anunciar. Se quita al terminar. Solo admite vacío (sin poner), `si` o `no`, sin distinguir mayúsculas: cualquier otro valor detiene el flujo antes de construir | No |
 
 **Cuándo corre:** al publicar la rama `ensayo/aws-4` o a mano. El botón de «a mano» solo aparece en GitHub
 cuando el archivo del flujo ya está en la rama principal. **No corre por `main`:** ese disparo llega con la
@@ -113,9 +113,18 @@ entrega 5 (COR-08), junto con el fin del despliegue al VPS. `deploy.yml` sigue i
 **Qué hace:** `composer audit`; construye la imagen (si la etiqueta del commit ya está, no la reconstruye);
 espera a Inspector y **sin resultado no despliega**; se detiene con una vulnerabilidad alta o crítica que no
 esté en `docker/produccion/vulnerabilidades-aceptadas.txt` (las altas las firma José; las críticas, además
-Edwar; la fecha de cada firma es la de hoy en Bogotá o una
-anterior, y una fecha posterior o una línea mal escrita detienen el despliegue); migra; actualiza los dos servicios sin cambiar cuántas tareas tiene cada uno; y comprueba que
-quedaron en la versión nueva y que el balanceador ve sanas las tareas.
+Edwar; la fecha de cada firma es la de hoy en Bogotá o una anterior, y una fecha posterior o una línea mal
+escrita detienen el despliegue); migra; actualiza los dos servicios sin cambiar cuántas tareas tiene cada
+uno; y comprueba que quedaron en la versión nueva y que el balanceador ve sanas las tareas.
+
+**También detiene que la lista `filter` de Composer (paquetes maliciosos) no se pueda revisar:**
+
+- el flujo exige **Composer 2.10 o posterior** antes del `audit`, porque sin eso esa lista no existe; si no
+  puede leer la versión, también se detiene;
+- se detiene si `composer.json` trae **`config.policy`**, porque con ella Composer oculta entradas de esa
+  lista sin dejarlas en el JSON;
+- se detiene también si una entrada de `repositories` trae **`"filter": false`**, que apaga esa lista sin
+  pasar por `config.policy`.
 
 Para la primera corrida, los dos servicios ya tienen que existir, cada uno con su definición de tarea, y el
 web con al menos una tarea: sin ella la última comprobación falla.
@@ -243,10 +252,10 @@ crea quien administra AWS (J4-6). `<umbral>` es una cifra por decidir.
 | **Salud** | `/health` responde `503` o no responde | Comprobación desde fuera | En el ensayo, donde no se entra desde fuera, se prueba con la línea de error que deja en el registro |
 | **Sitio caído** | El balanceador se queda sin tareas sanas | Métrica de destinos sanos | |
 | **Errores** | Hay respuestas 5xx o líneas de error | Métricas 5xx del balanceador y filtro de registros (abajo) | Incluye las de `/health`, las de arranque y las de tarea que falló |
-| **Tarea derivaciones:recordar** | 15 minutos sin éxito | Filtro: `Tarea programada derivaciones:recordar: terminó bien.` | La falta de datos cuenta como falla |
-| **Tarea turnos:revisar-entradas** | 1 hora sin éxito | Filtro: `Tarea programada turnos:revisar-entradas: terminó bien.` | La falta de datos cuenta como falla |
-| **Tarea miniaturas:generar** | 1 hora sin éxito | Filtro: `Tarea programada miniaturas:generar: terminó bien.` | La falta de datos cuenta como falla |
-| **Tarea turnos:cerrar-abiertas** | 3 horas sin éxito | Filtro: `Tarea programada turnos:cerrar-abiertas: terminó bien.` | La falta de datos cuenta como falla |
+| **Tarea derivaciones:recordar** | 15 minutos sin éxito | Filtro: `"Tarea programada derivaciones:recordar: terminó bien."` | La falta de datos cuenta como falla |
+| **Tarea turnos:revisar-entradas** | 1 hora sin éxito | Filtro: `"Tarea programada turnos:revisar-entradas: terminó bien."` | La falta de datos cuenta como falla |
+| **Tarea miniaturas:generar** | 1 hora sin éxito | Filtro: `"Tarea programada miniaturas:generar: terminó bien."` | La falta de datos cuenta como falla |
+| **Tarea turnos:cerrar-abiertas** | 3 horas sin éxito | Filtro: `"Tarea programada turnos:cerrar-abiertas: terminó bien."` | La falta de datos cuenta como falla |
 | **Pasada de archivos** | 26 horas sin una pasada correcta | Métrica `PasadaCorrecta`, espacio `Documenta`, en la región del bucket (ajustes abajo) | **La falta de datos cuenta como incumplimiento** (CA-55) |
 | **Base encendida** | La instancia deja de responder | Métricas o eventos de RDS | La instancia es compartida |
 | **Base: espacio** | El espacio libre baja de `<umbral>` | Métrica de RDS | Cifras de las dos aplicaciones |
@@ -355,17 +364,77 @@ saltar: es lo esperado.
 ### 10.2 Vuelta atrás de una migración incompatible
 
 **Restaurar pierde todo lo que se escribió después del snapshot** (marcaciones, casos, documentos
-cargados). Antes del paso 8 no se pierde nada: el sitio estuvo en mantenimiento. Después del `up`, lo decide
+cargados). Antes del paso 8 de §10.1 no se pierde nada: el sitio estuvo en mantenimiento. Después del `up`, lo decide
 José sabiendo eso.
 
 | # | Paso (lo hace quien administra AWS) | Resultado esperado |
 |---|---|---|
 | 1 | `php artisan down` (si la base responde) y pasar **los dos servicios a cero** | Nadie conectado a la base de Documenta |
 | 2 | Restaurar el snapshot en una **instancia aparte** y sacar de ella solo la base de Documenta. **Nunca encima de la instancia compartida con PQRSD**: se llevaría lo de PQRSD | Copia de la base de Documenta |
-| 3 | En la instancia compartida, renombrar la base dañada (no se borra) y cargar la copia en una nueva **con el nombre de siempre** y su cuenta | Mismo `DB_NAME`, sin cambiar variables |
-| 4 | Poner los dos servicios en la **revisión anterior** y devolver las tareas del web | Tareas sanas; las pantallas siguen en 503 (el mantenimiento viaja en el snapshot). Si no, `down` |
-| 5 | `php artisan up` con la revisión anterior, `/health` y devolver el programador | `200 ok` con la versión anterior |
-| 6 | Borrar la instancia aparte. La base dañada y el snapshot se conservan hasta que José diga | Sin instancia de más |
+| 3 | En la instancia compartida, renombrar la base dañada (no se borra), crear una **vacía con el nombre de siempre**, con la misma dueña, codificación y configuración regional, **cerrarla a todos** (`REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;`). **Si responde con `WARNING`, parar** y correrlo **como la dueña** (abajo). **Comprobar el `datacl` en `pg_database`** y solo entonces cargar la copia, con los objetos a nombre de la cuenta de Documenta | Sin `WARNING` en el `REVOKE` que vale; la consulta del `datacl` da `cerrada = t` (ninguna entrada empieza por `=`) **antes de cargar**. Mismo `DB_NAME`, sin cambiar variables; las tablas son de la cuenta de Documenta |
+| 4 | **Reponer lo que la base nueva no trae** (abajo): permisos de conexión, límite de conexiones y `jit` | Igual que en la base renombrada |
+| 5 | **Comprobar** (abajo): aislamiento como en J4-4, paso 1, límite, `jit`, intercalación y `unaccent`. **Si algo falla, no se sigue** | Las dos conexiones cruzadas se rechazan; `show jit;` da `off` |
+| 6 | Poner los dos servicios en la **revisión anterior** y devolver las tareas del web | Tareas sanas; las pantallas siguen en 503 (el mantenimiento viaja en el snapshot). Si no, `down` |
+| 7 | `php artisan up` con la revisión anterior, `/health` y devolver el programador | `200 ok` con la versión anterior |
+| 8 | Borrar la instancia aparte. La base dañada y el snapshot se conservan hasta que José diga | Sin instancia de más |
+
+**Lo que una base nueva no trae (pasos 3 a 5).** El destino es siempre una base nueva en la instancia
+compartida, aunque la copia salga de una instancia restaurada que sí conserve los ajustes. Por cómo funciona
+PostgreSQL (**sin verificar en RDS**), los permisos sobre la base y sus ajustes no viajan con su contenido, y
+una base recién creada deja conectar a cualquiera. La base renombrada los conserva y sirve de referencia:
+
+```sql
+-- Referencia: antes de cerrar y reponer, y después. Las dos bases deben coincidir.
+select datname, pg_get_userbyid(datdba) as duena, datacl, datconnlimit,
+       pg_encoding_to_char(encoding) as codificacion, datlocprovider, datcollate, datctype, datlocale
+  from pg_database where datname in ('<base>', '<base_dañada>');
+select d.datname, r.rolname, s.setconfig
+  from pg_db_role_setting s
+  join pg_database d on d.oid = s.setdatabase
+  left join pg_roles r on r.oid = s.setrole
+ where d.datname in ('<base>', '<base_dañada>');
+select rolconnlimit from pg_roles where rolname = '<cuenta>';
+
+-- Paso 3: cerrar la base recién creada (quien administra la base).
+REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;
+GRANT CONNECT ON DATABASE "<base>" TO "<cuenta>";
+-- Si alguna de las dos responde WARNING, no hizo nada: parar y repetirlas como la dueña
+-- (o conectado como ella):
+--   SET ROLE "<cuenta>";
+--   REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;
+--   GRANT CONNECT ON DATABASE "<base>" TO "<cuenta>";
+--   RESET ROLE;
+
+-- Antes de cargar la copia. Resultado esperado: una fila con cerrada = t.
+select datacl,
+       datacl is not null
+       and not exists (select 1 from unnest(datacl) as a where a::text like '=%') as cerrada
+  from pg_database where datname = '<base>';
+
+-- Paso 4: reponer (quien administra la base).
+ALTER ROLE "<cuenta>" CONNECTION LIMIT <limite>;
+ALTER ROLE "<cuenta>" IN DATABASE "<base>" SET jit = off;
+```
+
+- **El `REVOKE` puede no hacer nada y terminar bien.** Reproducido en PostgreSQL 18 con un administrador
+  que no es superusuario (como en RDS) y es miembro de la dueña sin `INHERIT`: `CREATE DATABASE … OWNER`
+  funciona, el `REVOKE` solo responde `WARNING: no privileges could be revoked`, el `datacl` queda
+  `{=Tc/<cuenta>,…}` y la cuenta de PQRSD puede entrar. La entrada que empieza por `=` es la de `PUBLIC`.
+  Un `datacl` vacío (`NULL`) son los permisos de fábrica, que también dejan entrar a `PUBLIC`: por eso
+  `cerrada` exige las dos cosas. Con `cerrada = f` **no se carga la copia**.
+- Los permisos sobre la base que se repongan se dan igual: si responden `WARNING`, como la dueña.
+- **Cualquier otro permiso o ajuste** que la primera consulta o la segunda muestren en la renombrada se repone
+  igual. Si el límite está puesto en la base (`datconnlimit` distinto de `-1`):
+  `ALTER DATABASE "<base>" CONNECTION LIMIT <limite>;`. El de la cuenta no se pierde; se comprueba.
+- **`jit`** lo puso la migración `2026_12_26_000002`, que en la copia ya figura como corrida: `migrate` **no**
+  lo repone.
+- **Intercalación `documenta_ci_ai` y extensión `unaccent`** viven dentro de la base y llegan con la copia; se
+  comprueba que estén (`select collname from pg_collation where collname = 'documenta_ci_ai';` y
+  `select extname from pg_extension where extname = 'unaccent';`, una fila cada una).
+- **`search_path` y la zona horaria** no tienen ajuste en la base: el primero lo pone la aplicación al
+  conectar (`config/database.php`).
+- **Comprobación:** con la cuenta de Documenta, abrir la base de PQRSD, y con la de PQRSD, abrir `<base>`: las
+  dos se rechazan (CA-50). Desde una conexión **nueva** con la cuenta de Documenta, `show jit;` da `off`.
 
 El orden importa: **primero la base, después la imagen anterior, y el `up` de último.** El código fusionado
 se revierte o corrige **antes** de quitar `AWS_SOLO_CONSTRUIR`, o el siguiente despliegue repetiría la

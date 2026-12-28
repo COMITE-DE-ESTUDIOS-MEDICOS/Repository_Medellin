@@ -93,8 +93,15 @@ jobs:
 
       # composer audit sale con error cuando encuentra algo: decide el guion, más abajo, que también
       # se detiene si aquí no quedó un resultado. Sin las de desarrollo, que no van en la imagen.
+      # Con un Composer anterior a 2.10 no existe la lista `filter`: los programas maliciosos no se
+      # revisarían y nadie lo notaría. Una versión que no se puede leer también detiene.
       - name: Revisar las dependencias de PHP
         run: |
+          version=$(composer --version --no-ansi --no-plugins | sed -n 's/^Composer version \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p') || version=""
+          if [ -z "$version" ] || [ "$(printf '%s\n' 2.10 "$version" | sort -V | head -n 1)" != "2.10" ]; then
+            echo "::error::Se necesita Composer 2.10 o posterior para revisar los programas maliciosos; el runner tiene «${version:-una versión que no se pudo leer}»."
+            exit 1
+          fi
           composer audit --locked --no-dev --no-plugins --no-interaction --format=json > "$RUNNER_TEMP/composer.json" || true
 
       - name: Entrar a AWS con el rol

@@ -23,7 +23,10 @@ class VulnerabilidadesTest extends TestCase
         parent::setUp();
 
         $this->carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'vulnerabilidades-'.uniqid();
-        File::makeDirectory($this->carpeta);
+        // El guion mira el composer.json que tiene al lado: se corre una copia con uno de ejemplo.
+        File::makeDirectory($this->carpeta.DIRECTORY_SEPARATOR.'bin', 0755, true);
+        File::copy(base_path('bin/revisar-vulnerabilidades.php'), $this->carpeta.'/bin/revisar-vulnerabilidades.php');
+        File::put($this->carpeta.'/composer.json', '{}');
     }
 
     protected function tearDown(): void
@@ -142,6 +145,98 @@ class VulnerabilidadesTest extends TestCase
         $this->assertSame(0, $this->revisar(['advisories' => [], 'filter' => []], [$this->pagina([])])->getExitCode());
     }
 
+    public function test_ca49_revisa_todos_los_paquetes_y_todas_sus_entradas(): void
+    {
+        foreach (['filter' => 'id', 'advisories' => 'advisoryId', 'ignored-advisories' => 'advisoryId'] as $lista => $clave) {
+            $entrada = fn (string $id) => [$clave => $id, 'severity' => 'critical'];
+            // La que detiene no es la primera: es la segunda del segundo paquete.
+            $composer = [$lista => ['a/uno' => [$entrada('X-1')], 'b/dos' => [$entrada('X-2'), $entrada('X-3')]]]
+                + ['advisories' => []];
+            $firmas = fn (string ...$ids) => implode("\n", array_map(
+                fn (string $id) => "{$id} | Razón | José | 2026-12-28\n{$id} | Razón | Edwar | 2026-12-28", $ids));
+
+            $revision = $this->revisar($composer, [$this->pagina([])], $firmas('X-1', 'X-2'));
+            $this->assertSame(1, $revision->getExitCode(), $lista);
+            $this->assertStringContainsString('CRÍTICA X-3 (composer, b/dos', $revision->getErrorOutput(), $lista);
+
+            $firmado = $this->revisar($composer, [$this->pagina([])], $firmas('X-1', 'X-2', 'X-3'));
+            $this->assertSame(0, $firmado->getExitCode(), $firmado->getErrorOutput());
+            $this->assertStringContainsString('3 aceptadas', $firmado->getOutput(), $lista);
+        }
+    }
+
+    public function test_ca49_una_politica_de_composer_en_composer_json_detiene(): void
+    {
+        $limpio = ['advisories' => []];
+        $conProyecto = function (string $contenido) use ($limpio): Process {
+            File::put($this->carpeta.'/composer.json', $contenido);
+
+            return $this->revisar($limpio, [$this->pagina([])]);
+        };
+
+        foreach ([
+            false,
+            ['malware' => false],
+            ['malware' => ['audit' => 'ignore']],
+            ['malware' => ['ignore' => ['a/b']]],
+            ['malware' => ['ignore-source' => ['ejemplo']]],
+        ] as $politica) {
+            $revision = $conProyecto(json_encode(['config' => ['policy' => $politica]]));
+
+            $this->assertSame(1, $revision->getExitCode(), json_encode($politica));
+            $this->assertStringContainsString('config.policy', $revision->getErrorOutput());
+        }
+
+        // Sin poder leerlo no se sabe qué trae.
+        $this->assertSame(1, $conProyecto('{')->getExitCode());
+
+        // Lo de config.audit se ve en el resultado (ignored-advisories) y ahí se pide la firma.
+        $this->assertSame(0, $conProyecto(json_encode(['config' => ['audit' => ['ignore' => ['PKSA-x']]]]))->getExitCode());
+
+        // El del repositorio pasa.
+        $propio = $conProyecto(File::get(base_path('composer.json')));
+        $this->assertSame(0, $propio->getExitCode(), $propio->getErrorOutput());
+    }
+
+    public function test_ca49_un_repositorio_que_apaga_su_lista_de_filtrados_detiene(): void
+    {
+        $repositorio = ['type' => 'composer', 'url' => 'https://ejemplo.test'];
+        $conRepositorios = function (array $repositorios): Process {
+            File::put($this->carpeta.'/composer.json', json_encode(['repositories' => $repositorios]));
+
+            return $this->revisar(['advisories' => []], [$this->pagina([])]);
+        };
+
+        foreach ([false, ['malware' => false], ['otra' => true, 'malware' => false]] as $filtro) {
+            // Como lista y como objeto con claves.
+            foreach ([0, 'propio'] as $clave) {
+                $revision = $conRepositorios([$clave => $repositorio + ['filter' => $filtro]]);
+
+                $this->assertSame(1, $revision->getExitCode(), $clave.' '.json_encode($filtro));
+                $this->assertStringContainsString("el repositorio «{$clave}»", $revision->getErrorOutput());
+            }
+
+            // El que apaga la lista no es el primero.
+            foreach ([[0, 1], ['uno', 'propio']] as [$primera, $segunda]) {
+                $revision = $conRepositorios([$primera => $repositorio, $segunda => $repositorio + ['filter' => $filtro]]);
+
+                $this->assertSame(1, $revision->getExitCode(), $segunda.' '.json_encode($filtro));
+                $this->assertStringContainsString("el repositorio «{$segunda}»", $revision->getErrorOutput());
+            }
+        }
+
+        foreach ([
+            'sin filter' => [$repositorio],
+            'con la lista encendida' => ['propio' => $repositorio + ['filter' => true]],
+            'una lista encendida' => [$repositorio + ['filter' => ['malware' => true]]],
+            'packagist apagado' => ['packagist.org' => false],
+        ] as $caso => $repositorios) {
+            $revision = $conRepositorios($repositorios);
+
+            $this->assertSame(0, $revision->getExitCode(), $caso.' '.$revision->getErrorOutput());
+        }
+    }
+
     public function test_ca49_una_de_composer_se_puede_aceptar_por_su_ghsa(): void
     {
         $composer = $this->composer('high');
@@ -224,8 +319,8 @@ class VulnerabilidadesTest extends TestCase
             return $ruta;
         };
 
-        $orden = [PHP_BINARY, base_path('bin/revisar-vulnerabilidades.php'),
-            $escribir('aceptadas.txt', $aceptadas), $escribir('composer.json', $composer)];
+        $orden = [PHP_BINARY, $this->carpeta.'/bin/revisar-vulnerabilidades.php',
+            $escribir('aceptadas.txt', $aceptadas), $escribir('composer-audit.json', $composer)];
         foreach ($paginas as $numero => $pagina) {
             $orden[] = $escribir("inspector-{$numero}.json", $pagina);
         }

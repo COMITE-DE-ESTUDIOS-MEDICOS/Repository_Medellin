@@ -14,11 +14,13 @@ class ImagenTest extends TestCase
     private const GUIA = 'docs/DESPLIEGUE-AWS.md';
 
     /**
-     * Una llave o un secreto con valor, un correo, un ARN, un host de RDS, un número de cuenta o una IP.
+     * Una llave o un secreto con valor, un correo, un ARN, un host de RDS o del balanceador,
+     * un identificador de red, un número de cuenta o una IP.
      * En orden: un nombre de secreto seguido de «=» o «:» y algo (si va entre comillas invertidas, lo que
      * sigue va también entre comillas o trae un número: «`APP_KEY`: la…» es prosa); ese nombre en una
      * fila de tabla con un valor de una sola palabra en otra celda; llaves de AWS y de Laravel; 40 o más caracteres base64 con
-     * mayúsculas, minúsculas y números (una llave suelta); correo; ARN; RDS; cuenta; IPv4; IPv6.
+     * mayúsculas, minúsculas y números (una llave suelta); correo; ARN; RDS o balanceador; cuenta; IPv4; IPv6; grupo de seguridad,
+     * subred o VPC; y un «ENV» o «ARG» de Docker que da el valor sin «=».
      */
     private const VALOR_SENSIBLE = '/\b[A-Z0-9_]*_(KEY|SECRET|TOKEN|PASSWORD)(_ID)?["\']?[ \t]*[=:][ \t]*["\'`]?[^\s"\'`$}]'
         .'|\b[A-Z0-9_]*_(KEY|SECRET|TOKEN|PASSWORD)(_ID)?`[ \t]*[=:][ \t]*(["\'`]|\S*\d)'
@@ -26,10 +28,12 @@ class ImagenTest extends TestCase
         .'|\b(AKIA|ASIA)[0-9A-Z]{16}\b|base64:[A-Za-z0-9+\/]{40}'
         .'|(?<![A-Za-z0-9+\/])(?=[A-Za-z0-9+\/]*[a-z])(?=[A-Za-z0-9+\/]*[A-Z])(?=[A-Za-z0-9+\/]*\d)[A-Za-z0-9+\/]{40,}'
         .'|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
-        .'|arn:aws|[A-Za-z0-9-]\.rds\.amazonaws\.com|\b\d{12}\b|\b\d{4}-\d{4}-\d{4}\b|\b(\d{1,3}\.){3}\d{1,3}\b'
+        .'|arn:aws|[A-Za-z0-9-]\.(rds|elb)\.amazonaws\.com|\b\d{12}\b|\b\d{4}-\d{4}-\d{4}\b|\b(\d{1,3}\.){3}\d{1,3}\b'
         .'|(?<![\w:])(([0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}'
         .'|[0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4})*::([0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4})*)?'
-        .'|::[0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4})*)(?![\w:])/m';
+        .'|::[0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4})*)(?![\w:])'
+        .'|\b(sg|subnet|vpc)-([0-9a-f]{17}|[0-9a-f]{8})\b'
+        .'|\b(ENV|ARG)[ \t]+[A-Z0-9_]*_(KEY|SECRET|TOKEN|PASSWORD)(_ID)?[ \t]+["\']?[^\s"\'$=:\\\\]/m';
 
     public function test_ca48_la_imagen_trae_extensiones_y_limites_y_no_registra_accesos(): void
     {
@@ -183,7 +187,8 @@ class ImagenTest extends TestCase
             'AKIA'.str_repeat('A', 16), "La llave es {$largo}.", "| Llave | `{$largo}` |",
             'alguien@ejemplo.org', 'mi-base.abc123.us-east-2.rds.amazonaws.com', 'arn:aws:iam',
             '123456789012', '1234-5678-9012', '10.0.3.25', '2001:db8::1', '2001:0db8:0000:0000:0000:ff00:0042:8329',
-            'fd00:ec2::/32',
+            'fd00:ec2::/32', 'mi-balanceador-1234.us-east-2.elb.amazonaws.com', 'sg-0a1b2c3d', 'subnet-0123456789abcdef0',
+            'vpc-0a1b2c3d', 'ENV AWS_SECRET_ACCESS_KEY abc', 'ARG DB_PASSWORD "abc"',
         ] as $valor) {
             $this->assertMatchesRegularExpression(self::VALOR_SENSIBLE, "Antes\n{$valor}\ndespués", $valor);
         }
@@ -194,6 +199,11 @@ class ImagenTest extends TestCase
             '/proc/1/fd/1', 'PHP 8.3', 'v2.0', '2027-03-31', 'a las 12:00:00', '`ecr:GetAuthorizationToken`',
             '`php artisan migrate --force`', 'Illuminate\Support::class', '`composer:2`', 'AUTHENTIK_CLIENT_ID',
             'docker/produccion/vulnerabilidades-aceptadas.txt', str_repeat('0a', 20),
+            'ARG APP_KEY', 'ENV DB_PASSWORD=$DB_PASSWORD', '`elasticloadbalancing:DescribeTargetHealth`', 'vpc-endpoint',
+            // «ENV» o «ARG» sin un valor escrito: una variable, comillas vacías, un separador suelto o la
+            // línea que sigue abajo.
+            'ARG VERSION', 'ENV APP_KEY $APP_KEY', 'ENV DB_PASSWORD "${DB_PASSWORD}"', "ARG APP_KEY ''",
+            'ARG APP_KEY =', 'ARG APP_KEY :', 'ENV APP_KEY \\',
         ] as $texto) {
             $this->assertDoesNotMatchRegularExpression(self::VALOR_SENSIBLE, $texto, $texto);
         }
@@ -224,7 +234,8 @@ class ImagenTest extends TestCase
         foreach ($tareas[1] as $comando) {
             $fila = $this->filaDeAlarma("Tarea {$comando}");
 
-            $this->assertStringContainsString('Filtro: `'.str_replace('{$comando}', $comando, $exito[1]).'`', $fila);
+            // Entre comillas dobles: sin ellas CloudWatch no busca la frase exacta.
+            $this->assertStringContainsString('Filtro: `"'.str_replace('{$comando}', $comando, $exito[1]).'"`', $fila);
             $this->assertStringContainsString("| {$plazos[$comando]} sin éxito |", $fila);
             $this->assertStringContainsString('La falta de datos cuenta como falla', $fila);
         }
@@ -298,11 +309,109 @@ class ImagenTest extends TestCase
         );
     }
 
-    /** Lo que va bajo ese título de la guía, hasta el siguiente del mismo nivel. */
-    private function seccion(string $titulo): string
+    public function test_ca49_la_guia_da_los_permisos_del_rol_de_la_tarea(): void
+    {
+        $seccion = $this->seccion('4.2 Rol de la tarea (la aplicación)', '###');
+
+        foreach ([
+            '| Prefijo | `s3:GetObject` | `s3:PutObject` | `s3:DeleteObject` |',
+            '| `documentos/*` | Sí | Sí | Sí |', '| `usuarios-hc/*` | Sí | Sí | Sí |',
+            '| `miniaturas/*` | Sí | Sí | No |', '| `cierres/*` | Sí | Sí | No |',
+            // Sin leer salud/*, /health da 503.
+            '| `salud/*` | Sí | No | No |',
+        ] as $fila) {
+            $this->assertStringContainsString($fila, $seccion);
+        }
+    }
+
+    public function test_ca29_la_guia_despliega_una_migracion_incompatible_en_orden(): void
+    {
+        $this->assertEnOrden([
+            '**Antes de empezar:**', 'la restauración probada', '`AWS_SOLO_CONSTRUIR=si`',
+            '**Registrar la revisión nueva**', '`php artisan down`', '**Snapshot manual de RDS**',
+            '`php artisan migrate:status`', '`php artisan migrate --force`', '**«Nothing to migrate» es un error**',
+            '`php artisan up`', 'Quitar `AWS_SOLO_CONSTRUIR`',
+        ], $this->seccion('10.1 Una migración incompatible: despliegue a mano (P4-22)', '###'));
+    }
+
+    public function test_ca29_la_guia_repone_y_comprueba_la_base_antes_de_abrir(): void
+    {
+        $seccion = $this->seccion('10.2 Vuelta atrás de una migración incompatible', '###');
+
+        $this->assertEnOrden([
+            '**Restaurar pierde todo lo que se escribió después del snapshot**', 'paso 8 de §10.1',
+            '**los dos servicios a cero**', '**instancia aparte**',
+            '**Nunca encima de la instancia compartida con PQRSD**', '**cerrarla a todos**',
+            '**Reponer lo que la base nueva no trae**', '**Comprobar**', '**Si algo falla, no se sigue**',
+            '**revisión anterior**', '`php artisan up`',
+        ], $seccion);
+        $this->assertEnOrden([
+            '**Lo que una base nueva no trae', 'from pg_database', 'from pg_db_role_setting', 'rolconnlimit',
+            'REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;', 'GRANT CONNECT ON DATABASE "<base>" TO "<cuenta>";',
+            'ALTER ROLE "<cuenta>" CONNECTION LIMIT <limite>;', 'ALTER ROLE "<cuenta>" IN DATABASE "<base>" SET jit = off;',
+            "collname = 'documenta_ci_ai'", "extname = 'unaccent'", '**Comprobación:**', 'las', 'se rechazan',
+            '**primero la base, después la imagen anterior, y el `up` de último.**',
+        ], $seccion);
+    }
+
+    public function test_ca29_la_guia_cierra_la_base_nueva_y_lo_comprueba_antes_de_cargar_la_copia(): void
+    {
+        $seccion = $this->seccion('10.2 Vuelta atrás de una migración incompatible', '###');
+        $this->assertSame(1, preg_match('/^\| 3 \|.*$/m', $seccion, $fila), 'Falta la fila 3.');
+
+        // La fila se basta sola: cerrar, parar ante el aviso, comprobar y solo entonces cargar.
+        $this->assertEnOrden([
+            '**cerrarla a todos**', '`REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;`',
+            '**Si responde con `WARNING`, parar**', '**como la dueña**', '**Comprobar el `datacl` en `pg_database`**',
+            'solo entonces cargar la copia', 'Sin `WARNING`', '`cerrada = t`', '**antes de cargar**',
+        ], $fila[0]);
+
+        $this->assertEnOrden([
+            '-- Paso 3:', 'REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;',
+            'GRANT CONNECT ON DATABASE "<base>" TO "<cuenta>";',
+            '-- Si alguna de las dos responde WARNING, no hizo nada: parar y repetirlas como la dueña',
+            'SET ROLE "<cuenta>";', 'REVOKE ALL ON DATABASE "<base>" FROM PUBLIC;',
+            'GRANT CONNECT ON DATABASE "<base>" TO "<cuenta>";', 'RESET ROLE;',
+            '-- Antes de cargar la copia. Resultado esperado: una fila con cerrada = t.',
+            // La condición entera: sin el `not`, una base abierta daría cerrada = t.
+            'select datacl,', 'datacl is not null',
+            "and not exists (select 1 from unnest(datacl) as a where a::text like '=%') as cerrada",
+            "from pg_database where datname = '<base>';", '-- Paso 4:',
+            '**El `REVOKE` puede no hacer nada y terminar bien.**', 'Un `datacl` vacío (`NULL`)',
+            '**no se carga la copia**', 'si responden `WARNING`, como la dueña',
+            // El límite puesto en la base, no solo el de la cuenta.
+            '`ALTER DATABASE "<base>" CONNECTION LIMIT <limite>;`',
+        ], $seccion);
+    }
+
+    public function test_ca49_la_guia_dice_cuando_se_detiene_por_la_lista_de_paquetes_maliciosos(): void
+    {
+        $seccion = $this->seccion('3. GitHub: variables del repositorio para `aws.yml`');
+
+        $this->assertEnOrden([
+            'la lista `filter` de Composer (paquetes maliciosos) no se pueda revisar',
+            '**Composer 2.10 o posterior**', "si no\n  puede leer la versión, también se detiene",
+            'se detiene si `composer.json` trae **`config.policy`**',
+            'una entrada de `repositories` trae **`"filter": false`**',
+        ], $seccion);
+    }
+
+    /** Que estén todos y en ese orden. */
+    private function assertEnOrden(array $datos, string $texto): void
+    {
+        $desde = 0;
+        foreach ($datos as $dato) {
+            $donde = strpos($texto, $dato, $desde);
+            $this->assertNotFalse($donde, "Falta, o está fuera de orden: {$dato}");
+            $desde = $donde + strlen($dato);
+        }
+    }
+
+    /** Lo que va bajo ese título de la guía, hasta el siguiente del mismo nivel o de uno mayor. */
+    private function seccion(string $titulo, string $nivel = '##'): string
     {
         $guia = str_replace("\r", '', File::get(base_path(self::GUIA)));
-        $patron = '/^## '.preg_quote($titulo, '/').'$.*?(?=^## |\z)/msu';
+        $patron = '/^'.$nivel.' '.preg_quote($titulo, '/').'$.*?(?=^#{2,'.strlen($nivel).'} |\z)/msu';
         $this->assertSame(1, preg_match($patron, $guia, $seccion), "Falta la sección «{$titulo}».");
 
         return $seccion[0];
