@@ -97,7 +97,7 @@ class UsuariosHcCaracterizacionCasosTest extends TestCase
     /** Caso del QA (corregido): un motivo que llegaba como arreglo (petición armada a mano) daba un error 500. */
     public function test_doc26_ca14_motivo_que_llega_como_arreglo_no_da_error_del_servidor(): void
     {
-        $this->pantalla()->set('data.motivo', ['x'])->call('guardarCambios')->assertHasNoErrors();
+        $this->pantalla()->set('data.motivo', ['x'])->call('guardarCambios')->assertOk()->assertHasErrors(['data.motivo']);
     }
 
     /** CA-15 / atomicidad: si la auditoría falla, no queda respuesta, historial, ni revisión subida. */

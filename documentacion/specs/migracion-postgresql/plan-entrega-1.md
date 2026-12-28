@@ -608,6 +608,222 @@ la página sigue en el índice de fechas); las dos cosas, 352 / 247. `pg_trgm` s
 50 MB), otra extensión y una función inmutable propia que llame a
 `public.unaccent('public.unaccent', texto)`; AWS no lo ha nombrado.
 
+### Medición de crecimiento (pedida por José, 2026-12-26)
+
+**Para qué:** es un dato para que José decida si **contar y paginar en una sola consulta** (C-28)
+entra antes del corte. No es un criterio de aceptación, no acepta ni rechaza nada y **no cambia
+código de la aplicación**. Tarea CMP-16.
+
+#### Análisis: por qué PostgreSQL pasó de 658 a 1559-2007 ms y MariaDB casi no cambió
+
+> **Aviso:** las cifras de este análisis las tomó el arquitecto **con suites corriendo**. Sus
+> tiempos absolutos no sirven; solo valen las comparaciones alternando las dos bases.
+
+Junta dos cosas. **Datos (entre 1,5 y 1,8 veces):** PostgreSQL tarda en proporción a los caracteres
+que recorre, no a las filas. **La corrida (el resto):** la tanda de la base inventada fue más lenta
+por carácter que la de la real (§8). La causa no se sabe.
+
+| Qué | `documenta_medida` | `documenta_medida_real` |
+|---|---|---|
+| Documentos / versiones | 60.000 / 60.000 | 53.462 / 53.506 |
+| Nombre: promedio / total de caracteres | 61,9 / 3,71 M | 59,4 / 3,18 M |
+| Descripción (la mitad nula): promedio / máximo / total | 316,8 / 2000 / 9,50 M | 111,9 / 112 / 2,99 M |
+| Nombre original: total | 3,57 M | 3,18 M |
+| **Texto que recorre la búsqueda de documentos** | **16,8 M** | **9,34 M** |
+| Auditoría: filas / caracteres | 250.000 / 25,3 M | 67.432 / 6,77 M |
+| Carpetas; cuentas | 500; 300 | 726; 25 |
+
+- **No explican la diferencia:** TOAST (0 páginas en las dos), los índices (mismas definiciones;
+  `%x%` no usa ninguno) ni el plan de documentos (igual: lectura completa de `documentos`, versiones
+  y etiquetas; no se paraleliza ni con 2 ayudantes).
+- **Auditoría sí cambia de plan en el conteo:** paralelo con 1 ayudante en la inventada, en serie en
+  la real.
+- **PostgreSQL es lineal:** `lower(unaccent(col))`, en serie y alternando las bases, cuesta de 56 a
+  62 ns por carácter (con la carga de ese momento) en las cuatro columnas medidas y en las dos
+  bases. La pantalla de documentos hace ese recorrido **dos veces** (conteo y página).
+- **Alternando las bases** (`EXPLAIN ANALYZE`, `= 1`, mediana de cinco, inventada / real): documentos
+  con muchas 1158 / 785 ms; su conteo 1193 / 741; pocas 1174 / 701; ninguna 1209 / 682; conteo de
+  auditoría 1009 / 471; auditoría con pocas 2391 / 586.
+- **MariaDB, en las mismas condiciones:** conteo de documentos 1137 / 1100 ms; página con muchas
+  2150 / 1776; con pocas 1872 / 1707. Explicación **inferida**, no demostrada: compara sobre la
+  marcha y corta al encontrar, y pesan los dos nombres, que miden casi lo mismo en las dos bases;
+  PostgreSQL transforma el texto entero antes de comparar.
+
+#### La forma de los datos
+
+**La de producción, con los conteos, promedios y largos máximos que pasó José (2026-12-26, solo
+números; no están en `fuentes/`).** Reemplazan los supuestos anteriores.
+
+| Qué | Corte | Seis meses |
+|---|---|---|
+| Documentos | 90.000 | 240.000 |
+| Versiones (44 extra por cada 53.462 documentos) | 90.074 | 240.198 |
+| Vínculos de etiqueta (581 por cada 53.462 documentos) | 978 | 2.608 |
+| Etiquetas en el catálogo (no crecen) | 15 | 15 |
+| Carpetas (726 por cada 53.462 documentos) | 1.222 | 3.259 |
+| Auditoría | 80.000 | 170.000 |
+| Marcaciones (722 personas, un par semanal, 3 de cada 10 abiertas) | 45.000 | 130.000 |
+| Puntos críticos; tipos de turno | 40; 22 | 40; 22 |
+
+| Texto | Con texto en producción | Promedio; máximo | Cómo se genera (largo en caracteres, parejo entre los dos valores) |
+|---|---|---|---|
+| `documentos.nombre` | todos (53.560) | 50; 72 | todos, de 28 a 72 |
+| `documentos.descripcion` | 2.170 (4 %) | 32; 112 | 1 de cada 25 documentos, de 8 a 54; 1 de cada 100 de ellos, 112 |
+| `documento_versiones.nombre_original` | todos (53.604) | 30; 97 | todas las versiones, de 12 a 46 contando `.pdf`; 1 de cada 100, 97 |
+| `auditorias.descripcion` | 67.403 (casi todas) | 48; 184 | todas, de 20 a 73; 1 de cada 100, 184 |
+
+Las cifras «con texto» son algo mayores que los conteos de filas dados antes (53.462 documentos,
+53.506 versiones) porque se tomaron después: se usan las proporciones.
+
+Lo demás queda en los conteos de producción (25 cuentas, 37.223 notificaciones, etc.).
+
+**Supuestos que quedan** (no se conoce el reparto):
+
+- Los largos se reparten parejo alrededor del promedio y uno de cada cien llega al máximo, sin
+  pasarlo. El promedio generado puede quedar hasta un carácter por debajo, porque el generador quita
+  el espacio final.
+- Cada documento etiquetado lleva **una** etiqueta, repartidos a lo largo de toda la tabla; no se
+  sabe cuántas tiene cada uno en producción.
+- Las 29 auditorías sin texto de cada 67.432 se ignoran.
+- El ancho de los nombres de carpetas y etiquetas no se midió: queda el del generador.
+- Nodos y componentes quedan como los dejan los sembradores (producción: 6 y 3). Comentarios (7),
+  enlaces de carga (27), enlaces de turno (8), avisos (15), grupos de custodia (2) y sus cuentas (21)
+  no se generan: son unas decenas de filas.
+
+Después de cargar y antes de medir se comprueban y anotan en cada base: filas, no nulos, promedio y
+máximo de las cuatro columnas, y los conteos de etiquetas y vínculos.
+
+**La base de CMP-15 (`documenta_medida_real`) era más pesada que producción:** en texto (descripción
+en la mitad de los documentos, con 112 caracteres, frente a un 4 % con promedio de 32; nombres y
+auditoría también más largos) y en etiquetas (unos 107.000 vínculos frente a 581). Con la forma real
+el veredicto de CMP-15 no empeora: todas las búsquedas quedaron allí por debajo de 1 s en
+PostgreSQL. **CMP-15 no se reabre.**
+
+**Ajustes de los guiones** (temporales, sin versionar): las guardas de `generar.php` y `medir.php`
+admiten las bases nuevas; los volúmenes salen de variables de entorno; las segundas versiones dejan
+de calcularse con `array_slice($documentos, 0, 53506 - count(...))`, que con más de 53.506
+documentos da un número negativo; la forma de esta tabla se aplica **solo** a las bases nuevas; y la
+condición `$real` de `medir.php` las cubre.
+
+#### La regla
+
+**Se fija antes de medir (2026-12-26) y no se cambia al ver las cifras.**
+
+1. **Bases nuevas:** `documenta_medida_corte` y `documenta_medida_6m`, en `doc39-pg` y
+   `doc39-mariadb`, con la misma semilla y la misma hora de referencia. `documenta_medida` y
+   `documenta_medida_real` no se tocan. Después de cargar, `vacuum analyze` y `analyze table`. Código
+   del commit `b1bed15`. Nunca contra producción ni el RDS.
+2. **Pantallas completas:** documentos y carpetas, y auditoría (muchas, pocas y ninguna); «En turno»
+   (sus tres búsquedas y sin buscar); marcaciones por cédula, mes en curso y todo el rango (sus tres
+   búsquedas). Las demás no: su volumen no cambia.
+3. **Términos:** los de CMP-15. El de «pocas» se vuelve a elegir en cada tamaño (de 5 a 20 filas),
+   antes de tomar tiempos y mirando solo el número de filas. Los dos motores deben dar las mismas
+   filas.
+4. **PostgreSQL:** JIT apagado y comprobado desde una conexión nueva.
+   `max_parallel_workers_per_gather = 1` es la cifra principal; 0 y 2 (por defecto), referencia.
+5. **Cifra:** un calentamiento y cinco medidas; cuenta la mediana y se anota la peor.
+6. **Orden:** por tamaño, seguidos y sin nada en paralelo: MariaDB, PostgreSQL 1, 0 y 2.
+7. **Equipo libre:** sin suites ni otros agentes, con las comprobaciones de CMP-15.
+8. **Testigo de velocidad:** antes y después de cada motor, cinco veces en `doc39-pg`, siempre en la
+   base `documenta_medida_corte` (tiene `unaccent`; la base `postgres` no), con `set jit = off`, y se
+   anota la mediana:
+   `select count(*) from generate_series(1,200000) g where lower(unaccent(repeat('abcdefghij',10)||g)) like '%zzz%';`
+   Si alguna
+   mediana se aparta **más de un 15 %** de la primera del tamaño, se descarta **entera** la corrida de
+   ese tamaño, se repite y se anotan las dos. Nunca se descarta por las cifras de las pantallas.
+
+#### Referencia: contar y paginar en una sola consulta
+
+SQL a mano, **sin código de la aplicación**. Ataca el costo que domina: recorrer el texto dos veces.
+
+- **Qué:** documentos y auditoría (muchas, pocas y ninguna), en los dos tamaños y los dos motores.
+- **Forma:** `with c as materialized (select id, created_at from … where <el mismo filtro>)`, sobre
+  ella `count(*) over()` con el orden y el límite de la pantalla, y unión con la tabla. En MariaDB,
+  sin `materialized`.
+- **Comparación:** las dos consultas de hoy (conteo más página) contra la única, ejecutadas de la
+  misma manera, con un calentamiento y cinco medidas, `= 1`, JIT apagado, equipo libre y testigo.
+- **Comprobación:** mismo total y mismos `id` de la primera página.
+- **Alcance:** mide consultas, no la pantalla (sin PHP ni vista). Llevarlo a la aplicación sí sería
+  código y lo decide José.
+- **Antecedente** (base inventada, JIT apagado, peor de tres): documentos de 758 a 475 ms;
+  auditoría de 1258 a 481.
+
+#### Lo que se le entrega a José
+
+Por tamaño y por búsqueda: filas; MariaDB y PostgreSQL 1, 0 y 2 (mediana y peor); tiempo de base de
+datos aparte del total; y **dos marcas**:
+
+- **«Pasa de 1 s»**, en cada motor.
+- **Criterio PA-04:** PostgreSQL `= 1` en 1 s o menos, o como mucho 1,2 veces MariaDB.
+
+Hacen falta las dos: PA-04 es relativo y puede cumplirse con los dos motores muy por encima de 1 s.
+«En turno» sin buscar no es una búsqueda: solo se anota.
+
+**Estimación, NO medición** (extrapolación lineal desde CMP-15, ajustada a la forma real: unos 81
+caracteres de búsqueda por documento frente a 175; documentos y carpetas con muchas coincidencias,
+pantalla completa):
+
+| Motor | Medido en CMP-15 (53.462, forma más pesada) | Estimado al corte | Estimado a seis meses |
+|---|---|---|---|
+| PostgreSQL | 0,66 s | aprox. 0,6 s | aprox. 1,3 s |
+| MariaDB | 0,91 s | aprox. 1 s | aprox. 2,5 s |
+
+La de MariaDB es la menos fiable: no hay un modelo de su costo por carácter.
+
+#### Por qué ninguna corrida fue válida (2026-12-26)
+
+Leído de los crudos (48 medianas del testigo, 202 muestras de carga), sin medir nada nuevo. La regla
+de arriba no cambia y ninguna corrida pasa a ser válida.
+
+**La causa no se puede saber con estos datos.** El testigo no lee ninguna tabla (`generate_series`,
+siempre en la misma base, un solo proceso), y fue de 288 a 772 ms (mediana 403).
+
+| Sospecha | Qué dicen los datos |
+|---|---|
+| Carga de contenedores ajenos | Relación débil: entre la suma de los contenedores ajenos en la muestra más cercana a cada toma y el testigo, correlación 0,28 (Pearson) y 0,31 (Spearman). Las muestras son instantáneas, cada 23 s |
+| Motor que acababa de medir | No: medianas parecidas tras MariaDB (417) y tras PostgreSQL (380 a 490) |
+| Momento dentro de la corrida | **El patrón más visible:** la primera toma, tras la espera, pasó de 420 ms en 2 de 12 (mediana 364); las siguientes, en 20 de 36 (431). No es regla: una primera toma dio 768 |
+| Tamaño de la base y caché de 128 MB | El testigo no las usa. En seis meses salió más lento (481 frente a 364), pero el tamaño va mezclado con la hora y con tandas más largas |
+| Hora | Sin tendencia (correlación 0,1 a 0,2) |
+
+**No se registró:** frecuencia y temperatura del procesador, procesos de Windows fuera de los
+contenedores, las cinco tomas de cada mediana ni cuánto varía el testigo con el equipo quieto. El
+margen del 15 % se fijó sin conocer ese último dato. El plan de energía sigue en «Equilibrado».
+
+**Qué se puede concluir de las cifras indicativas.** El testigo varió hasta 2,7 veces (lo corriente,
+1,5). Las tandas de cada motor van una tras otra, no intercaladas: «misma corrida» no es «mismas
+condiciones». Solo «dos consultas contra una» se mide seguido, en el mismo proceso (siempre en ese
+orden).
+
+| Señal | Cómo se mide | ¿Se sostiene? |
+|---|---|---|
+| «En turno» a seis meses: MariaDB 14,7 a 17,8 s; PostgreSQL unos 0,5 s (unas 30 veces) | Misma corrida, tandas seguidas; repetido en 3 corridas (MariaDB) y 2 (PostgreSQL) | **Sí.** Mucho mayor que el desvío |
+| «En turno» al corte: MariaDB 1,6 a 1,9 s con muchas y 1,7 a 2,7 s con pocas (9 de 9 sobre 1 s en las dos); PostgreSQL 0,3 a 0,7 | Igual | Que MariaDB es varias veces más lenta, sí. Cuánto pasa de 1 s, no |
+| PostgreSQL, documentos, una consulta: 0,30 a 0,77 de lo que cuestan las dos (12 de 12) | Seguidas, 4 corridas | **Sí, la dirección.** La cifra exacta, no |
+| MariaDB, documentos, una consulta: 0,94 a 2,84 (11 de 12 peor) | Seguidas, 4 corridas | **Sí, la dirección:** no mejora y suele empeorar |
+| Auditoría, una consulta: con pocas y ninguna mejoran PostgreSQL (0,21 a 0,58) y MariaDB (0,37 a 0,93); con muchas no mejora ninguno (PostgreSQL 1,03 a 1,55; MariaDB 1,6 a 3,2) | Seguidas, 4 corridas | La dirección, sí; son tiempos cortos |
+| Documentos a seis meses sobre 1 s: unos 2 a 3 s en los dos motores con muchas y pocas (PostgreSQL con ninguna, 1,1) | Varias corridas (3 y 2), comparado con un tope fijo | Probable con muchas y pocas; no demostrado. Con ninguna en PostgreSQL, no |
+| Documentos al corte: pantalla en PostgreSQL cerca de 1 s (muchas: 1093; MariaDB 711) | Misma corrida | **No se puede decir** si cumple 1 s ni PA-04 |
+| Diferencias de menos del doble entre motores o entre `= 0`, `= 1` y `= 2` | Tandas distintas | No |
+
+La referencia mide consultas, no la pantalla.
+
+**Opciones (decide José).**
+
+| Opción | A favor | En contra |
+|---|---|---|
+| (a) Repetir aquí, con la misma regla, cambiando lo que solo José puede: plan de energía, cargador y `cai-scheduler` parado. Antes, ver si el testigo quieto se sostiene (unas 20 tomas) | La regla no cambia. Si sale, hay cifras válidas. Solo el corte son unos 7 minutos por corrida | Los datos no prueban que eso sea la causa: puede descartarse otra vez. Seis meses, unos 20 minutos por corrida |
+| (b) Otro diseño: motores y «una o dos» intercalados por término, varias rondas, cada bloque contra su testigo | Resiste el desvío al comparar | **Cambia la regla: se aprueba antes de medir** y las corridas de hoy no se reusan. Guiones nuevos. El tope de 1 s sigue siendo frágil |
+| (c) Decidir C-28 con las cifras indicativas, dejando escrito que lo son | No cuesta nada; la dirección de C-28 se repitió en 4 corridas | No dice si al corte documentos pasa de 1 s |
+| (d) Medir en otro equipo o en AWS | En AWS serían los tiempos que importan | La regla dice «nunca contra producción ni el RDS»: habría que cambiarla y montar una base aparte, sin molestar a PQRSD. Costo y tiempo. Otro equipo puede variar igual |
+
+**Recomendación:** (a), solo el tamaño del corte, que es el de la pregunta, con la comprobación
+previa del testigo y como mucho dos o tres intentos. Si no sale, (c), sin insistir. Con (c), lo que
+los datos apoyan: en PostgreSQL, C-28 ayuda en documentos y en auditoría con pocas y ninguna; en
+MariaDB, que es producción hasta el corte, no ayuda en documentos ni en auditoría con muchas (sí en
+auditoría con pocas y ninguna). Entraría solo por el camino de PostgreSQL o después del corte, como
+estaba decidido (0.21).
+
 ## 5. CA-21: la suite en GitHub (CMP-13, depende de `chore/ci-runner-propio`)
 
 La rama no está fusionada y corre la suite en **MySQL 8.4**, no en SQLite como dice la spec. Cuando
@@ -686,6 +902,7 @@ a `main`. Ojo: ese PR lleva todo lo que `develop` tenga y `main` no (hoy, parte 
 | **El `ALTER ROLE` del JIT en el RDS:** no se ha probado allí; tampoco se sabe si el RDS trae el JIT activo | La migración avisa y sigue; la guía manda comprobar `show jit`. Por confirmar con AWS |
 | **El planificador estima mal las búsquedas** (1250 filas donde hay 12) y elige el índice de fechas en una lista paginada. **Se buscó en todas las listas** (CMP-12, término de 5 a 20 filas; componentes no, tiene 6) **y solo apareció en auditoría**; las demás no pasan de 1 s. Puede aparecer en otra cuando crezca su tabla | CMP-15 volvió a medir las pantallas con el volumen de producción, también con pocas coincidencias, y cumplen (`tasks-entrega-1.md`, «Rapidez de búsqueda») |
 | `Marcador` (`ultimaDe`, `vecina`) y `Novedades::entradaDe` eligen una marca por `marcada_at` sin desempate: con dos marcas a la misma hora, cada motor puede elegir una distinta | No son listas (fuera de CA-37) y deciden reglas de turnos: no se tocan aquí. Candidato C-25 de la spec (v0.18) |
+| **Las tandas de CMP-15 no corrieron a la misma velocidad:** en auditoría, PostgreSQL costó unos 24 ns por carácter en la tanda de la base de producción simulada y unos 42 en la de la inventada (las dos consultas en serie) | El veredicto de CMP-15 compara dentro de la misma corrida, como fijaba la regla: **no cambia**. Las cifras absolutas sí dependen de la corrida; por eso la medición de crecimiento (§4) agrega un testigo de velocidad |
 | La búsqueda nueva no usa índices; crece con las filas (`documentos`, unas 1.000 por día). Al corte tendría unas 73.000 a 89.000, por encima de lo medido (spec, «Contradicciones y riesgos») | Medida con el volumen de producción (CMP-15): cumple. Índices o contar y paginar, después del corte (C-28, C-29) |
 | Un `like` nuevo directo sobre columnas con la intercalación vuelve a ser lento, y ni SQLite ni los datos de demostración lo muestran | La macro, su prueba estática y `docs/COMPATIBILIDAD-MOTORES.md` |
 | En PostgreSQL, «¡» y «!» se encuentran entre sí al buscar, como «é» y «e»; en MariaDB no | Diferencia conocida |
