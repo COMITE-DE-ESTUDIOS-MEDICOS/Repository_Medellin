@@ -1,0 +1,447 @@
+# DOC-39, entrega 4 «Documenta en AWS»: plan
+
+> **Aprobada (lo comunica José, 2026-12-28)**, spec v0.24. Se construye. Nada de este plan autoriza a
+> operar en el VPS, en AWS ni en GitHub: esos pasos los da José. Parte depende de una enmienda a la
+> constitución que está **propuesta y sin escrito de Edwar** (§10).
+
+| | |
+|---|---|
+| Spec | [spec.md](spec.md) v0.24, §4-B, §4-C y §4-D. PA-34, 35, 41, 47 y 48 resueltas |
+| Tareas | [tasks-entrega-4.md](tasks-entrega-4.md) (prefijo `AWS-`) |
+| Criterios | CA-12, CA-29, CA-48, CA-49, CA-50 y CA-55 |
+| Fuente del código | DOC-40, commit `ef76bff` (rama `ensayo/aws`, sin push). **No se fusiona: se rehace** |
+| Base | Rama `feature/doc39-entrega4-aws` desde `714cf68` (entrega 3 con PA-36 unida). PR en orden 1, PA-36, 3, 4, 2 y 5 |
+| Fecha | 2026-12-28 |
+
+Sin migraciones, sin paquetes nuevos de Composer, sin Policies ni permisos nuevos, sin acciones de
+auditoría nuevas y sin cambios en `Componente::REGLAS`. Sin vistas, manual ni `CHANGELOG.md`: los
+usuarios no deben notar nada. Dos claves nuevas en `config/repositorio.php` (§3).
+
+## 1. Qué se construye
+
+| Pieza | Qué es | CA |
+|---|---|---|
+| Imagen de producción | `docker/produccion/`: PHP 8.3 con Apache, ARM64, sin siembra ni migración al arrancar | CA-48, CA-49 |
+| `/health` | Comprueba base y archivos; el balanceador sigue usando algo que no dependa de ellos | CA-48 |
+| `trustProxies` | La red del balanceador, como dato del ambiente | CA-48, CA-06 |
+| Despliegue | Flujo de GitHub que asume un rol de AWS por OIDC, sin llaves | CA-49 |
+| Tareas programadas | Servicio aparte con `schedule:work`, **con cero tareas hasta después del corte** | CA-12 |
+| Aviso de la pasada de archivos | El guion publica una señal; AWS alarma si no llega | PA-41 |
+| Monitoreo mínimo | Alarmas de AWS (configuración, no código) | CA-12, CA-48, CA-50 |
+
+## 2. Qué se trae de DOC-40 y qué no
+
+Se aplica el cambio, no se sobrescribe el archivo, y no se copian comentarios que nombran el ensayo.
+Se lee con `git -C C:\laragon\www\Repository_Medellin_ensayo show ef76bff:<archivo>`.
+
+| Pieza de DOC-40 | Destino | Cómo | CA | Tarea |
+|---|---|---|---|---|
+| `docker/ensayo/Dockerfile`: etapas `composer`, `vendor`, `assets` y extensiones `intl`, `zip`, `gd` (jpeg, webp, freetype) | **Se rehace** en `docker/produccion/` | Misma idea de etapas. La final es `php:8.3-apache`, sin compiladores ni paquetes `-dev`; suma `pdo_mysql` (CA-48) y `opcache`; sin `postgresql-client` | CA-48, CA-49 | AWS-05 |
+| `entrypoint.sh`: exigir `APP_KEY` y `DB_HOST`; `DB_NAME`, `DB_USER`, `S3_BUCKET` y `AWS_REGION` traducidas a las de Laravel | Se rehace | Se trae la comprobación y la traducción | CA-48 | AWS-05 |
+| `entrypoint.sh`: `APP_DEBUG=false`, `LOG_CHANNEL=stderr`, hora de Bogotá | Se rehace | `APP_ENV=production` y `APP_DEBUG=false` fijos | CA-48 | AWS-05 |
+| `entrypoint.sh`: espera sin fin a la base y `migrate` al arrancar | **No entra** | Las migraciones son un paso del despliegue (§4) | CA-49 | AWS-06 |
+| `entrypoint.sh`: siembra de demostración | **No entra** | Producción nunca siembra | CA-49 | AWS-05 |
+| `php -S` en el puerto 8080 | **No entra** | Apache, en el mismo puerto 8080 | CA-48 | AWS-05 |
+| `ensayo.ini` (64M, `memory_limit` 512M) | **No entra** | Límites propios (§5.1): 64M no deja pasar una tanda de 150 MB | CA-48 | AWS-05 |
+| `.dockerignore` | Se trae y se amplía | Suma `bootstrap/cache/*.php` y `VERSION` local si no la escribió el flujo | CA-49 | AWS-05 |
+| `bootstrap/app.php`: `health: '/health'` | **Se rehace** | `/up` se queda como está y `/health` es una ruta propia que sí mira base y bucket (§5.2) | CA-48 | AWS-01 |
+| `bootstrap/app.php`: `trustProxies` con la red del balanceador escrita | Se rehace | La red va en una variable del ambiente; vacía, no se confía en nadie | CA-48 | AWS-02 |
+| `docker/ensayo/LEEME.md` y `compose` | No entran | Son del piloto local | | |
+| `despliegue-paso-a-paso.md` | No se copia | Se toman la cuenta de conexiones (§2.3) y las tres trampas; lo demás es del servidor viejo | CA-50 | AWS-08 |
+| `ArranqueTest` (ejecuta el `entrypoint` con `php` falso) | Se rehace | Para el `entrypoint` de producción | CA-48, CA-49 | AWS-05 |
+
+## 3. Archivos que se tocan
+
+| Archivo | Qué | Por qué |
+|---|---|---|
+| `docker/produccion/Dockerfile`, `entrypoint.sh`, `apache.conf`, `php.ini`, `vulnerabilidades-aceptadas.txt` | Nuevos | La imagen |
+| `.dockerignore` | Nuevo en esta base | Que no entren `.env`, pruebas ni archivos de `storage` |
+| `bootstrap/app.php` | Ruta `/health` fuera del grupo `web` y exceptuada del mantenimiento | No debe abrir sesión en la base |
+| `app/Http/Controllers/SaludController.php` | Nuevo | La comprobación |
+| `app/Providers/AppServiceProvider.php` | `TrustProxies::at(…)` y `withHeaders(…)` | Se lee de la configuración, también en caché |
+| `config/database.php` | Tiempo máximo de conexión de 5 s en PostgreSQL | `/health` no debe quedarse esperando |
+| `config/repositorio.php` | `proxies_confiables` (`PROXIES_CONFIABLES`, vacío) y `programador.salida` (`PROGRAMADOR_SALIDA`, `/dev/null`) | Lo que cambia entre servidores es dato |
+| `routes/console.php` | `onOneServer()`, candados que vencen en minutos, señal de éxito y fallo, salida configurable y `miniaturas:generar` con error si no lee ninguna | §5.4 |
+| `app/Console/Commands/PendientesProgramador.php` | Nuevo, solo lectura | Contar antes de encender (§5.4) |
+| `bin/subir-archivos-s3.sh` y `docs/ARCHIVOS-S3.md` | Señal de pasada correcta | PA-41 |
+| `bin/revisar-vulnerabilidades.php` | Nuevo | La decisión sobre Inspector y las aceptadas, probada en local |
+| `.github/workflows/aws.yml` | Nuevo | El despliegue. **`deploy.yml` y `bin/deploy.sh` no se tocan** |
+| `docs/DESPLIEGUE-AWS.md` | Nuevo | Variables, permisos, alarmas, encendido y vuelta atrás, sin valores |
+| `tests/Feature/Aws/` | Nuevo | Las pruebas |
+
+**En el VPS y en el servidor de pruebas** no se confía en ningún proxy sin las variables nuevas y
+`/health` pasa a responder. **Lo de `routes/console.php` sí aplica donde corra cron:** `onOneServer`,
+los vencimientos y la línea de fallo. La línea de éxito se anota solo si `PROGRAMADOR_SALIDA` está
+puesta: `derivaciones:recordar` sumaría unas 1.440 líneas al día al registro de esos servidores.
+
+## 4. Despliegue desde GitHub (PA-35)
+
+**Cómo entra a AWS.** El flujo pide a GitHub un testigo (`id-token: write`) y asume un rol con
+`aws-actions/configure-aws-credentials`. No se guarda ninguna llave. El rol solo lo puede asumir este
+repositorio desde la rama permitida (`repo:<organización>/<repositorio>:ref:refs/heads/main`). El rol,
+la región, los nombres del grupo de contenedores y de los servicios y **las subredes y el grupo de
+seguridad de la tarea suelta** son **variables del repositorio**, no texto del archivo. Las acciones de
+terceros van **fijadas por commit**, no por etiqueta.
+
+**Pasos del flujo**, uno a la vez (`concurrency`):
+
+1. Descargar con la historia completa, calcular `VERSION` como `bin/deploy.sh` y correr
+   `composer audit` sobre el `composer.lock`.
+2. Las etiquetas por commit no se sobrescriben: **si la del commit ya está en el registro, se saltan
+   los pasos 3 y 4** (así se puede repetir el flujo sobre el mismo commit).
+3. Construir la imagen ARM64 (runner ARM si el plan de GitHub lo da; si no, con emulación, más lenta).
+4. Subirla al registro de AWS (ECR) con la etiqueta del commit.
+5. **Esperar el resultado de Inspector** (P4-19) y leerlo. **Se detiene** si no hay resultado o si hay una
+   alta o crítica, de la imagen o de `composer audit`, que no esté en `vulnerabilidades-aceptadas.txt`
+   (identificador, razón, quién y fecha). Las altas las acepta José; las críticas, además Edwar (CA-49).
+   Con Inspector el estado de la revisión en ECR queda en `ACTIVE`, no en `COMPLETE`: el flujo no usa la
+   espera de la revisión básica (se confirma en la primera corrida).
+6. Registrar una revisión nueva de cada definición de tarea cambiando **solo la imagen**. Variables y
+   secretos los administra AWS, no el repositorio.
+7. Correr una tarea suelta con `php artisan migrate --force` y **leer su código de salida**. Si falla,
+   se detiene y sigue corriendo la versión anterior.
+8. Actualizar el servicio web y el del programador, **sin tocar cuántas tareas tiene cada uno**.
+9. Esperar a que queden estables y que el balanceador las vea sanas. Pedir `/health` desde fuera solo
+   donde la entrada es pública (en el ensayo no: §7).
+10. **Con la versión ya en servicio, y solo si la variable del repositorio `AWS_ANUNCIAR_VERSION` vale
+    `si`**, `php artisan avisos:version` como tarea suelta. Si falla, el despliegue no se detiene, como
+    hoy en `bin/deploy.sh` (`|| true`).
+
+**El anuncio queda apagado hasta después de la copia del corte.** Con una versión que no es beta y su
+sección en `CHANGELOG.md`, `avisos:version` crea la fila en `avisos` aunque no haya ningún usuario
+(`app/Services/Avisos.php`). Si eso pasa en la base de producción antes de copiar, `datos:copiar` se
+niega: «El destino no está vacío (tablas con datos: avisos)». La variable la pone José cuando la copia
+esté verificada.
+
+**Lista previa del corte** (entrega 5): antes de copiar, **el destino está vacío**: solo migrado, sin
+filas en `avisos` ni en las demás tablas que se copian, y sin que nadie haya entrado ni corrido
+comandos que escriban. `datos:copiar` lo vuelve a comprobar, pero en la ventana ya es tarde.
+
+**Cuándo corre.** Antes del corte, a mano o al publicar la rama de ensayo `ensayo/aws-4` (P4-2; la
+publica José, con un rol que admite esa rama, y antes del corte se le quita). **Esta entrega no le pone el
+disparo por `push` a `main`:** lo agrega COR-08, de la entrega 5, en un solo cambio con el fin del
+despliegue al VPS, que **no se fusiona hasta el corte** (CA-53; P4-20). Imagen ARM64 con emulación si no
+hay runner ARM y tarda menos de 20 minutos; si no, x86 (P4-4).
+
+**Migraciones.** Corren con la versión anterior atendiendo: deben ser compatibles con ella. Una que no lo
+sea (P4-22, aceptada): la señala `qa`, la decide José, **se apaga el flujo automático antes de fusionar y
+se despliega a mano en mantenimiento**. Choca con el principio VIII y se reporta, no se resuelve (§10).
+Solo importa desde que COR-08 esté fusionado, y en las dos semanas de vuelta atrás no entran migraciones.
+
+**Si la cuenta no permite OIDC** (no se puede crear el proveedor de identidad en IAM):
+1. pedir a quien administra la cuenta que lo cree una vez; es una sola por cuenta;
+2. si no puede, un usuario de IAM que solo sepa subir la imagen y desplegar, con sus llaves en los
+   secretos de un ambiente de GitHub y cambio cada 90 días (PA-35). En el flujo cambia solo el paso de
+   credenciales. No se construye hasta saber que hace falta.
+
+## 5. Cómo se construye
+
+### 5.1 La imagen
+
+Una sola imagen para tres usos, según la orden: web (Apache), programador (`schedule:work`) y la tarea
+suelta del despliegue y del corte (`migrate`, `miniaturas:generar`, `datos:copiar`).
+
+- **Apache con `mod_php`**, el mismo de producción hoy (P4-1). La imagen `php:8.3-apache` no sirve tal
+  cual: `mod_rewrite` activado, `DocumentRoot` en `public/` con `AllowOverride All` (sin eso
+  `public/.htaccess` no hace nada) y puerto 8080. Como el `entrypoint` corre `config:cache` como
+  `root`, después deja `storage` y `bootstrap/cache` con escritura para `www-data`.
+- **Sin registro de acceso de Apache.** Por defecto esa imagen lo manda a la salida, o sea a
+  CloudWatch, y las direcciones llevan los códigos de los enlaces (`/t/`, `/d/`, `/c/`, `/s/`,
+  `/enviar/`), que valen como contraseñas, firmas de enlaces y búsquedas con nombre o cédula (`?q=`,
+  `?cedula=`). Se quitan todos los `CustomLog`, también el `other-vhosts-access-log` de la imagen. El
+  registro de errores va sin el `Referer` (`ErrorLogFormat` propio). Lo que hizo cada quien lo dice la
+  auditoría; los fallos, las métricas del balanceador.
+- `entrypoint.sh`: se detiene con un mensaje claro si falta `APP_KEY`, `APP_URL`, la base, el bucket
+  o la región, o si `REPOSITORIO_DISCO` no es `s3` (en Fargate el disco se pierde). Genera
+  `config`, `route` y `view:cache` **al arrancar** (nunca al construir: dejaría valores dentro de la
+  imagen) y ejecuta la orden con `exec`.
+- Variables que pone la tarea: `APP_MAINTENANCE_DRIVER=cache` y `APP_MAINTENANCE_STORE=database`
+  (con `file`, el mantenimiento solo afectaría a un contenedor), `SESSION_SECURE_COOKIE=true`,
+  `DB_SSLMODE=require` (CA-25) y `PROXIES_CONFIABLES`.
+- El `entrypoint` respeta un `DB_CONNECTION` ya puesto: la tarea que compara contra el clon usa
+  `mariadb`. Con argumentos (`entrypoint.sh php artisan …`) corre la orden con las variables traducidas.
+- **Secretos** (`APP_KEY`, contraseña de la base y los tres de Authentik): del almacén de secretos de AWS,
+  nunca en la imagen, el repositorio ni GitHub. Producción usa **la misma `APP_KEY` de hoy**, puesta a mano
+  (CA-48). El ensayo de esta entrega, sin datos reales, usa una propia; en los ensayos reales va la de
+  producción en un secreto propio del ensayo (plan de las entregas 2 y 5).
+- **Límites:** `upload_max_filesize` algo por encima de 25 MB, `post_max_size` 170M (tanda de 150 MB),
+  `max_file_uploads = 50`, `memory_limit` 512M, `max_execution_time` 120 como punto de partida (subir
+  50 archivos a S3 puede pasar de los 30 s de fábrica; se mide). `display_errors` apagado.
+- **Procesos:** `MaxRequestWorkers 20` por tarea (con 150 por defecto no alcanzan las conexiones) y
+  `KeepAlive Off`, para que el balanceador no deje ocupados los 20 sin trabajo.
+- Los registros de la aplicación salen por `stderr` a CloudWatch. Al detenerse, Apache intenta terminar
+  lo que atiende, pero **Fargate corta a los 30 s** (se puede subir a 120): un despliegue puede cortar
+  una descarga larga de ZIP que no alcance a terminar mientras el balanceador drena la tarea.
+
+La aplicación no encola trabajos, no usa las subidas temporales de Livewire y no envía correos: no hay
+trabajador de cola, ni disco compartido entre tareas, ni correo que configurar.
+
+### 5.2 `/health` (CA-48)
+
+- `/up` (el de Laravel, sin cambios): responde si la aplicación arranca. **Es el que usa el
+  balanceador** para reemplazar tareas (P4-3).
+- `/health`: una consulta `select 1`, con tiempo máximo de conexión de 5 s (hoy la base no tiene
+  ninguno), y preguntar al disco configurado por un archivo que no existe con **`exists()`, no
+  `fileExists()`**: `exists()` además lista, y así un bucket que falta también da error (se prueba).
+  Un acceso negado o sin respuesta también lanza error. Responde `200 ok` o `503`, **sin ningún
+  detalle**; el motivo queda en el registro. Sin sesión, sin auditoría, abierto en mantenimiento. La
+  alarma la vigila.
+- Si el balanceador usara `/health`, una caída de S3 haría que AWS matara y volviera a crear todas
+  las tareas, también las pantallas que no tocan archivos.
+- No comprueba la llave de cifrado del bucket: eso lo ve CA-44 al abrir un archivo.
+- Es público, **sin límite de peticiones** (el límite de Laravel escribe en la base que se quiere
+  comprobar), y cada visita consulta la base y S3. Si hace falta frenarlo, en el cortafuegos.
+
+### 5.3 `trustProxies`
+
+Sin esto, detrás del balanceador los enlaces firmados salen en `http`, y **todas las visitas tienen la
+IP del balanceador**: la auditoría quedaría mal y los límites de la vía pública (20 consultas por
+minuto por IP) frenarían a todo el mundo a la vez. Se confía solo en la red de
+`PROXIES_CONFIABLES` y en los encabezados del balanceador de AWS (`X-Forwarded-For`, `Port` y
+`Proto`), como el ensayo.
+
+### 5.4 Tareas programadas (CA-12, PA-48)
+
+**Se construyen y quedan apagadas:** el servicio del programador existe con **cero tareas**. Encender
+es pasarlo a una; el despliegue no cambia ese número. No hay interruptor en el código. El cron del VPS
+sigue apagado (PA-32) y se queda apagado: así nunca corren en los dos sitios.
+
+En `routes/console.php`, a las cuatro:
+
+- `onOneServer()`, por si alguna vez hay dos programadores;
+- `withoutOverlapping(minutos)`. **Hoy vence a las 24 horas:** si AWS detiene el contenedor a mitad de
+  una tarea, el candado queda en la base y la tarea no vuelve a correr en un día, sin avisar. El
+  vencimiento debe ser mayor que la corrida más larga (si no, corren dos a la vez, contra CA-12):
+
+  | Tarea | Cada | Vence a los |
+  |---|---|---|
+  | `derivaciones:recordar` | minuto | 10 min |
+  | `turnos:revisar-entradas` | 15 min | 10 min |
+  | `turnos:cerrar-abiertas` | hora | 30 min |
+  | `miniaturas:generar` | 10 min | 60 min |
+
+  Son de partida: **la corrida más larga medida no debe pasar de la mitad**. `miniaturas:generar` a
+  mano no toma ese candado: la primera pasada va **antes** de encender;
+- al terminar bien o mal, una línea en el registro con el nombre de la tarea (sin datos). Con eso hay
+  una alarma por tarea si pasa demasiado sin éxito;
+- `miniaturas:generar` hoy sale bien aunque no pueda leer ninguna foto, y la alarma no saltaría: debe
+  salir con error si ninguna de las que intentó se pudo leer;
+- la salida de cada una va hoy a `/dev/null`, así que sus errores se perderían: `PROGRAMADOR_SALIDA`
+  la lleva al registro del contenedor. Que se pueda escribir ahí se ve al correrlo en AWS (P4-14).
+
+El servicio se despliega sin solapar (primero detiene y después arranca) y con proceso de inicio,
+para que la señal de parada llegue.
+
+**Encender, después del corte, en este orden:**
+
+1. `php artisan miniaturas:generar` como tarea suelta, hasta que termine (lee todas las fotos; su
+   duración se mide con la copia, en J25-9 de las entregas 2 y 5) (C-14).
+2. `php artisan programador:pendientes` (nuevo, solo lectura): cuántos casos vencidos sin aviso y
+   cuántas entradas abiertas ya vencidas hay. Sin nombres ni cédulas.
+3. **Avisar a Coordinación** con esas cifras, por fuera de la aplicación (P4-6). Revisar turnos y
+   novedades desde el 11-nov (PA-32).
+4. Pasar el servicio a una tarea, encender las alarmas y mirar la primera hora.
+
+Se encienden **a más tardar la primera semana después del corte** (PA-48); el aviso a Coordinación sale por
+el canal de siempre de José o Edwar (P4-6). Abrir no espera a CA-12. **En el ensayo se encienden un rato y
+vigiladas** (P4-14), con datos de demostración o inventados, **nunca con la copia real** (CA-51).
+
+Al encender salen de golpe todos los avisos de casos vencidos y se cierran todos los turnos abiertos
+vencidos. «No registró entrada» solo mira las últimas 24 horas: lo anterior no se reconstruye, y **esos
+avisos no los cuenta `programador:pendientes`**: también salen en la primera corrida.
+
+### 5.5 Aviso de la pasada de archivos (PA-41)
+
+El guion, **solo si las tres carpetas subieron bien**, publica un dato en CloudWatch
+(`aws cloudwatch put-metric-data`, espacio `Documenta`). La alarma salta si pasan 26 horas sin ese
+dato: cubre «falló» y «dejó de correr» con una sola regla. La identidad del VPS necesita ese permiso,
+limitado a ese espacio. Si publicar falla, la pasada lo anota.
+
+Es CA-55: **mientras la pasada nocturna esté instalada**, 26 horas sin una correcta dan alerta. Hoy **no se
+instala** (PA-43, abierta: `root` o `www-data`; plan de las entregas 2 y 5 §4.4). La señal va en el guion
+corra quien corra. La alarma se apaga después de la última pasada, en la ventana del corte.
+
+### 5.6 Monitoreo mínimo (PA-34, CA-29)
+
+Sin Redis, Prometheus ni Grafana. Alarmas de AWS, a un canal por correo (las direcciones no van al
+repositorio):
+
+| Qué | Señal |
+|---|---|
+| Sitio caído | `/health` desde fuera y tareas sanas en el balanceador |
+| Errores | Respuestas 5xx y líneas de error en el registro (también las de `/health`) |
+| Tareas programadas | Sin éxito en: derivaciones 15 min, entradas 1 h, miniaturas 1 h, cierre de turnos 3 h. Encendidas, **la falta de datos cuenta como falla**. **Apagadas mientras no esté encendido el programador** |
+| Pasada de archivos | §5.5 |
+| Base | Encendida, espacio libre y conexiones (la instancia es compartida: las cifras son de las dos aplicaciones) |
+| Gasto | Alerta sobre el presupuesto compartido (CA-50) |
+
+**Qué sale en los registros:**
+
+- Apache: sin registro de acceso (§5.1).
+- Balanceador: **sus registros de acceso quedan apagados** (guardan la dirección completa).
+- Cortafuegos web, si lo hay: **sin registro y sin muestras de peticiones**; si se necesita registro,
+  ocultando la ruta, la cadena de consulta, `Cookie` y `Referer`.
+- Errores de la aplicación: un error de la base incluye los valores de la consulta, **con cédulas**.
+  Quedan en AWS 30 días, con acceso restringido, **sin enmascarar** (excepción de la spec §10).
+
+**Esto es CA-29** (cambiado en la 0.24; pendiente del escrito de Edwar): alarmas sobre producción por
+correo; sin registro de direcciones visitadas; errores **30 días** y solo para quien administra AWS y José,
+como excepción al enmascarado hasta que DOC-32 lo resuelva (P4-9, P4-16). Grafana y el servidor de
+pruebas, después.
+
+### 5.7 PA-35, PA-36 y CA-50
+
+- La revisión de vulnerabilidades va en el flujo (§4, pasos 1 y 5). Los 24 hallazgos altos del ensayo se
+  atacan con la imagen base al día y sin herramientas de compilación; lo que no tenga arreglo en
+  Debian se acepta por escrito (P4-7).
+- CA-50 es configuración de la base y de AWS (§7).
+
+### 5.8 El primer usuario y los datos inventados del ensayo
+
+La imagen de producción no siembra al arrancar ni al desplegar, y el ensayo lleva la base vacía y los
+tokens de Authentik vacíos: sin un paso a mano no hay quién entre.
+
+- En J4-7, AWS corre **una vez, como tarea suelta**, `entrypoint.sh php artisan db:seed --force` sobre la
+  base propia de ese ensayo (`<base_imagen>`, nunca `<base_prod>`, `<base_prod_2>` ni un destino de
+  copia). `DatabaseSeeder` no usa paquetes de desarrollo y deja el superadministrador de demostración,
+  Inclusión Social y Calle.
+- Se entra por el **formulario propio** (la entrada de emergencia del superadministrador), sin Authentik.
+  La contraseña de ese usuario está escrita en el repositorio: vale porque solo entra quien prueba
+  (J4-3). La base se borra al terminar el ensayo.
+- Lo demás, **inventado**, desde las pantallas: personas, documentos, fotos, un turno abierto y un caso
+  de derivación. Los sembradores de demostración que se niegan en producción no se usan.
+- AWS-09 comprueba antes, en local, que esa orden corre dentro de la imagen.
+
+## 6. Criterios, pruebas y dónde se verifican
+
+| CA | En local | En GitHub | En el ensayo de AWS | Al corte o después |
+|---|---|---|---|---|
+| CA-12 | `ProgramadorTest`, `PendientesTest`; las pruebas de cada tarea, en PostgreSQL | | Un rato, vigiladas, sin la copia real | Encendido (§5.4). **Aquí se cierra** |
+| CA-29 | La guía | | Provocar cada alarma | Alarmas activas sobre producción |
+| CA-48 | `SaludTest`, `ProxiesTest`, `ArranqueTest`, `ImagenTest`; la imagen corriendo en local (AWS-09) | La imagen ARM64 se construye | 300 archivos en varias tandas, ZIP grandes, `https`, IP real, quitar base y bucket | |
+| CA-49 | `FlujoAwsTest`, `VulnerabilidadesTest` | Despliegue con el rol; una vulnerabilidad sin aceptar detiene | Desplegar dos veces y volver | Informe antes de abrir |
+| CA-50 | | | La cuenta de Documenta no abre PQRSD ni al revés; restaurar | Alerta de gasto activa |
+| CA-55 | `test_ca55_la_pasada_avisa_solo_si_todo_subio` | | La alarma salta sin dato | Se apaga tras la última pasada |
+
+**En local se puede casi todo:** `aws` y `php` falsos, un doble de S3 y `docker` en este equipo, con el que
+ya se probó la imagen del ensayo 3 (la construye la sesión principal; los agentes no corren `docker`).
+**Solo se ve en J:** el flujo de GitHub y el OIDC, ARM64 de verdad, Inspector, S3 y sus permisos, el
+balanceador, los candados con dos tareas y las alarmas.
+
+## 7. Lo que hace quien administra AWS (no es código)
+
+- Proveedor OIDC de GitHub y el rol de despliegue: subir al registro, **consultar las etiquetas y leer
+  los hallazgos** de la revisión (también los de Inspector, si se usa), registrar y **describir**
+  definiciones, correr la tarea suelta y **describir tareas** (código de salida), actualizar y
+  **describir servicios**, ver la salud del balanceador y pasar **solo** los roles de esas tareas.
+- **Dominio, DNS y certificado TLS**, del ensayo (con el subdominio para probar con celular) y de
+  producción, y **redirección de HTTP a HTTPS** en
+  el balanceador (P4-18).
+- **Ensayo** (§4-E, CA-51): entra solo quien prueba; `AUTHENTIK_API_TOKEN` y
+  `AUTHENTIK_PASSWORD_TOKEN` **vacíos** (el clon no escribe en el Authentik de producción); base y
+  bucket de ensayo. Como GitHub y una comprobación externa no entran, el flujo del ensayo se queda con
+  la salud del balanceador, y `/health` lo pide quien prueba; la alarma se ensaya con la línea de
+  error que deja en el registro.
+- **DNS:** lo administra José desde Hostinger: registros de validación del certificado, subdominio del
+  ensayo y el cambio del corte.
+- Inspector activado sobre el registro de imágenes.
+- Registro de imágenes con revisión de vulnerabilidades y etiquetas que no se sobrescriben.
+- Servicio web (puerto 8080, balanceador con `/up`, reversión automática de un despliegue fallido) y
+  servicio del programador con **cero tareas**, sin solapar al desplegar y con proceso de inicio.
+- Rol de la tarea (el de la entrega 3), sin llaves; salida hacia S3 y Authentik.
+- Secretos y variables de la tarea; `APP_KEY` puesta a mano (en el ensayo de esta entrega, una propia del
+  ensayo).
+- Balanceador: HTTPS, espera por encima del ZIP más grande medido (PA-30). Si hay cortafuegos web
+  (WAF), que no rechace las cargas de 150 MB.
+- Base: cuenta y base propias sin acceso a las de PQRSD, límite de conexiones para la cuenta,
+  respaldos y **procedimiento de restauración probado** (restaurar en una instancia aparte y sacar
+  solo la base de Documenta). Respaldos de los archivos: versiones del bucket, probadas restaurando.
+- Identidad del VPS: ampliar a `usuarios-hc/*` y `cierres/*` (P-1 del plan de la entrega 3) y permitir publicar la señal (§5.5).
+- Alarmas, canal, plazo de los registros y alerta de gasto.
+
+**Conexiones.** 20 por tarea web, unas 5 del programador y 5 a mano. Con dos tareas, 50; **durante un
+despliegue puede haber cuatro tareas, 90**. La cuenta de la guía de DOC-40 (41 por instancia, o 79 con
+pruebas y producción de Documenta en la misma) no incluye a PQRSD: lo que cabe es `max_connections`
+**menos lo que use PQRSD** y las reservadas (PA-37). Se limita cuántas tareas extra arranca el
+despliegue. Cuántas tareas web y de qué tamaño, y su costo: P4-17.
+
+## 8. Orden de despliegue y ramas
+
+1. Construir en `feature/doc39-entrega4-aws` (desde `714cf68`), con `qa` antes de cada commit local. El
+   primer commit lleva la spec v0.24 y los planes y tareas.
+2. A `develop` cuando José lo pida, después de PA-36 y de la entrega 3, con commit de fusión: en el
+   servidor de pruebas se comprueba que nada cambió (no corre la imagen: eso se ve en AWS).
+3. Ensayo de AWS desde `ensayo/aws-4` (P4-2). No necesita `main`, sí un `push` autorizado y J4-1 a J4-3.
+4. A `main` cuando Edwar desbloquee (DOC-35 y DOC-37). **Esa noche, antes de fusionar, José saca a mano un
+   snapshot del VPS y comprueba que aparece** (paso J25-15 de las entregas 2 y 5; lo de no sacarlo con
+   bases temporales creadas es propuesta pendiente de José, PA-52). Hasta entonces AWS no puede ser
+   producción.
+
+Las entregas 2 y 5 siguen en `feature/doc39-entregas-2-y-5`, desde la punta de esta.
+
+## 9. Riesgos y vuelta atrás
+
+| Riesgo | Qué se hace |
+|---|---|
+| `develop` → `main` sigue bloqueado al acercarse el corte | Sin `main` no hay corte. José ya avisó a Edwar |
+| El flujo de GitHub y la imagen ARM64 se prueban tarde | La imagen corre antes en local (AWS-09); primera corrida apenas haya J4-1 a J4-3 y `push` autorizado |
+| Construir ARM64 con emulación tarda mucho y gasta minutos | Runner ARM; si no, medir y decidir (P4-4) |
+| 20 procesos no alcanzan en el cambio de turno o con varios ZIP a la vez | Medir en el ensayo; sumar tareas antes que procesos (ojo con las conexiones) |
+| Durante un despliegue conviven dos versiones: una pantalla puede pedir estilos que la otra no tiene | Segundos; desplegar fuera del cambio de turno |
+| Candado o salida del programador no se comportan como se espera | Se ven en J4-7, con las tareas encendidas un rato |
+| Fargate corta a los 30 s (máximo 120) las descargas largas al desplegar | Subir a 120 y desplegar fuera de las horas de reportes |
+| Una migración incompatible se aplica sola con un `push` a `main` | P4-22: apagar el flujo y desplegar a mano (§4) |
+| Un aviso de versión en la base de producción antes de copiar detiene el corte | Anuncio apagado hasta después de la copia (§4) y destino vacío en la lista previa |
+| El programador con 0,5 GB no alcanza para miniaturas grandes | Medir; la primera pasada va aparte, con más memoria |
+| Tareas apagadas tras el corte: RN-20, RN-25 y RN-33 sin cumplirse | Fecha tope: la primera semana (PA-48) |
+| Edwar no escribe la enmienda o la rechaza | §10: se sabe qué partes se caen |
+| `/health` es público y toca la base y el bucket, también en el VPS | No devuelve nada; el costo por visita es mínimo |
+| DOC-37 cambia `bootstrap/app.php` o `routes/console.php` | Quien se fusione segundo resuelve y corre la suite |
+
+**Vuelta atrás.** Antes del corte producción no usa nada de esto: basta apagar los servicios de AWS.
+En AWS, un despliegue malo se revierte a la revisión anterior de la definición de tarea; si hubo una
+migración incompatible, es caso de restauración. El programador se apaga pasando a cero. El código en
+el VPS se revierte como cualquier otro cambio. Volver del todo al VPS después de abrir es de la
+entrega 5.
+
+## 10. La constitución: qué depende de la enmienda y qué no
+
+Está por encima de la spec; este plan no la resuelve.
+
+**Fila «Ambiente»** («Ubuntu + nginx + php-fpm»; la plantilla dice Docker). La entrega 4 construye Docker con
+Apache en Fargate. La enmienda está **propuesta y pendiente del escrito de Edwar** (P4-15).
+
+| Depende de la enmienda | No depende (sirve igual en un servidor) |
+|---|---|
+| AWS-05 (la imagen), AWS-06 (construir y desplegar contenedores), la parte de contenedores de AWS-08, J4-1 a J4-3 y J4-7 | AWS-01 (`/health`), AWS-02 (proxies, necesaria tras cualquier balanceador), AWS-03 y 04 (programador), AWS-07 (señal de la pasada) |
+| Y, de la entrega 5: la imagen del ensayo 2, el corte y COR-08 | El guion de la copia, la marca, la bajada de archivos |
+
+Construir en una rama no la contradice en lo publicado; **fusionar a `main` y abrir en AWS sin la enmienda
+sí**. Lo decide Edwar.
+
+**Fila «Base de datos»** («MySQL (pruebas en SQLite)») y **principio VII** (verificar contra MySQL). El
+destino de la imagen en producción es PostgreSQL. **Ninguna tarea de esta entrega depende de esa
+enmienda para construirse ni para ensayarse** (la imagen trae `pdo_mysql` y `pdo_pgsql`, y AWS-01 y 04
+se prueban en los tres motores). Depende de ella **usar este despliegue como producción**: la base de
+producción en PostgreSQL con datos reales, J4-9 y J4-8 (detalle en el §11 del plan de las entregas 2 y
+5). Tampoco se resuelve aquí.
+
+**Principio VIII** («`main` a producción, por GitHub Actions»): choca con P4-22 (una migración incompatible
+se despliega a mano). Solo afecta a cómo se opera después de COR-08 y a lo que AWS-08 documenta; ninguna
+tarea cambia de diseño. Se reporta, no se resuelve.
+
+## 11. Respuestas y lo que queda abierto
+
+**P4-1 a P4-22, respondidas** (José, 2026-12-28): todas como se propusieron, con Apache (P4-1), los errores
+30 días sin enmascarar y sin registros de acceso (P4-9, P4-16), el rato de programador en el ensayo (P4-14),
+`hosts` más un subdominio solo para el celular (P4-18) e Inspector (P4-19). Su contenido está en las
+secciones de arriba.
+
+| Abierto | Quién |
+|---|---|
+| Escrito sobre CA-29 (P4-10) y sobre la fila «Ambiente» (P4-15); la enmienda de «Base de datos» y VII (§10) | Edwar |
+| ¿La cuenta deja crear el proveedor OIDC? (P4-5) Si no, llaves de un usuario mínimo (§4) | AWS (José pregunta) |
+| Costo total y tamaño de las tareas (P4-17) | AWS (José pregunta) |
+| PA-37: presupuesto y límite de conexiones con PQRSD | Edwar |
+| PA-43: quién corre la pasada (no cambia AWS-07) | José |
+| Desbloqueo de `main` | Edwar |
