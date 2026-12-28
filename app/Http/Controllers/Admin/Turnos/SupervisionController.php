@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 /**
  * DOC-11 · Supervisión territorial: consultar y descargar lo que registra el
@@ -166,25 +167,33 @@ class SupervisionController extends Controller
             ]);
 
         $a = $this->analitica($request);
-        $ruta = Xlsx::libro(tempnam(sys_get_temp_dir(), 'superv'), [
-            'Supervisiones' => [self::ENCABEZADOS, $filas],
-            'Por dinamizador' => [
-                ['Cédula', 'Dinamizador', 'Visitas', 'Promedio criterios', 'Promedio global', 'Última visita'],
-                $a['dinamizadores']->map(fn ($d) => [$d['documento'], $d['nombre'], $d['visitas'], $this->nota($d['promedio']), $this->nota($d['global']), substr((string) $d['ultima'], 0, 16)]),
-            ],
-            'Por criterio' => [
-                ['Criterio', 'Promedio'],
-                $a['criterios']->map(fn ($c) => [$c['criterio'], $this->nota($c['promedio'])]),
-            ],
-            'Por supervisor' => [
-                ['Supervisor', 'Visitas', 'Promedio que da', 'Global que da'],
-                $a['supervisores']->map(fn ($s) => [$s->nombre, (int) $s->visitas, round((float) $s->promedio, 2), round((float) $s->global, 2)]),
-            ],
-            'Por nodo' => [
-                ['Nodo', 'Visitas', 'Promedio', 'Con incidencia relevante o crítica'],
-                $a['nodos']->map(fn ($n) => [$n['nodo'], $n['visitas'], $this->nota($n['promedio']), $n['relevantes']]),
-            ],
-        ]);
+        $ruta = tempnam(sys_get_temp_dir(), 'superv');
+
+        try {
+            Xlsx::libro($ruta, [
+                'Supervisiones' => [self::ENCABEZADOS, $filas],
+                'Por dinamizador' => [
+                    ['Cédula', 'Dinamizador', 'Visitas', 'Promedio criterios', 'Promedio global', 'Última visita'],
+                    $a['dinamizadores']->map(fn ($d) => [$d['documento'], $d['nombre'], $d['visitas'], $this->nota($d['promedio']), $this->nota($d['global']), substr((string) $d['ultima'], 0, 16)]),
+                ],
+                'Por criterio' => [
+                    ['Criterio', 'Promedio'],
+                    $a['criterios']->map(fn ($c) => [$c['criterio'], $this->nota($c['promedio'])]),
+                ],
+                'Por supervisor' => [
+                    ['Supervisor', 'Visitas', 'Promedio que da', 'Global que da'],
+                    $a['supervisores']->map(fn ($s) => [$s->nombre, (int) $s->visitas, round((float) $s->promedio, 2), round((float) $s->global, 2)]),
+                ],
+                'Por nodo' => [
+                    ['Nodo', 'Visitas', 'Promedio', 'Con incidencia relevante o crítica'],
+                    $a['nodos']->map(fn ($n) => [$n['nodo'], $n['visitas'], $this->nota($n['promedio']), $n['relevantes']]),
+                ],
+            ]);
+        } catch (Throwable $e) {
+            @unlink($ruta);
+
+            throw $e;
+        }
         $rango = collect([$request->input('desde'), $request->input('hasta')])->filter()->join('_');
 
         return response()->download($ruta, 'supervisiones'.($rango ? '_'.$rango : '').'.xlsx')->deleteFileAfterSend();

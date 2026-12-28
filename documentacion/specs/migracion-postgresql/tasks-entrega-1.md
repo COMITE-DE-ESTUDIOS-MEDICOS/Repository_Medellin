@@ -23,7 +23,7 @@ principal hace uno local por cada pasada de `qa` aprobada (plan §7).
 | CMP-13 | Flujo «Pruebas» con PostgreSQL 18 y MariaDB 10.11 (plan §5). **Bloqueada** hasta que `chore/ci-runner-propio` esté en `develop`; no detiene la entrega | CA-21, CA-16 | backend | Bloqueada |
 | CMP-14 | **JIT apagado** (plan §2, paso 3, «El JIT»). En `2026_12_26_000002`, solo `pgsql`: al final del `up()`, `alter role current_user in database <current_database()> set jit = off` por SQL dinámico (bloque `do`), dentro de su propio `DB::transaction` (punto de guardado) con el `catch` fuera: **sin permiso, avisa y sigue** (consola y `Log::warning`, con base, cuenta, la sentencia para un administrador y `show jit`). En el `down()`, `reset jit` de la misma forma, antes de `revertir()`. Siguen siendo dos migraciones (CA-32 y `test_ca32_…` sin cambios). **Pruebas, solo PostgreSQL:** `test_ca01_la_cuenta_de_documenta_busca_sin_jit`: quita primero el ajuste (`reset jit`; sobrevive a `migrate:fresh` y haría pasar la prueba sola), migra sin transacción abierta (forma de `DosProcesosTestCase`), comprueba en una **conexión nueva** que `show jit` es `off`, y que tras el `down()` de `000002` otra conexión nueva ya no tiene el ajuste en `pg_db_role_setting`. Debe fallar si se quita la sentencia (comprobarlo una vez). `test_ca01_sin_permiso_para_apagar_el_jit_la_migracion_avisa_y_sigue`: fallo provocado en esa sentencia (por ejemplo, `beforeExecuting` que ponga `transaction_read_only` dentro del punto de guardado); termina sin excepción, la intercalación queda aplicada y sale el aviso. **Guía:** la subsección del JIT en `docs/COMPATIBILIDAD-MOTORES.md`, con `show jit` (contenido en el plan). Tres suites con `--filter` y Pint. Tras CMP-12; no en paralelo con CMP-15 | PA-04; CA-01, 32 | backend | Hecha (2026-12-26), sin commit y pendiente de la qa final: `JitApagadoTest` (archivo nuevo); `Compatibilidad/` sin fallas en SQLite (58 pruebas, 25 omitidas), MariaDB (58, 9) y PostgreSQL (58, 1); Pint limpio. También sin superusuario. Una cuenta siempre puede cambiar sus propios valores: el fallo de la sentencia solo se puede provocar (solo lectura en la prueba; bloqueo del catálogo a mano) |
 | CMP-15 | **Medición de rapidez con la regla del plan §4** (fijada antes de medir): base nueva `documenta_medida_real` (53.500 documentos, 67.500 de auditoría, 37.500 marcaciones) y `documenta_medida` (referencia), en `doc39-pg` y `doc39-mariadb`; muchas, pocas y ninguna coincidencia; mediana de cinco; decide PostgreSQL con `max_parallel_workers_per_gather = 1` contra MariaDB con el volumen de producción (`= 0` y por defecto, referencia); JIT apagado y comprobado; equipo libre. Cada búsqueda: 1 s o menos, o como mucho 1,2 veces MariaDB. «En turno» sin buscar, en los dos motores (C-22). Llena las tablas de abajo. **Si no cumple, se detiene y queda escrito.** Ajusta los guiones de `storage/app/doc39-medicion/` (no se versionan). Tras CMP-14 | PA-04, CMP-12 de la spec | backend | Hecha (2026-12-26), sin commit y pendiente de la qa final: con el volumen de producción cumplen todas las búsquedas en los dos motores; con el inventado (referencia) tres no. Cifras abajo; crudos en `storage/app/doc39-medicion/resultado-cmp15-*.json` |
-| CMP-16 | **Medición de crecimiento (solo medir, sin código)**, con la forma de datos y la regla del plan §4, «Medición de crecimiento» (fijada antes de medir): bases nuevas `documenta_medida_corte` y `documenta_medida_6m` en `doc39-pg` y `doc39-mariadb`; documentos y carpetas, auditoría, «En turno» y marcaciones; testigo de velocidad; referencia de contar y paginar en una consulta (SQL a mano). Llena las tablas de «Medición de crecimiento», abajo, con las marcas «pasa de 1 s» y PA-04. Ajusta los guiones de `storage/app/doc39-medicion/` (no se versionan). Sin cambios en la aplicación ni en las bases de CMP-15. Tras CMP-15; con el equipo libre, nada en paralelo | ninguno: dato para que José decida (C-28) | backend | **Medida, sin corrida válida** (2026-12-26): las 9 del corte y las 3 de seis meses las descartó el testigo. Tablas llenas con cifras indicativas; falta decidir si se repite o se cambia el testigo |
+| CMP-16 | **Medición de crecimiento (solo medir, sin código)**, con la forma de datos y la regla del plan §4, «Medición de crecimiento» (fijada antes de medir): bases nuevas `documenta_medida_corte` y `documenta_medida_6m` en `doc39-pg` y `doc39-mariadb`; documentos y carpetas, auditoría, «En turno» y marcaciones; testigo de velocidad; referencia de contar y paginar en una consulta (SQL a mano). Llena las tablas de «Medición de crecimiento», abajo, con las marcas «pasa de 1 s» y PA-04. Ajusta los guiones de `storage/app/doc39-medicion/` (no se versionan). Sin cambios en la aplicación ni en las bases de CMP-15. Tras CMP-15; con el equipo libre, nada en paralelo | ninguno: dato para que José decida (C-28) | backend | **Medida, sin corrida válida** (2026-12-26): ni en la tarde (9 del corte, 3 de seis meses) ni de noche con el equipo libre (3 y 3) salió una; todas las descartó el testigo, que antes de medir, sin suites pero con `cai-scheduler-1` activo, ya variaba de 297 a 503 ms. Cifras indicativas abajo, en las dos tandas |
 
 **Pasadas de `qa`** (plan §6): 1 (CMP-01, 02 y 10), 2 (CMP-03 y 04), 3a (CMP-05 sola) y 3b
 (CMP-06, 07 y 08, commit `24a9d47`) y 4 (CMP-09 y 11), hechas. **Final:** CMP-14 y CMP-15, antes del commit y del PR, con las tres suites completas.
@@ -167,7 +167,8 @@ corte. Tiempos en ms.
 
 > **Ninguna corrida es válida según la regla del testigo** (plan §4, punto 8): 9 del corte y 3 de seis
 > meses, todas descartadas. **Las cifras de abajo son indicativas**, de corridas descartadas, y no
-> cumplen la regla. Falta decidir si se repite en otro momento u otro equipo, o si se cambia el testigo.
+> cumplen la regla. Se repitió de noche, con el mismo resultado: ver «Repetición nocturna
+> (2026-12-26)», más abajo. Falta que José decida qué hacer.
 
 Fecha, commit y condiciones: 2026-12-26, código de `b1bed15`, forma de datos del plan §4 (comprobada,
 igual en los dos motores), `show jit` = `off` desde conexión nueva, las mismas filas en MariaDB y en PostgreSQL
@@ -274,6 +275,120 @@ paréntesis en la última columna, el total de coincidencias.
 | Seis meses | Auditoría, muchas | 175 (265) | 558 (935) | 238 (260) | 255 (303) | sí (18273) |
 | Seis meses | Auditoría, pocas | 544 (586) | 506 (598) | 682 (1120) | 146 (291) | sí (13) |
 | Seis meses | Auditoría, ninguna | 577 (750) | 314 (321) | 696 (855) | 248 (294) | sí (0) |
+
+#### Repetición nocturna (2026-12-26)
+
+Pedida por José: de noche, sin suites ni otros agentes, sin cambiar la regla del testigo. Que no hubiera otros
+agentes lo garantizó la sesión principal; las muestras solo miran suites, `php.exe`, contenedores y consultas.
+
+> **Tampoco salió ninguna corrida válida:** 3 de 3 del corte y 3 de 3 de seis meses, descartadas por el
+> testigo. **Las cifras de abajo son indicativas.** El testigo no se sostuvo dentro del 15 % sin suites, pero
+> con el contenedor ajeno `cai-scheduler-1` activo, hasta cerca de un procesador (98 % al empezar las 20 tomas en
+> reposo, 53 % al terminar; aparece en 198 de las 218 muestras). Pararlo era una de las cosas que proponía la
+> opción (a) del plan, y no se hizo.
+
+**Condiciones.** Mismas bases, sin recargar: antes de medir se comprobó que forma, huella, `jit` = `off` y
+número de filas de cada búsqueda seguían iguales, y los dos motores iguales. Código de `b1bed15`. Esta vez
+el testigo se comparó contra **la primera toma del tamaño** (la del primer intento), como dice el plan.
+Cada corrida terminó completa. Plan de energía activo (solo lectura): «Equilibrado». De 19:20 a 20:52.
+
+**Testigo en reposo** (20 tomas cada 18 s, antes de medir; no son criterio), en ms: 469, 297, 482, 480,
+471, 315, 299, 370, 350, 369, 410, 458, 503, 326, 317, 453, 418, 367, 318, 330. Mínimo 297, máximo 503,
+mediana 370: de la menor a la mayor hay 1,7 veces. Al empezar, `cai-scheduler-1` marcaba 98 %, los demás
+contenedores ajenos menos de 1 %, CPU del equipo 14 % y ningún `php.exe`.
+
+| Tamaño | Testigo: primera del tamaño | Intento 1 | Intento 2 | Intento 3 |
+|---|---|---|---|---|
+| Corte | 374 | 374, 332, 512, 309, 515, 314, 444 (5 fuera) | 518, 838, 746, 308, 338, 419, 890 (5 fuera) | 502, 296, 412, 508, 474, 475, 317 (6 fuera) |
+| Seis meses | 514 | 514, 303, 330, 485, 469, 871, 454 (3 fuera) | 489, 504, 569, 607, 552, 557, 533 (1 fuera: 607, +18 %) | 591, 518, 909, 508, 531, 370, 703 (3 fuera) |
+
+**Carga ajena durante las corridas** (218 muestras, 206 periódicas y 12 de inicio y fin): sin suites y a lo
+sumo un `php.exe`, el de la medición. Consultas activas ajenas, 0 en todas las muestras, con estas
+exclusiones: en `doc39-pg` no se miraron la base que se medía, `documenta_medida_corte` (la del testigo, también
+mientras se medía seis meses), `postgres` ni los procesos que no son de cliente; en `doc39-mariadb`, la base que
+se medía y los hilos del sistema. Picos (% de un procesador): `cai-scheduler-1` 78,6 (en
+198 muestras), `conta_cem-db-1` 19,9 y `cai-db-1` 15,9. CPU del equipo al empezar y al terminar, de 2 % a 26 %.
+
+**Cómo leer las tablas:** mediana de las medianas de los tres intentos (la peor de las 15 medidas) / BD.
+«n de 3»: en cuántos de los tres se da la marca.
+
+##### Pantallas, tamaño del corte (indicativo)
+
+**Desvío de la regla en «pocas»:** el mismo de arriba (marcaciones en todo el rango: 62 filas, misma cédula).
+
+| Pantalla y término | Filas | MariaDB: total / BD | PG `= 1`: total / BD | PG `= 0` | PG `= 2` | ¿Pasa de 1 s? (MariaDB / PG) | ¿Cumple PA-04? |
+|---|---|---|---|---|---|---|---|
+| Documentos y carpetas, muchas | 15240+86 | 827 (1168) / 665 | 655 (1301) / 521 | 622 (791) / 523 | 861 (1522) / 712 | no / 1 de 3 | sí |
+| Documentos y carpetas, pocas | 7+0 | 522 (955) / 422 | 898 (957) / 784 | 867 (1474) / 747 | 820 (1299) / 691 | no / no | sí |
+| Documentos y carpetas, ninguna | 0+0 | 218 (284) / 139 | 335 (579) / 257 | 532 (756) / 384 | 368 (600) / 274 | no / no | sí |
+| Auditoría, muchas | 8622 | 133 (202) / 107 | 187 (256) / 160 | 219 (406) / 186 | 170 (255) / 149 | no / no | sí |
+| Auditoría, pocas | 15 | 358 (569) / 327 | 369 (790) / 342 | 520 (864) / 490 | 441 (531) / 407 | no / no | sí |
+| Auditoría, ninguna | 0 | 91 (138) / 74 | 172 (196) / 151 | 202 (401) / 180 | 168 (238) / 147 | no / no | sí |
+| En turno, muchas | 16 | 2197 (3342) / 2018 | 255 (408) / 126 | 303 (520) / 138 | 314 (601) / 144 | sí / no | sí |
+| En turno, pocas | 13 | 1995 (2532) / 1881 | 213 (261) / 107 | 287 (588) / 132 | 310 (561) / 138 | sí / no | sí |
+| En turno, ninguna | 0 | 90 (181) / 67 | 36 (85) / 11 | 32 (55) / 10 | 40 (58) / 12 | no / no | sí |
+| Marcaciones por cédula, mes en curso, muchas | 5299 | 98 (143) / 55 | 81 (110) / 44 | 149 (265) / 79 | 89 (151) / 48 | no / no | sí |
+| Marcaciones por cédula, mes en curso, pocas | 8 | 62 (171) / 33 | 82 (89) / 47 | 76 (83) / 45 | 72 (128) / 42 | no / no | sí |
+| Marcaciones por cédula, mes en curso, ninguna | 0 | 37 (47) / 22 | 45 (55) / 28 | 53 (112) / 33 | 53 (115) / 33 | no / no | sí |
+| Marcaciones por cédula, todo el rango, muchas | 44265 | 172 (182) / 131 | 118 (209) / 77 | 179 (277) / 114 | 125 (368) / 80 | no / no | sí |
+| Marcaciones por cédula, todo el rango, pocas | 62 | 73 (203) / 31 | 111 (118) / 49 | 104 (106) / 45 | 97 (133) / 44 | no / no | sí |
+| Marcaciones por cédula, todo el rango, ninguna | 0 | 39 (49) / 23 | 46 (49) / 29 | 49 (107) / 30 | 49 (78) / 30 | no / no | sí |
+| En turno, sin buscar (solo se anota) | 218 | 2571 (4043) / 2246 | 620 (1065) / 374 | 773 (1250) / 451 | 635 (790) / 377 | sí / no | no aplica |
+
+##### Pantallas, tamaño de seis meses (indicativo)
+
+**Desvío de la regla en «pocas»:** el mismo de arriba (marcaciones en todo el rango: 180 filas, misma cédula).
+
+| Pantalla y término | Filas | MariaDB: total / BD | PG `= 1`: total / BD | PG `= 0` | PG `= 2` | ¿Pasa de 1 s? (MariaDB / PG) | ¿Cumple PA-04? |
+|---|---|---|---|---|---|---|---|
+| Documentos y carpetas, muchas | 39959+223 | 2448 (4259) / 2123 | 2202 (2753) / 1874 | 2607 (4204) / 2234 | 2039 (3271) / 1778 | sí / sí | sí |
+| Documentos y carpetas, pocas | 12+0 | 2186 (4000) / 1687 | 2308 (3740) / 2005 | 2620 (3932) / 2298 | 2074 (3347) / 1777 | sí / sí | sí |
+| Documentos y carpetas, ninguna | 0+0 | 2426 (3524) / 2160 | 1190 (1491) / 882 | 1450 (2633) / 1150 | 1087 (1535) / 783 | sí / 2 de 3 | sí |
+| Auditoría, muchas | 18273 | 447 (630) / 392 | 297 (347) / 266 | 757 (853) / 697 | 237 (404) / 203 | no / no | sí |
+| Auditoría, pocas | 13 | 828 (1485) / 802 | 751 (948) / 722 | 816 (1177) / 788 | 698 (1248) / 672 | 1 de 3 / no | sí |
+| Auditoría, ninguna | 0 | 227 (281) / 203 | 291 (518) / 266 | 437 (762) / 414 | 263 (338) / 229 | no / no | sí |
+| En turno, muchas | 15 | 16668 (20474) / 16536 | 406 (634) / 201 | 405 (675) / 225 | 379 (597) / 193 | sí / no | sí |
+| En turno, pocas | 20 | 17144 (21802) / 16921 | 513 (2399) / 258 | 526 (892) / 299 | 499 (889) / 264 | sí / no | sí |
+| En turno, ninguna | 0 | 260 (387) / 229 | 47 (76) / 13 | 47 (70) / 14 | 40 (89) / 12 | no / no | sí |
+| Marcaciones por cédula, mes en curso, muchas | 5295 | 240 (287) / 114 | 128 (152) / 69 | 135 (318) / 64 | 136 (194) / 64 | no / no | sí |
+| Marcaciones por cédula, mes en curso, pocas | 8 | 146 (179) / 74 | 95 (103) / 55 | 90 (148) / 53 | 126 (169) / 75 | no / no | sí |
+| Marcaciones por cédula, mes en curso, ninguna | 0 | 50 (68) / 28 | 55 (130) / 35 | 99 (109) / 63 | 55 (81) / 35 | no / no | sí |
+| Marcaciones por cédula, todo el rango, muchas | 128439 | 649 (1040) / 563 | 153 (231) / 88 | 157 (302) / 97 | 149 (236) / 87 | no / no | sí |
+| Marcaciones por cédula, todo el rango, pocas | 180 | 111 (232) / 46 | 127 (155) / 67 | 136 (235) / 73 | 133 (225) / 68 | no / no | sí |
+| Marcaciones por cédula, todo el rango, ninguna | 0 | 55 (90) / 32 | 55 (172) / 35 | 93 (111) / 59 | 55 (75) / 35 | no / no | sí |
+| En turno, sin buscar (solo se anota) | 218 | 17277 (24986) / 16918 | 1525 (2168) / 1217 | 1564 (2296) / 1254 | 1512 (2498) / 1205 | sí / sí | no aplica |
+
+##### Referencia: contar y paginar en una consulta (indicativo)
+
+| Tamaño | Búsqueda | MariaDB: dos consultas | MariaDB: una | PG: dos consultas | PG: una | ¿Mismo total y mismos `id`? |
+|---|---|---|---|---|---|---|
+| Corte | Documentos, muchas | 557 (1077) | 670 (1673) | 576 (1302) | 283 (791) | sí (15240) |
+| Corte | Documentos, pocas | 540 (630) | 619 (996) | 794 (1288) | 496 (618) | sí (7) |
+| Corte | Documentos, ninguna | 441 (645) | 886 (981) | 708 (1190) | 285 (409) | sí (0) |
+| Corte | Auditoría, muchas | 111 (193) | 158 (260) | 151 (174) | 156 (187) | sí (8622) |
+| Corte | Auditoría, pocas | 263 (381) | 201 (446) | 324 (390) | 137 (235) | sí (15) |
+| Corte | Auditoría, ninguna | 304 (498) | 219 (411) | 225 (386) | 98 (146) | sí (0) |
+| Seis meses | Documentos, muchas | 2013 (3627) | 2641 (3970) | 1897 (2916) | 908 (1188) | sí (39959) |
+| Seis meses | Documentos, pocas | 2045 (2785) | 2824 (3587) | 1727 (2004) | 576 (1199) | sí (12) |
+| Seis meses | Documentos, ninguna | 1499 (2632) | 3387 (5971) | 1740 (2302) | 757 (1282) | sí (0) |
+| Seis meses | Auditoría, muchas | 235 (371) | 703 (1294) | 247 (283) | 251 (306) | sí (18273) |
+| Seis meses | Auditoría, pocas | 970 (1691) | 614 (1085) | 761 (1132) | 214 (353) | sí (13) |
+| Seis meses | Auditoría, ninguna | 769 (925) | 351 (763) | 661 (1109) | 252 (290) | sí (0) |
+
+**Qué se repitió respecto de la primera tanda** (sigue siendo indicativo):
+
+- «En turno» a seis meses: MariaDB 16,7 a 17,3 s (medianas de los tres intentos; por intento, de 15,2 a
+  19,9 s); PostgreSQL 0,4 a 0,5 s con término y 1,5 s sin buscar.
+- Documentos con una sola consulta, en las medianas: PostgreSQL mejora en los dos tamaños; MariaDB empeora.
+  Por intento hay una excepción en cada motor (una sola / dos consultas): 1,31 en PostgreSQL (corte, muchas,
+  intento 2) y 0,91 en MariaDB (seis meses, muchas, intento 3).
+- Documentos a seis meses, pantalla: sobre 1 s en los dos motores con muchas y pocas. Con muchas, PA-04 salió
+  «sí» en los tres intentos, y en la corrida de la tarde «no»: no se puede decidir con estas cifras.
+
+**Qué no se repitió** (además de lo de PA-04 a seis meses):
+
+- **Al corte**, documentos en PostgreSQL `= 1`, pantalla: con muchas pasó de 1093 ms («1 de 3» en PA-04) a
+  655 ms («sí»); con pocas, de «2 de 3» a «sí» (948 a 898 ms). No se puede decidir con estas cifras.
 
 ### Antecedente: CMP-06 y CMP-12 (datos inventados, JIT activo, límite anterior de 1 s)
 
