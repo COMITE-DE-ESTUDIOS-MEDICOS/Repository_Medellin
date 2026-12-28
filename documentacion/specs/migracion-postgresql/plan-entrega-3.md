@@ -2,15 +2,17 @@
 
 > **Entrega 3 aprobada** (spec v0.22; José, 2026-12-26). Se construye de ARC-01 a ARC-12, una tarea
 > por agente, con `qa` antes de cada commit local y sin push.
+>
+> **2026-12-27:** ARC-13 se sumó después, en §11 (spec v0.23).
 
 | | |
 |---|---|
-| Spec | [spec.md](spec.md) v0.22, §4-A. PA-01, 02, 20, 25, 27, 28, 30, 31 y 32 resueltas; P-1 a P-5 respondidas |
+| Spec | [spec.md](spec.md) v0.23 (aprobada en v0.22), §4-A. PA-01, 02, 20, 25, 27, 28, 30, 31 y 32 resueltas; P-1 a P-5 respondidas; respuestas del 2026-12-27 en §11 |
 | Tareas | [tasks-entrega-3.md](tasks-entrega-3.md) (prefijo `ARC-`) |
 | Criterios | CA-41, CA-42, CA-43, CA-44, CA-46 y CA-47 |
 | Fuente del código | DOC-40, commit `ef76bff` (rama `ensayo/aws`, sin push) en `C:\laragon\www\Repository_Medellin_ensayo`, solo lectura. **No se fusiona: se rehace** (spec §4-A) |
-| Base | Rama `feature/doc39-entrega3-s3`, desde la punta de la entrega 1 (`9b0239b`). **Sin PA-36** (§3) |
-| Fecha | 2026-12-26 |
+| Base | Rama `feature/doc39-entrega3-s3`, desde la punta de la entrega 1 (`9b0239b`). Se construyó sin PA-36 (§3); el 2026-12-27 se le unió PA-36 (`c18af35`), con el `composer require` de ARC-01 repetido sobre su lock |
+| Fecha | 2026-12-26; ajustado el 2026-12-27 (§11, spec v0.23) |
 
 Sin migraciones, sin permisos ni Policies nuevas, sin acciones de auditoría nuevas (cambia **cuándo**
 se registran seis), sin cambios en `config/repositorio.php`, `Componente::REGLAS` ni rutas. Sin
@@ -64,7 +66,11 @@ DOC-40 quedó guardado en `ef76bff`, sin push: solo existe en este equipo.
 Sin cambios de código, pero con CA: los límites de subida (entrega 4, CA-48) y el bucket y el rol
 (§7).
 
-## 3. La base: sin PA-36
+## 3. La base: sin PA-36 (historia)
+
+> **Historia.** Así se construyó, del 2026-12-26 al 2026-12-27. Ese día PA-36 se terminó (`c18af35`,
+> Filament 5.12.7, `composer audit` sin avisos) y se unió a esta rama repitiendo el `composer require`
+> de ARC-01 sobre su lock (cabecera y §8). Lo que sigue describe la base de entonces.
 
 PA-36 quedó en commit local (`f237551`, rama `feature/doc39-pa36-dependencias`), pero **se detuvo en
 un paquete** (Filament sigue en 5.10.3, con 15 avisos, 5 altos). Por decisión de José, en ese caso la
@@ -151,6 +157,11 @@ se corre una vez a mano, antes de encender el programador (entrega 4; PA-32).
 
 ### 4.5 Llevar los archivos de producción (CA-47, P-5)
 
+> **Cambia el 2026-12-27 (§11).** La pasada la corre `root` desde una copia del guion fuera de la
+> carpeta web: recibe la carpeta de la aplicación en `DOCUMENTA_DIR`, no sigue enlaces y no escribe en
+> `storage/logs`. Donde esta sección diga otra cosa sobre el guion, su registro, su candado, la línea
+> de cron o el usuario, vale §11. Quién corre `archivos:verificar` queda abierta (PA-42).
+
 Sin código de la aplicación para subir. **Una pasada completa por cron cada noche**, sin servicio de
 systemd ni `inotifywait`.
 
@@ -171,20 +182,20 @@ systemd ni `inotifywait`.
   cambia datos): junta las rutas de `documento_versiones`, `recepciones`, `usuario_hc_fotos` y
   `cierres`, lista una vez cada carpeta que la base nombra y dice cuántas faltan y cuántas tienen otro
   tamaño (las rutas no llevan datos personales). Sale con error si hay alguna. Usa el disco `s3`
-  aunque `REPOSITORIO_DISCO` sea `local`. Se corre **en el VPS**: allí está la base al día y la
-  identidad de subida puede listar, sin dar a nadie permiso de lectura antes de tiempo.
+  aunque `REPOSITORIO_DISCO` sea `local`. Desde dónde y con qué llave se corre está abierto (PA-42;
+  la recomendación es correrla desde AWS); nunca como `root` en el VPS.
 
 **De dónde sale cada dato en el VPS.** `bin/deploy.sh` corre `config:cache`: con la configuración en
 caché, una variable puesta en la consola o en la línea de cron **no llega** a la aplicación.
 
 | Dato | Lo lee el guion | Lo lee `archivos:verificar` |
 |---|---|---|
-| Bucket y región (no son secretos) | `AWS_BUCKET` y `AWS_DEFAULT_REGION`, puestas en la línea de cron (o en la consola, en la última pasada) | Las mismas dos variables en el `.env` del VPS, **seguidas de `php artisan config:cache`** |
-| Llave de subida | `~/.aws/credentials` del usuario que corre la pasada | **El mismo archivo:** con `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` vacías o ausentes en el `.env`, el SDK lo lee |
+| Bucket y región (no son secretos) | `AWS_BUCKET` y `AWS_DEFAULT_REGION`, puestas en la línea de cron (o en la consola, en la última pasada) | Las mismas dos variables en el `.env` del VPS, **seguidas de `sudo -u www-data php artisan config:cache`** (nunca como `root`) |
+| Llave de subida | `/root/.aws/credentials`: la pasada la corre `root` (§11) | **No la de `root`:** `archivos:verificar` no se corre como `root`; quién la corre y con qué llave sigue abierto (PA-42, §11.7). En el `.env`, `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` quedan vacías |
 
 - La llave queda en un solo sitio, fuera del repositorio y del `.env`: la aplicación web no la tiene.
-  Por eso `archivos:verificar` se corre **con el mismo usuario de la pasada**, que además debe poder
-  leer la aplicación (J-3 lo confirma).
+  `archivos:verificar` **no se corre como `root`** (la orden vive en la carpeta web, que la web puede
+  cambiar): **sigue abierto quién la corre y con qué llave** (PA-42, §11.7).
 - El bucket y la región quedan en dos sitios: si no coinciden, la comprobación sale con faltantes.
 - `docs/ARCHIVOS-S3.md` solo nombra las variables y el archivo. **Los valores los pone José a mano:**
   ninguna llave pasa por el repositorio ni por una IA.
@@ -223,7 +234,7 @@ consulta nueva (`archivos:verificar`) lee columnas sueltas, sin agrupación, jun
 | Local (pruebas) | `DiscoComoS3` y `local` | Toda la lógica de los dos caminos; suite completa en los tres motores |
 | Servidor de pruebas (`develop`) | `local`, **sin S3 ni llaves** | Que todo lo de hoy sigue igual: subir, abrir, copiar, los tres ZIP, los Excel con fotos, la vía pública |
 | Ensayo de AWS | `s3`, **bucket de pruebas** | El paquete, el rol, los permisos, el cifrado, los tiempos, las partes en archivos grandes, el reinicio, las miniaturas y el fallo al leer |
-| Corte (entrega 5) | bucket definitivo | `archivos:verificar` en el VPS; que el VPS no pueda borrar |
+| Corte (entrega 5) | bucket definitivo | `archivos:verificar` (desde dónde y quién, PA-42); que el VPS no pueda borrar |
 
 `report => true` y el paquete llegan a producción inactivos. **Lo propio de S3 no se ve en el
 servidor de pruebas** (ya anotado en la spec).
@@ -233,6 +244,9 @@ servidor de pruebas** (ya anotado en la spec).
 entrega 3 más esos archivos; la arma José.
 
 ## 7. Lo que hace quien administra AWS (no es código)
+
+> **2026-12-27 (§11.6):** no hay nada nuevo que pedir a AWS. La región es `us-east-2`, confirmada. Que
+> la identidad del VPS **no pueda leer** el bucket pasa a importar también por §11.3.
 
 - Bucket definitivo privado, cifrado, sin borrado automático y con versiones; el de pruebas, aparte.
 - Rol de la aplicación, sin llaves y solo sobre su bucket: listar, leer, escribir, borrar solo lo que
@@ -254,7 +268,7 @@ entrega 3 más esos archivos; la arma José.
 | Fotos fuera de `documentos/` (`usuarios-hc/`, `cierres/`): la identidad del VPS no las puede subir hasta la entrega 4 | Hoy esas tablas están vacías; la pasada falla a la vista y `archivos:verificar` las delata (P-1) |
 | La pasada nocturna deja de correr o falla y nadie lo ve (PA-41, abierta) | Cada pasada deja registro y sale con error; la alarma, con el monitoreo de la entrega 4 |
 | Hasta instalar la pasada, lo nuevo (unos mil archivos por día) no está en S3; el guion y `archivos:verificar` llegan al VPS con la fusión a `main`, hoy bloqueada | Lo decide José (J-3); `archivos:verificar` delata lo que falte |
-| La rama no tiene PA-36: el código se prueba sobre versiones que van a cambiar | Quien se fusione segundo repite Composer y la suite (§3) |
+| La rama no tiene PA-36: el código se prueba sobre versiones que van a cambiar. **Historia:** desde el 2026-12-27 tiene PA-36 unido (`c18af35`) | Quien se fusione segundo repite Composer y la suite (§3); el `composer require` de ARC-01 ya se repitió sobre el lock de PA-36 |
 | Una foto que no se puede reducir se vuelve a bajar en cada pasada de miniaturas | Se acepta: son pocas y queda en el registro |
 | Conflictos con DOC-37 en `DerivacionController` y `AlmacenamientoDocumentos` | El que se fusione segundo resuelve y corre la suite en los tres motores |
 
@@ -286,3 +300,153 @@ PA-25 quedó resuelta, pero el mensaje escrito de Edwar sigue pendiente para `fu
 | P-3 | Para auditar basta con que el archivo se haya podido abrir (§4.2) |
 | P-4 | La imagen del ensayo sale de una rama desechable, sin PR (§6) |
 | P-5 | Una pasada por cron cada noche, con candado y la última en la ventana del corte; sin servicio ni `inotifywait`. No se instala nada en el VPS (§4.5) |
+
+## 11. Respuestas de José del 2026-12-27 (spec v0.23)
+
+| # | Decidido | Qué cambia |
+|---|---|---|
+| 3 | Imagen ilegible dentro de una página: CA-44 se da por cumplido; una imagen rota es lo esperable ahí | Sin código. La spec ya lo dice (§4-A y CA-44). No se hace el mensaje al fallar la imagen que la pasada 2 de `qa` dejó como opción |
+| 5 | La pasada corre como `root`, desde una copia del guion a nombre de `root` y fuera de la carpeta web (p. ej. `/usr/local/sbin`), con la llave en `/root/.aws`. La web no puede cambiar lo que `root` ejecuta. Producción usa Apache, el VPS está en UTC y la región es `us-east-2`. No se instala todavía: pasada a mano (la última, el 26-dic, 53.540 objetos) hasta la semana del ensayo | El guion, `docs/ARCHIVOS-S3.md` y `SubidaTest` (ARC-13). Sustituye lo de §4.5 sobre usuario, registro, candado y cron, y lo de ARC-11 sobre seguir enlaces (`find -L`) |
+| 8 | Descargar un archivo que no existe ya no deja auditoría: aceptado (PA-31). Auditar los intentos queda como candidato (C-31) | Sin código: es lo que hace ARC-06 |
+
+### 11.1 La carpeta de la aplicación
+
+El guion deja de deducirla de dónde está (`cd "$(dirname "$0")/.."`). La recibe en la variable
+**`DOCUMENTA_DIR`**, como el bucket y la región, sin valor por defecto. No entra en la carpeta web
+(`cd`): usa rutas completas. Sale con un error que dice qué falta, antes del candado y sin llamar a
+`aws`, si:
+
+- la variable falta o está vacía;
+- no empieza por `/` (en cron, una ruta relativa dependería de dónde arranque);
+- no es una carpeta, o no tiene `artisan` (no es Documenta);
+- no se puede leer `storage/app/private`;
+- `storage`, `app` o `private` son un enlace (se mira cada una con `-L`). **Es la variante que se
+  aceptó** (fila de ARC-13): el plan pedía comparar rutas reales con `pwd -P`; `-L` da el mismo
+  resultado sin entrar a la carpeta web.
+
+### 11.2 Registro y candado (PA-43, con la propuesta de la spec por defecto)
+
+| Qué | Dónde | Cómo |
+|---|---|---|
+| Registro | `/var/log/documenta/subir-archivos-s3.log`, carpeta `root:root` 0700 | Como hoy, el guion escribe en la salida y la línea de cron la redirige. El guion no nombra ningún archivo de registro |
+| Candado | **La propia copia del guion** (`exec 9<"$0"`, `flock -n 9`) | Sin archivo ni variable aparte. La copia queda 0700 de `root`, así que la web no la puede abrir ni tomar el candado. No se usa `/var/lock`: cualquiera puede crear archivos allí |
+
+Ya no se escribe en `storage/logs`: la web no puede desviar ninguna escritura de `root`. Efecto a
+saber: mientras se reemplaza la copia (§11.4) no debe haber una pasada en marcha.
+
+### 11.3 Enlaces simbólicos
+
+**El guion no sigue ningún enlace, tampoco el de la carpeta de primer nivel.** `bin/deploy.sh` deja
+`storage/app/private` a nombre de `www-data`: quien controle la web puede cambiar `documentos/` por un
+enlace a `/root/.aws`, o poner dentro un enlace a un archivo de `root`, y `root` lo subiría. Seguir
+solo el primer nivel dejaría abierto justo ese camino.
+
+Lo que `qa` pidió sigue en pie (que nada se dé por vacío en silencio), porque **todo enlace es un error
+visible** y la pasada sale con 1:
+
+| Caso | Qué hace |
+|---|---|
+| `documentos`, `usuarios-hc` o `cierres` es un enlace (exista o no el destino) | `<carpeta>: ERROR (es un enlace; no se sigue)`; no se sube y sigue con las demás |
+| Hay algún enlace dentro (`find <carpeta> -type l`) | `<carpeta>: ERROR (tiene enlaces dentro; no se siguen y lo que hay detrás no se sube)`; **sube lo demás** con `--no-follow-symlinks` |
+| Sin enlaces | Como hoy. `find` sin `-L` y `aws s3 sync` **siempre** con `--no-follow-symlinks` |
+
+- Cada carpeta cuenta una sola vez en «CON ERRORES en N carpeta(s)». No se anota el nombre del enlace
+  (lo pone quien lo creó); la documentación dice con qué orden encontrarlo.
+- Documenta no crea enlaces en esas carpetas. Un volumen **montado** sobre la carpeta no es un enlace y
+  sube como siempre.
+- La spec (PA-43) dice que si hoy alguna es un enlace «se declara». **No se construye una forma de
+  declararlo:** no se sabe de ninguna. J-3 lo comprueba antes de instalar; si la hay, se monta el
+  destino en ese lugar (`mount --bind`) o se vuelve al plan.
+- **Riesgo de carrera, que no se cierra con este guion (R-1, §11.7).** `root` lee una carpeta que la web
+  puede escribir, y las comprobaciones de enlaces se hacen antes de que `aws` lea:
+  - se puede cambiar por un enlace un archivo, entre que `aws` lo lista y lo abre;
+  - también una subcarpeta, o `storage`, `app` o `private`, después de la comprobación con `-L`
+    (`--no-follow-symlinks` no cubre un enlace puesto en la ruta después de revisarla);
+  - con miles de archivos en cola, esa ventana no es corta;
+  - quien controle la web podría hacer que termine en el bucket un archivo de `root`, incluida la llave
+    de `/root/.aws`.
+
+  El daño queda acotado porque el VPS no puede leer el bucket (la identidad solo sube y lista): lo subido
+  no vuelve a quien lo provocó, pero queda en el bucket.
+- Los enlaces duros los frena el sistema (`fs.protected_hardlinks = 1`; J-3 lo mira).
+
+### 11.4 La copia de `root`: instalar y actualizar a mano
+
+**Ahora no se instala nada.** Para J-3, y queda escrito en `docs/ARCHIVOS-S3.md`:
+
+1. José copia `bin/subir-archivos-s3.sh` **desde su equipo** (el commit que revisó) a `/root` en el VPS,
+   no desde la carpeta web, que la web puede haber cambiado. No se corre `git` como `root` dentro de la
+   carpeta web.
+2. `install -o root -g root -m 0700 /root/subir-archivos-s3.sh /usr/local/sbin/subir-archivos-s3.sh`
+3. `install -d -o root -g root -m 0700 /var/log/documenta`
+4. Comprobar dueño, lugar y permisos (`ls -l`, `ls -ld`; CA-47).
+
+**Si `root` no entra por SSH**, como dice `docs/ARCHIVOS-S3.md`: en 1, `scp` a la carpeta del usuario
+propio; en 2 y 3, con ese usuario,
+`sudo install -o root -g root -m 0700 ~/subir-archivos-s3.sh /usr/local/sbin/subir-archivos-s3.sh` y
+`sudo install -d -o root -g root -m 0700 /var/log/documenta`.
+
+**Actualizar** es repetir 1 y 2 (en la forma que corresponda), mirando antes el `diff` con la copia
+instalada y sin una pasada en marcha. Un despliegue no la toca: si el guion cambia en el repositorio, el VPS sigue con la copia vieja
+hasta que José la reemplace.
+
+### 11.5 La línea de cron (cron de `root`, Apache, UTC, `us-east-2`)
+
+```
+0 6 * * * DOCUMENTA_DIR="<ruta>" PATH=/usr/local/bin:/usr/bin:/bin AWS_BUCKET=<bucket> AWS_DEFAULT_REGION=us-east-2 bash /usr/local/sbin/subir-archivos-s3.sh >> /var/log/documenta/subir-archivos-s3.log 2>&1
+```
+
+06:00 UTC es la 1:00 a. m. de Colombia. En el corte, a mano y con las mismas variables, con `sudo -H`
+y la redirección dentro de `bash -c`. J-3 confirma que el `PATH` de cron alcanza, con la misma orden de
+`docs/ARCHIVOS-S3.md`:
+`sudo env -i PATH=/usr/local/bin:/usr/bin:/bin sh -c 'command -v aws; command -v flock'`
+(dos `command -v`: en Ubuntu `sh` es dash, y con los dos nombres juntos puede informar solo del
+primero).
+
+### 11.6 Qué dice `docs/ARCHIVOS-S3.md`
+
+- La corre `root`; fuera la sección del usuario aparte y sus permisos sobre `storage`.
+- Instalación y actualización (§11.4), cron (§11.5), pasada del corte y registro en `/var/log/documenta`.
+- `DOCUMENTA_DIR` junto a bucket y región; la llave, en `/root/.aws/credentials`; las llaves del `.env`,
+  vacías, como hoy.
+- Qué significa cada error de enlaces y cómo encontrarlos: `find <ruta>/storage/app/private -type l`.
+- `archivos:verificar`: **pendiente de decidir quién la corre (PA-42).** No se programa en cron y no se
+  da la orden para correrla como `root`; se dice por qué (ejecutaría código que la web puede cambiar).
+- Región `us-east-2`, Apache y UTC como datos confirmados (fuera el «compruébelo» de la hora).
+
+Sin cambios en la aplicación, migraciones, permisos, auditoría, `config/repositorio.php`,
+`Componente::REGLAS` ni `bin/deploy.sh`.
+
+**Fuera de esta entrega, para que José lo sepa:** `bin/deploy.sh` ya corre como `root` código de la
+carpeta web (`composer`, `artisan`), que queda a nombre de `www-data`. Esta decisión protege la pasada,
+no el despliegue. Candidato; no se toca aquí.
+
+### 11.7 Preguntas abiertas
+
+| # | Pregunta | Propuesta | Toca |
+|---|---|---|---|
+| PA-42 | ¿Quién corre `archivos:verificar` y con qué llave? | (a) de la spec para el ensayo y el corte: desde AWS, contra la base ya copiada. Si José quiere comprobar antes, (c): usuario sin privilegios con una llave que solo liste. Con (a), la orden debe correr en una tarea cuyo rol liste el bucket; no cambia código | `docs/ARCHIVOS-S3.md`, J-3, corte |
+| PA-43 | ¿Dónde van el registro y el candado y quién actualiza la copia? | §11.2 y §11.4 (la de la spec), salvo que ningún enlace se sigue ni se declara (§11.3). Se construye así y José puede cambiarlo | ARC-13, J-3 |
+| R-1 | **Riesgo de carrera de §11.3: ¿José lo acepta así o se cierra en J-3?** **Sigue abierta** | Aceptarlo, o probar en J-3 el montaje de abajo, con todos sus límites | J-3, `docs/ARCHIVOS-S3.md` |
+
+**R-1: el montaje que se podría probar (sin comprobar en el VPS).** Una carpeta de `root` fuera de la
+web, con un `artisan` vacío y en `storage/app/private` un montaje (`mount --bind`) de la carpeta real,
+remontado `ro,nosymfollow` (Linux 5.10 o posterior), y `DOCUMENTA_DIR` apuntando allí.
+
+- **Qué da:** `nosymfollow` impide seguir enlaces dentro del montaje, aunque aparezcan a mitad de la
+  pasada. `ro` solo impide escribir por el montaje: **no protege de la web**, que sigue escribiendo por
+  la ruta original.
+- **Si el montaje no está** (por ejemplo, tras un reinicio), la pasada dice «fin de la pasada: bien»
+  sin subir nada: `qa` lo reprodujo (tres «sin archivos, se salta» y salida 0). Haría falta dejar el
+  montaje persistente y comprobarlo con `mountpoint` en **cada** pasada, también la del corte, con
+  error visible si falta. El guion de hoy no lo hace: es un cambio en él o en la línea de cron.
+- **`mount --bind` sigue enlaces.** Si `storage`, `app` o `private` ya es un enlace al montar o al
+  volver a montar, se monta otra carpeta, y el `-L` del guion no lo ve (mira la carpeta montada). Si la
+  web reemplaza cualquiera de las tres, el montaje sigue mostrando la carpeta vieja sin avisar, y
+  rehacerlo vuelve a abrir esta carrera.
+- **Un `--bind` simple no trae los volúmenes montados debajo.** Una carpeta que hoy es un enlace y se
+  monte en su lugar (§11.3) se vería vacía en el montaje, y la pasada la daría por «sin archivos». Con
+  `--rbind` sí aparecen, pero `ro,nosymfollow` no se aplica por sí solo a los submontajes.
+- **`nosymfollow` en Ubuntu (sin comprobar):** puede que el `mount` de Ubuntu 22.04 (util-linux 2.37)
+  no reconozca la opción y la ignore sin error. J-3 prueba el **efecto**, con un enlace inventado dentro
+  del montaje que no se pueda abrir, y no solo que la orden se acepte.
