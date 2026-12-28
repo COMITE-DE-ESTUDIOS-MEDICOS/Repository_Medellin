@@ -301,13 +301,15 @@ pruebas, después.
 La imagen de producción no siembra al arrancar ni al desplegar, y el ensayo lleva la base vacía y los
 tokens de Authentik vacíos: sin un paso a mano no hay quién entre.
 
-- En J4-7, AWS corre **una vez, como tarea suelta**, `entrypoint.sh php artisan db:seed --force` sobre la
+- **Antes de sembrar**, en J4-7 se comprueba que desde una dirección no permitida no se entra (J4-3): la
+  cuenta que se va a crear tiene una contraseña conocida.
+- Después, AWS corre **una vez, como tarea suelta**, `entrypoint.sh php artisan db:seed --force` sobre la
   base propia de ese ensayo (`<base_imagen>`, nunca `<base_prod>`, `<base_prod_2>` ni un destino de
   copia). `DatabaseSeeder` no usa paquetes de desarrollo y deja el superadministrador de demostración,
   Inclusión Social y Calle.
 - Se entra por el **formulario propio** (la entrada de emergencia del superadministrador), sin Authentik.
-  La contraseña de ese usuario está escrita en el repositorio: vale porque solo entra quien prueba
-  (J4-3). La base se borra al terminar el ensayo.
+  La contraseña de ese usuario está escrita en el repositorio: **se cambia en la primera entrada**,
+  desde el perfil (el sistema no lo obliga con esta cuenta). La base se borra al terminar el ensayo.
 - Lo demás, **inventado**, desde las pantallas: personas, documentos, fotos, un turno abierto y un caso
   de derivación. Los sembradores de demostración que se niegan en producción no se usan.
 - AWS-09 comprueba antes, en local, que esa orden corre dentro de la imagen.

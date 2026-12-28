@@ -7,7 +7,7 @@
 
 | | |
 |---|---|
-| Spec | [spec.md](spec.md) v0.24: §3, §3 bis, §4, §4-E, §5; PA-09, 12, 26, 38, 39, 43, 50, 51 y 52 |
+| Spec | [spec.md](spec.md) v0.24: §3, §3 bis, §4, §4-E, §5; PA-09, 12, 26, 38, 39, 43, 50, 51, 52 y 53 |
 | Tareas | [tasks-entregas-2-y-5.md](tasks-entregas-2-y-5.md) (prefijos `COP-` y `COR-`) |
 | Criterios | Entrega 2: CA-05, 06, 08, 13 a 16, 54. Entrega 5: CA-17 a 20, 23 a 28, 51 a 53. Del corte: CA-47. CA-29 y CA-55 son de la entrega 4 |
 | Depende de | Entregas 1, 3 y 4 (orden de los PR: 1, PA-36, 3, 4, 2 y 5) |
@@ -34,7 +34,7 @@ Se aparta de lo que Edwar escribió el 2026-12-18; la spec lo anota en «Contrad
 
 **Base sintética** (ensayo en seco): se genera fuera de producción con los guiones de
 `storage/app/doc39-medicion/`, que no se versionan y están en
-`C:\laragon\www\Repository_Medellin_mudanza` (conteos de «Medido en producción»). La crea José en el
+`C:\laragon\www\Repository_Medellin_e4` (copiados el 2026-12-28 desde la carpeta de la entrega 1; conteos de «Medido en producción»). La crea José en el
 MariaDB del VPS, en horas tranquilas (Q3), para ejercitar el puente. No trae archivos:
 `archivos:verificar` **fallará, y es lo esperado**. Su duración es orientativa y no cuenta como ensayo
 de PA-40. Ningún sembrador se corre en el VPS de producción.
@@ -245,7 +245,7 @@ datos personales.
 
 | Vuelta | Cómo se ensaya | Qué se toca en producción |
 |---|---|---|
-| Antes de abrir | `down` y `up` de un minuto, de noche, y comprobar que funciona (J25-13): en una noche propia, sin bases temporales y con snapshot del VPS antes (§4.2). **La marca no se prueba aquí** (abajo) | Solo mantenimiento |
+| Antes de abrir | `down` y `up` de un minuto, de noche, y comprobar que funciona (J25-13), en una noche propia. **Propuestas, pendientes de José:** sacar snapshot del VPS antes (PA-53) y no sacarlo con bases temporales creadas (PA-52); se deciden en J25-3 (§4.2). **La marca no se prueba aquí** (abajo) | Solo mantenimiento |
 | Después de abrir, los datos | De PostgreSQL (ensayo) a `documenta_vuelta`, y «Todo coincide». **Sin segunda instalación** | Solo la base aparte |
 | Después de abrir, los archivos | **Propuesta para PA-50**, abajo | Una carpeta aparte, fuera de la web |
 
@@ -286,6 +286,7 @@ ensayo, hay que cambiar CA-53 y la bajada queda sin ensayar contra S3.
 
 | Cuándo | Qué |
 |---|---|
+| **Antes de la primera noche que toque producción** | **José decide PA-52** (sacar o no el snapshot con bases temporales) **y PA-53** (si la noche del `down`/`up` lleva snapshot). Se deciden en J25-3; si el paso a `main` llega antes, PA-52 se decide antes de J25-15 |
 | **Antes del primer ensayo** | **PA-12, zona horaria de la aplicación en producción** (J25-2): sin ella no se puede comprobar CA-05 y, si la tarea de AWS usa otra, todas las horas salen corridas |
 | Antes del primer ensayo con datos reales | **PA-51** (DOC-32 PA-18): a nombre de quién está la cuenta y con qué presupuesto (J25-8) |
 | **Noche del paso a `main`** (J25-16), antes de fusionar | **PA-52 decidida. José saca a mano un snapshot del VPS y comprueba que aparece** en la lista del proveedor (J25-15). Sin verlo, no se fusiona |
@@ -384,7 +385,10 @@ Además, antes de llamar al guion, `deploy.yml` ya hizo `git reset --hard` y `rs
 **El camino de COR-08 frente a la constitución VIII** (`main` se ve antes en pruebas). COR-08 **no entra a
 `develop` antes del corte**: iría a `main` con la primera publicación. Confirmado que se sigue: PR de su
 rama a `develop`, se comprueba que el servidor de pruebas despliega igual, y PR de `develop` a `main`,
-solo con lo ya visto en pruebas. **Choque que queda, declarado:** el disparo por `main` hacia AWS no se
+solo con lo ya visto en pruebas. **Ese PR lleva todo lo que haya en `develop`:** antes de abrirlo y de
+fusionarlo se revisa `git diff --name-status origin/main...origin/develop`. No puede traer nada en
+`database/migrations/` (Q27: migraciones congeladas en `main` las dos semanas) ni cambios que no sean de
+COR-08. Si trae algo más, no se fusiona y lo deciden José y Edwar. **Choque que queda, declarado:** el disparo por `main` hacia AWS no se
 puede ver funcionando en pruebas antes de usarlo; se cubre con `FlujoAwsTest` y con `aws.yml` corrido a
 mano sobre `main` antes del corte (§4.2). Si Edwar o José prefieren el PR directo a `main`, es apartarse
 de VIII y se anota.
@@ -457,7 +461,9 @@ datos reales, por el puente y con los archivos, solo lo probará el ensayo.
 
 Sigue en MariaDB hasta el corte (PA-40). **Pasa a PostgreSQL 18 la misma semana del corte**, antes del
 primer cambio que se publique después (PA-44): PostgreSQL en ese servidor, `pdo_pgsql`, `.env`,
-`migrate`, `datos:copiar` desde su MariaDB y CA-05 a ojo. Desde ese día aplica PA-15. Hasta el corte y su
+`migrate`, `datos:copiar` desde su MariaDB y CA-05 a ojo. **COR-08 se publica antes (J25-24) y no cuenta
+como ese primer cambio:** solo toca los flujos de publicación, su prueba y su guía, no la aplicación ni la
+base. Desde ese día aplica PA-15. Hasta el corte y su
 vuelta atrás, lo que se publique funciona en los dos motores (CA-28).
 
 ## 7. Qué se verifica dónde
@@ -526,9 +532,6 @@ de la entrega 4; COR-08 aparte, en `feature/doc39-cor08-main-aws`, que **no se f
 | ¿Puede ir cifrado el tramo hasta el puente? ¿Cuántos días conserva el RDS sus respaldos? | AWS (José pregunta) |
 | PA-37 (presupuesto y conexiones con PQRSD) | Edwar |
 | PA-39 (binlog), al cerrar la vuelta atrás | José |
-
-**Texto de la spec por ajustar:** §4 dice que la copia inversa no está probada contra MariaDB, y CA-38
-(CMP-12) la probó con datos de demostración.
 
 ## 11. La constitución: qué depende de la enmienda y qué no
 

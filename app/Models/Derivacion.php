@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\DelComponente;
 use App\Models\Scopes\DependenciaScope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -67,6 +68,22 @@ class Derivacion extends Model
             'atendida_at' => 'datetime', 'cumplio_requerimiento' => 'boolean', 'numero' => 'integer',
             'comuna' => 'integer', 'carga_masiva' => 'boolean',
         ];
+    }
+
+    /**
+     * Las pendientes que pasaron la meta y no se han avisado, de todas las dependencias: las que
+     * avisa derivaciones:recordar y las que cuenta programador:pendientes.
+     *
+     * @return Collection<int, self>
+     */
+    public static function vencidasSinAviso(): Collection
+    {
+        return self::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('estado', self::PENDIENTE)
+            ->whereNull('ultimo_aviso_at')
+            ->get()
+            ->reject->cumplio();
     }
 
     /**

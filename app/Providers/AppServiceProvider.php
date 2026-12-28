@@ -11,6 +11,7 @@ use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
@@ -62,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
             'warning' => Color::Amber,
         ]);
 
+        $this->confiarEnProxies();
         $this->limitarRecepcionExterna();
         $this->busquedaDeTexto();
 
@@ -70,6 +72,19 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(function (SocialiteWasCalled $evento) {
             $evento->extendSocialite('authentik', AuthentikProvider::class);
         });
+    }
+
+    /**
+     * DOC-39 (CA-48): detrás de un balanceador todas las visitas llegarían con su IP y en http. Se
+     * cree en sus encabezados de IP, puerto y protocolo (no en el de dominio), y solo si la petición
+     * viene de la red de `PROXIES_CONFIABLES`.
+     */
+    protected function confiarEnProxies(): void
+    {
+        if ($red = config('repositorio.proxies_confiables')) {
+            TrustProxies::at($red);
+            TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
+        }
     }
 
     /**

@@ -496,4 +496,27 @@ return [
         'segundos' => (int) env('REPOSITORIO_ZIP_SEGUNDOS', 300),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Proxies de confianza (DOC-39, CA-48)
+    |--------------------------------------------------------------------------
+    | La red del balanceador que va delante de la aplicación (varias, separadas
+    | por coma). Solo a lo que llegue desde ahí se le cree la IP de quien visita
+    | y que entró por https. Vacío: no se confía en nadie (el servidor de hoy).
+    */
+
+    'proxies_confiables' => env('PROXIES_CONFIABLES', ''),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Salida del programador de tareas (DOC-39, CA-12)
+    |--------------------------------------------------------------------------
+    | Dónde se escribe lo que dice cada tarea programada (en un contenedor, la
+    | salida del proceso principal). Con valor, además queda una línea cada vez
+    | que una termina bien. Vacío: la salida se descarta y solo se anotan los
+    | fallos (el servidor de hoy).
+    */
+
+    'programador_salida' => env('PROGRAMADOR_SALIDA', ''),
+
 ];
