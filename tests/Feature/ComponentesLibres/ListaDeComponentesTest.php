@@ -121,7 +121,7 @@ class ListaDeComponentesTest extends TestCase
         // La fila está a la vista, pero sin editar sus reglas ni abrir sus datos.
         Livewire::test(Componentes::class)
             ->assertCanSeeTableRecords([$this->basica])
-            ->assertTableActionHidden(EditAction::class, $this->basica)
+            ->assertTableActionDisabled(EditAction::class, $this->basica)
             ->assertDontSee('Persona Secreta');
 
         $this->get(route('admin.turnos.colaboradores.show', $persona))->assertNotFound();

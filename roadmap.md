@@ -1,6 +1,6 @@
 # Roadmap de Documenta
 
-Punto de entrada para retomar el trabajo. El detalle está en cada spec. Última revisión: 2026-12-18.
+Punto de entrada para retomar el trabajo. El detalle está en cada spec. Última revisión: 2026-12-28.
 
 ## Cómo retomar
 
@@ -9,7 +9,7 @@ Punto de entrada para retomar el trabajo. El detalle está en cada spec. Última
 3. Al cerrar una tarea, actualiza su `tasks.md` y esta tabla en el mismo cambio.
 
 Hoy la primera `En curso` es **DOC-37** (Componentes libres, entrega 1). Abre
-[tasks.md](documentacion/specs/componentes-y-modulos-libres/tasks.md): siguen las tareas CLI-06 a CLI-10 y CLI-15 a CLI-18.
+[tasks.md](documentacion/specs/componentes-y-modulos-libres/tasks.md): siguen las tareas CLI-07 a CLI-10 y CLI-15 a CLI-18.
 La parte de Documentos por componente la hace José en la rama `feature/doc37-documentos`
 ([tasks-documentos.md](documentacion/specs/componentes-y-modulos-libres/tasks-documentos.md)).
 Después viene DOC-38.
@@ -18,7 +18,7 @@ Después viene DOC-38.
 
 | Historia | Qué hace | Spec | Estado | Falta |
 |---|---|---|---|---|
-| DOC-37 · entrega 1 | Componentes libres: crear, activar y eliminar componentes, con nodos opcionales | [spec](documentacion/specs/componentes-y-modulos-libres/spec.md) · [tareas](documentacion/specs/componentes-y-modulos-libres/tasks.md) | En curso (8 de 17 tareas hechas: CLI-02 a CLI-05 y CLI-11 a CLI-14; CLI-01 era un requisito previo) | CLI-06 a CLI-10 (acciones separadas, nodos opcionales en Turnos, «Vacío», eliminar, confirmaciones) y CLI-15 a CLI-18 (Sin nodo, documentación, QA, verificación en MySQL y en Pruebas) |
+| DOC-37 · entrega 1 | Componentes libres: crear, activar y eliminar componentes, con nodos opcionales | [spec](documentacion/specs/componentes-y-modulos-libres/spec.md) · [tareas](documentacion/specs/componentes-y-modulos-libres/tasks.md) | En curso (9 de 17 tareas hechas: CLI-02 a CLI-06 y CLI-11 a CLI-14; CLI-01 era un requisito previo) | CLI-07 a CLI-10 (nodos opcionales en Turnos, «Vacío», eliminar, confirmaciones) y CLI-15 a CLI-18 (Sin nodo, documentación, QA, verificación en MySQL y en Pruebas) |
 | DOC-37 · entrega 3+4 | Documentos propios por cada componente | [plan](documentacion/specs/componentes-y-modulos-libres/plan-documentos.md) · [tareas](documentacion/specs/componentes-y-modulos-libres/tasks-documentos.md) | Lista (aprobada por Edwar el 2026-12-17); la hace José | CLI-19 a CLI-35, las 17 pendientes, en la rama `feature/doc37-documentos` |
 | DOC-37 · entrega 2 | Módulos de componente en una tabla | spec de DOC-37 | Aplazada (D-13) | Nada por ahora |
 | DOC-38 | Número de versión y texto del aviso de versión | [spec](documentacion/specs/version-y-aviso-de-version/spec.md) · [tareas](documentacion/specs/version-y-aviso-de-version/tasks.md) | Lista (plan aprobado el 2026-12-17) | VER-01 a VER-05, las 5 pendientes. VER-01 a VER-04 antes del PR a `develop` del 2026-12-19 |
