@@ -60,7 +60,7 @@ Se lee con `git -C C:\laragon\www\Repository_Medellin_ensayo show ef76bff:<archi
 | `app/Http/Controllers/SaludController.php` | Nuevo | La comprobación |
 | `app/Providers/AppServiceProvider.php` | `TrustProxies::at(…)` y `withHeaders(…)` | Se lee de la configuración, también en caché |
 | `config/database.php` | Tiempo máximo de conexión de 5 s en PostgreSQL | `/health` no debe quedarse esperando |
-| `config/repositorio.php` | `proxies_confiables` (`PROXIES_CONFIABLES`, vacío) y `programador.salida` (`PROGRAMADOR_SALIDA`, `/dev/null`) | Lo que cambia entre servidores es dato |
+| `config/repositorio.php` | `proxies_confiables` (`PROXIES_CONFIABLES`, vacío) y `programador_salida` (`PROGRAMADOR_SALIDA`, vacío) | Lo que cambia entre servidores es dato |
 | `routes/console.php` | `onOneServer()`, candados que vencen en minutos, señal de éxito y fallo, salida configurable y `miniaturas:generar` con error si no lee ninguna | §5.4 |
 | `app/Console/Commands/PendientesProgramador.php` | Nuevo, solo lectura | Contar antes de encender (§5.4) |
 | `bin/subir-archivos-s3.sh` y `docs/ARCHIVOS-S3.md` | Señal de pasada correcta | PA-41 |
@@ -93,7 +93,9 @@ terceros van **fijadas por commit**, no por etiqueta.
 4. Subirla al registro de AWS (ECR) con la etiqueta del commit.
 5. **Esperar el resultado de Inspector** (P4-19) y leerlo. **Se detiene** si no hay resultado o si hay una
    alta o crítica, de la imagen o de `composer audit`, que no esté en `vulnerabilidades-aceptadas.txt`
-   (identificador, razón, quién y fecha). Las altas las acepta José; las críticas, además Edwar (CA-49).
+   (`identificador | razón | José o Edwar | AAAA-MM-DD`). Las altas las acepta José; las críticas, además
+   Edwar (CA-49). **La fecha es la de hoy (hora de Bogotá) o una anterior**: una aceptación con fecha
+   posterior, o una línea mal escrita, detiene el despliegue.
    Con Inspector el estado de la revisión en ECR queda en `ACTIVE`, no en `COMPLETE`: el flujo no usa la
    espera de la revisión básica (se confirma en la primera corrida).
 6. Registrar una revisión nueva de cada definición de tarea cambiando **solo la imagen**. Variables y
@@ -124,8 +126,9 @@ despliegue al VPS, que **no se fusiona hasta el corte** (CA-53; P4-20). Imagen A
 hay runner ARM y tarda menos de 20 minutos; si no, x86 (P4-4).
 
 **Migraciones.** Corren con la versión anterior atendiendo: deben ser compatibles con ella. Una que no lo
-sea (P4-22, aceptada): la señala `qa`, la decide José, **se apaga el flujo automático antes de fusionar y
-se despliega a mano en mantenimiento**. Choca con el principio VIII y se reporta, no se resuelve (§10).
+sea (P4-22, aceptada): la señala `qa`, la decide José, **se apaga el despliegue automático antes de
+fusionar y se despliega a mano en mantenimiento** (§4.1). Choca con el principio VIII y se reporta, no se
+resuelve (§10).
 Solo importa desde que COR-08 esté fusionado, y en las dos semanas de vuelta atrás no entran migraciones.
 
 **Si la cuenta no permite OIDC** (no se puede crear el proveedor de identidad en IAM):
@@ -133,6 +136,49 @@ Solo importa desde que COR-08 esté fusionado, y en las dos semanas de vuelta at
 2. si no puede, un usuario de IAM que solo sepa subir la imagen y desplegar, con sus llaves en los
    secretos de un ambiente de GitHub y cambio cada 90 días (PA-35). En el flujo cambia solo el paso de
    credenciales. No se construye hasta saber que hace falta.
+
+### 4.1 Una migración incompatible: despliegue a mano (P4-22)
+
+**Apagar el despliegue automático no es desactivar el flujo en GitHub** (desactivado tampoco se puede
+correr a mano, y no habría imagen revisada). Es poner la variable del repositorio
+**`AWS_SOLO_CONSTRUIR=si`** (AWS-10): el flujo, a mano o por `push`, corre los pasos 1 a 5 (construye,
+sube y revisa) y **termina ahí**: no registra definiciones, no migra, no toca servicios ni anuncia.
+
+**Antes de empezar:** fuera del cambio de turno y de las horas de reportes; la restauración probada
+(J4-4); anotadas las revisiones que corren hoy del web y del programador, y cuántas tareas tiene cada
+uno. Las imágenes anteriores siguen en el registro.
+
+| # | Quién | Paso | Resultado esperado |
+|---|---|---|---|
+| 1 | José | Poner `AWS_SOLO_CONSTRUIR=si` y **después** fusionar (o publicar, o correr el flujo a mano sobre el commit) | El flujo termina bien sin desplegar; en el registro está la imagen con la etiqueta del commit, revisada |
+| 2 | AWS | **Registrar la revisión nueva** de la definición del web y de la del programador, cambiando **solo la imagen**. No se actualiza ningún servicio | Dos revisiones nuevas, con sus números anotados |
+| 3 | AWS | Pasar el programador a cero y correr `php artisan down` como tarea suelta, con la revisión **anterior** | Código 0; las pantallas responden 503 y `/up` 200 |
+| 4 | AWS | **Snapshot manual de RDS**, con todo ya en mantenimiento, y esperar a que termine. Es de la instancia compartida | Snapshot disponible, con la hora anotada |
+| 5 | AWS | `php artisan migrate:status` como tarea suelta **con la revisión nueva** del web | Aparece pendiente la migración esperada. **Si no aparece, parar**: la imagen o la revisión no son las nuevas |
+| 6 | AWS | `php artisan migrate --force`, también con la revisión nueva | Código 0 y nombra la migración. **«Nothing to migrate» es un error**: no se sigue |
+| 7 | AWS | Actualizar los dos servicios a las revisiones nuevas (el programador sigue en cero) y esperar a que queden estables | El balanceador ve sanas las tareas web |
+| 8 | AWS y José | `php artisan up`, pedir `/health`, revisar la pantalla afectada y devolver el programador a las tareas que tenía | `200 ok`; la pantalla funciona |
+| 9 | José | Quitar `AWS_SOLO_CONSTRUIR` | El siguiente despliegue vuelve a ser automático |
+
+Toda tarea suelta usa las subredes y el grupo de seguridad del flujo, la orden va sin prefijo (§5.1) y
+**se elige la revisión por su número**, no «la última».
+
+**Vuelta atrás.** ⚠ **Restaurar pierde todo lo que se escribió después del snapshot** (marcaciones,
+casos, documentos cargados). Antes del paso 8 no se pierde nada: el sitio estuvo en mantenimiento.
+Después del `up`, lo decide José sabiendo eso.
+
+| # | Paso (lo hace quien administra AWS) | Resultado esperado |
+|---|---|---|
+| 1 | `php artisan down` (si la base responde) y pasar **los dos servicios a cero** | Nadie conectado a la base de Documenta |
+| 2 | Restaurar el snapshot en una **instancia aparte** y sacar de ella solo la base de Documenta. **Nunca encima de la compartida**: se llevaría lo de PQRSD | Copia de la base de Documenta |
+| 3 | En la instancia compartida, renombrar la base dañada (no se borra) y cargar la copia en una nueva **con el nombre de siempre** y su cuenta | Mismo `DB_NAME`, sin cambiar variables |
+| 4 | Poner los dos servicios en la **revisión anterior** y devolver las tareas del web | Tareas sanas; las pantallas siguen en 503 (el mantenimiento viaja en el snapshot). Si no, `down` |
+| 5 | `php artisan up` con la revisión anterior, `/health` y devolver el programador | `200 ok` con la versión anterior |
+| 6 | Borrar la instancia aparte. La base dañada y el snapshot se conservan hasta que José diga | Sin instancia de más |
+
+El orden importa: **primero la base, después la imagen anterior, y el `up` de último.** El código fusionado
+se revierte o corrige antes de quitar `AWS_SOLO_CONSTRUIR`, o el siguiente despliegue repetiría la
+migración. Mientras dure, las alarmas de sitio y de tareas pueden saltar: es lo esperado.
 
 ## 5. Cómo se construye
 
@@ -154,12 +200,15 @@ suelta del despliegue y del corte (`migrate`, `miniaturas:generar`, `datos:copia
 - `entrypoint.sh`: se detiene con un mensaje claro si falta `APP_KEY`, `APP_URL`, la base, el bucket
   o la región, o si `REPOSITORIO_DISCO` no es `s3` (en Fargate el disco se pierde). Genera
   `config`, `route` y `view:cache` **al arrancar** (nunca al construir: dejaría valores dentro de la
-  imagen) y ejecuta la orden con `exec`.
+  imagen) y ejecuta la orden: Apache con `exec`; las órdenes `php artisan`, como proceso hijo, para que la
+  señal de parada les llegue.
 - Variables que pone la tarea: `APP_MAINTENANCE_DRIVER=cache` y `APP_MAINTENANCE_STORE=database`
   (con `file`, el mantenimiento solo afectaría a un contenedor), `SESSION_SECURE_COOKIE=true`,
   `DB_SSLMODE=require` (CA-25) y `PROXIES_CONFIABLES`.
 - El `entrypoint` respeta un `DB_CONNECTION` ya puesto: la tarea que compara contra el clon usa
-  `mariadb`. Con argumentos (`entrypoint.sh php artisan …`) corre la orden con las variables traducidas.
+  `mariadb`. Con argumentos corre esa orden con las variables traducidas. **La orden de una tarea va sin
+  prefijo** (`php artisan …`): `entrypoint.sh` ya es el `ENTRYPOINT` de la imagen y la tarea solo cambia
+  el `command`, como hace `aws.yml`.
 - **Secretos** (`APP_KEY`, contraseña de la base y los tres de Authentik): del almacén de secretos de AWS,
   nunca en la imagen, el repositorio ni GitHub. Producción usa **la misma `APP_KEY` de hoy**, puesta a mano
   (CA-48). El ensayo de esta entrega, sin datos reales, usa una propia; en los ensayos reales va la de
@@ -191,6 +240,24 @@ trabajador de cola, ni disco compartido entre tareas, ni correo que configurar.
 - No comprueba la llave de cifrado del bucket: eso lo ve CA-44 al abrir un archivo.
 - Es público, **sin límite de peticiones** (el límite de Laravel escribe en la base que se quiere
   comprobar), y cada visita consulta la base y S3. Si hace falta frenarlo, en el cortafuegos.
+
+**Permisos de S3 del rol de la tarea** (solo sobre su bucket). Prefijos, según el código:
+
+| Prefijo | `GetObject` | `PutObject` | `DeleteObject` | Quién lo usa |
+|---|---|---|---|---|
+| `documentos/*` | Sí | Sí | **Sí** | Versiones. Solo se borra el archivo recién subido cuando la operación falla (cargas, envíos, casos, supervisión, marcación) |
+| `usuarios-hc/*` | Sí | Sí | **Sí** | Fotos de fichas. Igual: solo lo recién escrito si falla (`FichasUsuariosHc`) |
+| `miniaturas/*` | Sí | Sí | No | Miniaturas de los Excel (`AlmacenamientoDocumentos`) |
+| `cierres/*` | Sí | Sí | No | Hoy la aplicación solo los lee; se escribe para no romper la generación de cierres cuando llegue |
+| `salud/*` | **Sí** | No | No | `/health` |
+
+- **`/health` necesita `s3:GetObject` sobre `salud/*`**: `exists()` hace primero un `HeadObject`, que pide
+  ese permiso y solo tolera «no está» (404). Sin él, `/health` da 503 sin parar. Después lista, así que
+  `salud/` también entra en el listado.
+- **`s3:ListBucket` sobre el bucket, sin condición por prefijo.** El bucket es solo de Documenta, y con una
+  condición `s3:prefix` un `HeadObject` de un archivo que no está puede responder 403 en vez de 404. Se
+  confirma en J4-7 que `/health` da `200` con la política definitiva.
+- En el bucket definitivo, además la llave de cifrado (con `kms:Decrypt`).
 
 ### 5.3 `trustProxies`
 
@@ -227,7 +294,8 @@ En `routes/console.php`, a las cuatro:
 - `miniaturas:generar` hoy sale bien aunque no pueda leer ninguna foto, y la alarma no saltaría: debe
   salir con error si ninguna de las que intentó se pudo leer;
 - la salida de cada una va hoy a `/dev/null`, así que sus errores se perderían: `PROGRAMADOR_SALIDA`
-  la lleva al registro del contenedor. Que se pueda escribir ahí se ve al correrlo en AWS (P4-14).
+  la lleva al registro del contenedor. En Linux **suele ser** `/proc/1/fd/1`; no está comprobado en
+  Fargate: el valor y que se pueda escribir ahí **se confirman en J4-7** (P4-14).
 
 El servicio se despliega sin solapar (primero detiene y después arranca) y con proceso de inicio,
 para que la señal de parada llegue.
@@ -261,6 +329,19 @@ Es CA-55: **mientras la pasada nocturna esté instalada**, 26 horas sin una corr
 instala** (PA-43, abierta: `root` o `www-data`; plan de las entregas 2 y 5 §4.4). La señal va en el guion
 corra quien corra. La alarma se apaga después de la última pasada, en la ventana del corte.
 
+**Cómo se configura** (la crea quien administra AWS, en la región del bucket):
+
+| Ajuste | Valor |
+|---|---|
+| Métrica | `PasadaCorrecta`, espacio `Documenta`, sin dimensiones |
+| Estadística | `Sum` |
+| Periodo | 1 hora (3600 s) |
+| Periodos evaluados y puntos para alarmar | 26 de 26 |
+| Condición | Menor que 1 |
+| Datos que faltan | **`breaching`** (cuentan como incumplimiento) |
+
+El tiempo real hasta el aviso puede pasar algo de las 26 horas: se mide en J4-6.
+
 ### 5.6 Monitoreo mínimo (PA-34, CA-29)
 
 Sin Redis, Prometheus ni Grafana. Alarmas de AWS, a un canal por correo (las direcciones no van al
@@ -269,11 +350,21 @@ repositorio):
 | Qué | Señal |
 |---|---|
 | Sitio caído | `/health` desde fuera y tareas sanas en el balanceador |
-| Errores | Respuestas 5xx y líneas de error en el registro (también las de `/health`) |
+| Errores | Respuestas 5xx y líneas de error en el registro (también las de `/health` y las de arranque); el filtro, abajo |
 | Tareas programadas | Sin éxito en: derivaciones 15 min, entradas 1 h, miniaturas 1 h, cierre de turnos 3 h. Encendidas, **la falta de datos cuenta como falla**. **Apagadas mientras no esté encendido el programador** |
 | Pasada de archivos | §5.5 |
 | Base | Encendida, espacio libre y conexiones (la instancia es compartida: las cifras son de las dos aplicaciones) |
 | Gasto | Alerta sobre el presupuesto compartido (CA-50) |
+
+**Filtro de la alarma de errores**, sobre los registros de los dos servicios y de las tareas sueltas.
+Basta cualquiera de estos términos:
+
+```
+?".ERROR:" ?".CRITICAL:" ?".ALERT:" ?".EMERGENCY:" ?"ERROR:" ?"[php:error]" ?"PHP Fatal error"
+```
+
+Los cuatro primeros son los niveles de Laravel; `ERROR:` es la línea con que `entrypoint.sh` se detiene al
+arrancar si falta un dato; los dos últimos, los errores de PHP en Apache y en `artisan`.
 
 **Qué sale en los registros:**
 
@@ -303,8 +394,8 @@ tokens de Authentik vacíos: sin un paso a mano no hay quién entre.
 
 - **Antes de sembrar**, en J4-7 se comprueba que desde una dirección no permitida no se entra (J4-3): la
   cuenta que se va a crear tiene una contraseña conocida.
-- Después, AWS corre **una vez, como tarea suelta**, `entrypoint.sh php artisan db:seed --force` sobre la
-  base propia de ese ensayo (`<base_imagen>`, nunca `<base_prod>`, `<base_prod_2>` ni un destino de
+- Después, AWS corre **una vez, como tarea suelta**, `php artisan db:seed --force` (sin prefijo,
+  §5.1) sobre la base propia de ese ensayo (`<base_imagen>`, nunca `<base_prod>`, `<base_prod_2>` ni un destino de
   copia). `DatabaseSeeder` no usa paquetes de desarrollo y deja el superadministrador de demostración,
   Inclusión Social y Calle.
 - Se entra por el **formulario propio** (la entrada de emergencia del superadministrador), sin Authentik.
@@ -350,7 +441,8 @@ balanceador, los candados con dos tareas y las alarmas.
 - Registro de imágenes con revisión de vulnerabilidades y etiquetas que no se sobrescriben.
 - Servicio web (puerto 8080, balanceador con `/up`, reversión automática de un despliegue fallido) y
   servicio del programador con **cero tareas**, sin solapar al desplegar y con proceso de inicio.
-- Rol de la tarea (el de la entrega 3), sin llaves; salida hacia S3 y Authentik.
+- Rol de la tarea (el de la entrega 3), sin llaves, con los permisos por prefijo de §5.2; salida hacia S3 y
+  Authentik.
 - Secretos y variables de la tarea; `APP_KEY` puesta a mano (en el ensayo de esta entrega, una propia del
   ensayo).
 - Balanceador: HTTPS, espera por encima del ZIP más grande medido (PA-30). Si hay cortafuegos web
@@ -360,6 +452,7 @@ balanceador, los candados con dos tareas y las alarmas.
   solo la base de Documenta). Respaldos de los archivos: versiones del bucket, probadas restaurando.
 - Identidad del VPS: ampliar a `usuarios-hc/*` y `cierres/*` (P-1 del plan de la entrega 3) y permitir publicar la señal (§5.5).
 - Alarmas, canal, plazo de los registros y alerta de gasto.
+- Registros de RDS: **nada hasta que se responda PA-54** (§11); después, J4-10.
 
 **Conexiones.** 20 por tarea web, unas 5 del programador y 5 a mano. Con dos tareas, 50; **durante un
 despliegue puede haber cuatro tareas, 90**. La cuenta de la guía de DOC-40 (41 por instancia, o 79 con
@@ -392,7 +485,7 @@ Las entregas 2 y 5 siguen en `feature/doc39-entregas-2-y-5`, desde la punta de e
 | Durante un despliegue conviven dos versiones: una pantalla puede pedir estilos que la otra no tiene | Segundos; desplegar fuera del cambio de turno |
 | Candado o salida del programador no se comportan como se espera | Se ven en J4-7, con las tareas encendidas un rato |
 | Fargate corta a los 30 s (máximo 120) las descargas largas al desplegar | Subir a 120 y desplegar fuera de las horas de reportes |
-| Una migración incompatible se aplica sola con un `push` a `main` | P4-22: apagar el flujo y desplegar a mano (§4) |
+| Una migración incompatible se aplica sola con un `push` a `main` | P4-22: `AWS_SOLO_CONSTRUIR=si` antes de fusionar y desplegar a mano (§4.1) |
 | Un aviso de versión en la base de producción antes de copiar detiene el corte | Anuncio apagado hasta después de la copia (§4) y destino vacío en la lista previa |
 | El programador con 0,5 GB no alcanza para miniaturas grandes | Medir; la primera pasada va aparte, con más memoria |
 | Tareas apagadas tras el corte: RN-20, RN-25 y RN-33 sin cumplirse | Fecha tope: la primera semana (PA-48) |
@@ -402,7 +495,7 @@ Las entregas 2 y 5 siguen en `feature/doc39-entregas-2-y-5`, desde la punta de e
 
 **Vuelta atrás.** Antes del corte producción no usa nada de esto: basta apagar los servicios de AWS.
 En AWS, un despliegue malo se revierte a la revisión anterior de la definición de tarea; si hubo una
-migración incompatible, es caso de restauración. El programador se apaga pasando a cero. El código en
+migración incompatible, es caso de restauración (§4.1). El programador se apaga pasando a cero. El código en
 el VPS se revierte como cualquier otro cambio. Volver del todo al VPS después de abrir es de la
 entrega 5.
 
@@ -447,3 +540,4 @@ secciones de arriba.
 | PA-37: presupuesto y límite de conexiones con PQRSD | Edwar |
 | PA-43: quién corre la pasada (no cambia AWS-07) | José |
 | Desbloqueo de `main` | Edwar |
+| **PA-54:** los registros de RDS frente a §10 de la spec. **Hasta que José responda no se activa la exportación de los registros de RDS a CloudWatch ni las consultas lentas, y no se hace el primer ensayo con copia real.** Este plan no elige la opción. Con la respuesta, J4-10 | José |

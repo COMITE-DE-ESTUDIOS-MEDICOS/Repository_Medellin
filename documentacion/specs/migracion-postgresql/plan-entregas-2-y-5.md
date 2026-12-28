@@ -288,7 +288,7 @@ ensayo, hay que cambiar CA-53 y la bajada queda sin ensayar contra S3.
 |---|---|
 | **Antes de la primera noche que toque producción** | **José decide PA-52** (sacar o no el snapshot con bases temporales) **y PA-53** (si la noche del `down`/`up` lleva snapshot). Se deciden en J25-3; si el paso a `main` llega antes, PA-52 se decide antes de J25-15 |
 | **Antes del primer ensayo** | **PA-12, zona horaria de la aplicación en producción** (J25-2): sin ella no se puede comprobar CA-05 y, si la tarea de AWS usa otra, todas las horas salen corridas |
-| Antes del primer ensayo con datos reales | **PA-51** (DOC-32 PA-18): a nombre de quién está la cuenta y con qué presupuesto (J25-8) |
+| Antes del primer ensayo con datos reales | **PA-51** (DOC-32 PA-18): a nombre de quién está la cuenta y con qué presupuesto (J25-8). **Propuesta, pendiente de José:** también **PA-54** (los registros de la base en RDS frente a §10 de la spec; ver `plan-entrega-4.md` §11) |
 | **Noche del paso a `main`** (J25-16), antes de fusionar | **PA-52 decidida. José saca a mano un snapshot del VPS y comprueba que aparece** en la lista del proveedor (J25-15). Sin verlo, no se fusiona |
 | Al fijar la fecha (J25-20) | **PA-26 resuelta** para el corte; `main` desbloqueado y la base real migrada (Q5); los dos ensayos hechos y la vuelta ensayada (CA-19); PA-12 (conexiones), PA-09 y CA-26 escritos; CA-27; **PA-43 decidida** (J25-18); PA-52 decidida |
 | Una semana antes | José baja el tiempo de vida del DNS en Hostinger (**falta saber el valor actual**) y anota el registro actual; certificado de `<dominio>` emitido en el balanceador; `<base_prod>` creada, migrada y vacía; `APP_KEY` cargada; usuario de solo lectura; identidad de subida ampliada a `usuarios-hc/*` y `cierres/*` (P-1 del plan de la entrega 3); `<base_prod_2>` lista; `bin/deploy.sh` con la comprobación de la marca ya en el VPS (**la marca todavía no se pone**); fecha de vencimiento del certificado del VPS; quitar del rol de despliegue la rama de ensayo |
@@ -520,6 +520,7 @@ de la entrega 4; COR-08 aparte, en `feature/doc39-cor08-main-aws`, que **no se f
 | PA-52: propuesta del arquitecto de no sacar el snapshot con una base temporal con datos reales creada. Antes de la noche del paso a `main` y de la del corte | José |
 | Q16: confirmar que la semana de CA-24 cuenta desde el ensayo real 1 (§4.1 bis) | José |
 | **PA-53:** ¿la noche del `down`/`up` cuenta como «noche que toca producción»? El plan propone que sí, con snapshot antes | José |
+| **PA-54:** los registros de la base en RDS (errores con su detalle, consultas lentas) frente a §10 de la spec. Propuesta: frena el primer ensayo con copia real | José, con quien administra AWS |
 | PA-50: ¿se acepta la identidad temporal sobre el bucket de pruebas en el ensayo (§4.1 ter)? Si no, cambia CA-53 | José |
 | PA-43: comparar `root` y `www-data` (§4.4) y decidir antes de instalar la pasada | José |
 | Fechas de las bases temporales respecto al jueves al mediodía (§3.1) y en qué zona horaria es | José |

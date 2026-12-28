@@ -142,6 +142,8 @@ Todo queda en `/var/log/documenta/subir-archivos-s3.log` (se lee con `sudo`). Ca
 inicio, el resultado de cada carpeta y el fin:
 
 - `fin de la pasada: bien`: todo subió.
+- `señal de la pasada: ERROR (no se pudo publicar; …)`: los archivos sí subieron, pero AWS no se enteró
+  (ver «Aviso si la pasada falla o deja de correr»).
 - `fin de la pasada: CON ERRORES`: arriba dice qué carpeta falló y el motivo. Las otras sí se
   subieron.
 - `no se pudo tomar el candado`: había otra pasada en marcha y esta no hizo nada.
@@ -149,8 +151,24 @@ inicio, el resultado de cada carpeta y el fin:
   es la carpeta de Documenta) y no subió nada.
 - Un `inicio` sin su `fin`: la pasada sigue en marcha o se cortó.
 
-**Nadie recibe todavía un aviso** si la pasada falla o deja de correr: hay que mirar el registro. La
-alarma queda para la entrega 4.
+### Aviso si la pasada falla o deja de correr
+
+Si ninguna carpeta falló, la pasada publica en CloudWatch un dato: `PasadaCorrecta`, en el espacio
+`Documenta`, en la misma región del bucket (CA-55). Una carpeta vacía o que no existe no cuenta como
+falla. Si algo falla, o la pasada no corre, no hay dato.
+
+Publicar tiene **60 segundos** de límite, para que una `aws` colgada no retenga el candado. Si se pasan, se
+anota `señal de la pasada: ERROR (… código 124)` y la pasada sigue siendo correcta.
+
+La alarma **Pasada de archivos** avisa por correo si pasan **26 horas sin ese dato**: la falta de datos
+cuenta como falla. La crea quien administra AWS; mientras no esté creada y probada, **nadie recibe un
+aviso** y hay que mirar el registro.
+
+- La alarma vale **mientras la pasada nocturna esté instalada**: sin la línea de cron avisaría siempre.
+- En el corte, se apaga después de la última pasada.
+- Una pasada a mano que sale bien también publica el dato y reinicia las 26 horas.
+- Mientras la identidad del VPS no tenga el permiso de publicar, cada pasada buena anota el `ERROR` de
+  la señal y sube los archivos igual.
 
 ### Errores por enlaces
 
@@ -227,6 +245,8 @@ Los pone quien administra AWS, no el guion.
 
 - La identidad del VPS puede **subir y listar, nunca borrar**; solo desde la IP del VPS y vence el
   2027-03-31.
+- Para la señal de la pasada necesita además `cloudwatch:PutMetricData`, limitado al espacio
+  `Documenta` (condición `cloudwatch:namespace`). No le da permiso de leer métricas ni alarmas.
 - Hoy solo alcanza `documentos/*`. La ampliación a `usuarios-hc/*` y `cierres/*` se hace en AWS con
   la **entrega 4**. Antes de eso, si aparece un archivo en esas carpetas, la pasada sube
   `documentos/`, falla en la otra y lo deja anotado.

@@ -1,0 +1,9 @@
+# DOC-39 (CA-49): vulnerabilidades altas o críticas aceptadas por escrito. Las lee
+# bin/revisar-vulnerabilidades.php en el despliegue a AWS; lo que no esté aquí lo detiene.
+#
+# Una línea por firma:
+#   identificador | razón | quién | fecha (AAAA-MM-DD)
+# El identificador es el que muestra el flujo (CVE-…, GHSA-… o PKSA-…).
+# Las altas las firma José. Las críticas, José y además Edwar: dos líneas.
+# La fecha es la de la firma: una posterior a hoy no vale.
+# Solo escribe cada línea quien la firma, o con su respuesta escrita.

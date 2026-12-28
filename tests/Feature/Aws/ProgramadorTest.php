@@ -9,6 +9,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule as Programacion;
 use Illuminate\Support\Facades\Storage;
@@ -44,6 +45,18 @@ class ProgramadorTest extends TestCase
             $this->assertTrue($tareas[$comando]->withoutOverlapping, $comando);
             $this->assertSame($vence, $tareas[$comando]->expiresAt, $comando);
         }
+    }
+
+    public function test_ca12_toda_tarea_programada_pasa_por_programar(): void
+    {
+        $consola = File::get(base_path('routes/console.php'));
+
+        // La única llamada al programador es la de dentro de $programar: una tarea puesta por fuera
+        // no tendría candado, señal ni alarma, aunque repita el nombre de otra.
+        $this->assertSame(1, preg_match_all('/\bSchedule::|\$schedule\b|\bwithSchedule\b/i', $consola.File::get(base_path('bootstrap/app.php'))));
+
+        $this->tareas('');
+        $this->assertCount(preg_match_all('/^\$programar\(/m', $consola), $this->app->make(Schedule::class)->events());
     }
 
     public function test_ca12_sin_salida_solo_queda_señal_cuando_una_tarea_falla(): void
