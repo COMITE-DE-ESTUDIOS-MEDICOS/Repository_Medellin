@@ -5,6 +5,17 @@
 set -euo pipefail
 export COMPOSER_ALLOW_SUPERUSER=1
 
+# La marca: mientras ese archivo exista, aquí no se despliega. Se pone en el
+# servidor viejo durante la mudanza, ya en mantenimiento. Va antes del trap:
+# así no corre ni su `php artisan up`. DOCUMENTA_MARCA es para las pruebas.
+MARCA="${DOCUMENTA_MARCA:-/etc/documenta/no-desplegar}"
+if [ -e "$MARCA" ] || [ -L "$MARCA" ]; then
+  echo "ERROR: despliegue detenido. Este servidor tiene la marca que impide desplegar: $MARCA" >&2
+  echo "bin/deploy.sh no hizo ningún cambio. El código del repositorio y public/build/ sí pudieron cambiar: deploy.yml los actualiza antes de llamarlo." >&2
+  echo "Antes de quitar la marca, hable con quien la puso." >&2
+  exit 1
+fi
+
 cd "$(dirname "$0")/.."
 echo "==> Desplegando en $(pwd) — $(date '+%Y-%m-%d %H:%M:%S')"
 
