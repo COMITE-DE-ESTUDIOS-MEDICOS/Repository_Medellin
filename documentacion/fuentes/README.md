@@ -19,6 +19,7 @@ Evidencia de entrada: lo que se pidió, lo que respondieron las áreas y lo que 
 | F-10 | [`CHANGELOG.md`](../../CHANGELOG.md) | Lo publicado, en palabras para el usuario |
 | F-14 | [`formatos-secretaria-2026-12.md`](formatos-secretaria-2026-12.md) | Inventario de los 19 formatos oficiales de la secretaría (carpeta «Enviar a la jefe», archivos no versionados): campos, quién los llena, frecuencia y cruce con DOC-26 y DOC-27 |
 | F-15 | [`2026-12-23-esquema-mudanza-aws.pdf`](2026-12-23-esquema-mudanza-aws.pdf) | «Mudanza de Documenta a AWS: esquema con réplica continua» (Ricardo Matheus, 23 de diciembre de 2026): propuesta técnica para DOC-39 (PostgreSQL en RDS, fotos en S3, réplica con DMS, corte y vuelta atrás) y decisiones que deja abiertas |
+| F-16 | [`2026-12-28-respuesta-edwar-doc35-doc37.md`](2026-12-28-respuesta-edwar-doc35-doc37.md) | Respuesta escrita de Edwar del 28 de diciembre de 2026: delega PWD-01, PWD-10 y PWD-12 de DOC-35 y dice qué espera DOC-37 antes de publicarse; aparte, lo que agrega José (quién ejecuta y fechas previstas) |
 
 ## Cómo se agrega una fuente
 

@@ -95,3 +95,24 @@ CCTV-17 es la v1.4 y vive en `develop`; aquí se numera desde la 18.
 
 18 → (19 ‖ 20) → 21 → 22 → 23 → commit → 24. Solo 19 y 20 van en paralelo (backend toca
 `app/Http`, frontend las vistas). 21 espera a 18; 22 espera a 19, 20 y 21.
+
+## Verificación en PostgreSQL 18 (COR-06 de DOC-39, 2026-12-28)
+
+Informe de `qa` sobre el árbol de `feature/doc39-entregas-2-y-5` (`3d8e891` más cambios sin commit), en
+una base local de usar y tirar (`documenta_cor06`, ya borrada). Sin datos reales. Comprobaciones comunes:
+las 69 migraciones suben de cero, se revierten todas y vuelven a subir sin errores; los cuatro seeders de
+demostración corren en PostgreSQL; las pantallas por GET como superadministrador dan 200 (solo se miró el
+código de respuesta). **No es una verificación contra MySQL.** El estado de las tareas no cambia. Resumen en
+la fila COR-06 de [tasks-entregas-2-y-5.md](../migracion-postgresql/tasks-entregas-2-y-5.md).
+
+**Lo que piden CCTV-10 y CCTV-11, en PostgreSQL:**
+
+- `php artisan test --filter=SeguridadCctv`: 107 de 107, sin omitidas, incluida la del `for update`.
+  `NumeracionSimultaneaTest` pasa.
+- Dos atenciones a la vez con dos procesos reales: la segunda recibe «Este caso ya fue atendido.» y no deja
+  archivo ni documento.
+- Reporte, reporte filtrado por texto, Excel e imágenes dan 200.
+- El orden por comuna vacía ya está resuelto para los dos motores (`app/Livewire/SeguridadCctv/Casos.php:77-79`).
+
+**Queda manual:** encender el módulo en Calle y marcar la casilla tras el despliegue; revisar en pantalla el
+Excel y el ZIP.

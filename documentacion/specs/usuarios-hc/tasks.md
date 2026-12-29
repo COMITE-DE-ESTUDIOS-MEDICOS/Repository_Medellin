@@ -256,3 +256,22 @@ o sexo del CIE-10, solo el capítulo F en psiquiatría, fotos en la lista, fotos
 orientación de las fotos en el servidor, búsqueda fonética.
 
 De UHC-18: renombrar `test_doc26_ca16_otro_componente_y_lectura_no_ven_caracterizacion_ni_historial` (`UsuarioHcPolicyTest`), que hoy solo prueba la caracterización, cuando UHC-11 agregue el historial.
+
+## Verificación en PostgreSQL 18 (COR-06 de DOC-39, 2026-12-28)
+
+Informe de `qa` sobre el árbol de `feature/doc39-entregas-2-y-5` (`3d8e891` más cambios sin commit), en
+una base local de usar y tirar (`documenta_cor06`, ya borrada). Sin datos reales. Comprobaciones comunes:
+las 69 migraciones suben de cero, se revierten todas y vuelven a subir sin errores; los cuatro seeders de
+demostración corren en PostgreSQL; las pantallas por GET como superadministrador dan 200 (solo se miró el
+código de respuesta). **No es una verificación contra MySQL.** El estado de las tareas no cambia. Resumen en
+la fila COR-06 de [tasks-entregas-2-y-5.md](../migracion-postgresql/tasks-entregas-2-y-5.md).
+
+**Lo que pide UHC-17, en PostgreSQL:**
+
+- `php artisan test --filter=UsuariosHc`: 350 de 350. Incluye la búsqueda (CA-03), los índices únicos y el
+  choque de «F-120» con «F120» (CA-28, CA-29), la lista, las respuestas y el historial.
+- Migraciones de ida y vuelta, y GET de lista, nueva, ficha, editar, caracterización e historial.
+
+**Queda manual (Edwar):** recorrido en navegador y celular con cada rol en Básica, Estabilización y Calle;
+la cámara sin sello ni pedido de ubicación; encender el módulo en el servidor de pruebas; `memory_limit` de
+producción.

@@ -39,8 +39,9 @@ class SubidaTest extends TestCase
         File::put("$this->dir/app/artisan", 'inventado');
         File::copy(base_path('bin/subir-archivos-s3.sh'), "$this->dir/copia/subir-archivos-s3.sh");
 
-        // `aws` anota lo que le piden y falla solo en la carpeta FALLA_EN.
-        $this->falso('aws', 'echo "$*" >> llamadas-aws'."\n".'[[ "$3" == */"${FALLA_EN:-ninguna}" ]] && exit 2'."\n".'exit 0');
+        // `aws` anota lo que le piden y falla solo en la carpeta FALLA_EN. La señal de la pasada
+        // se anota aparte, tarda SENAL_DEMORA segundos y sale con SENAL_SALIDA.
+        $this->falso('aws', '[ "$1" = cloudwatch ] && { echo "$*" >> llamadas-senal; sleep "${SENAL_DEMORA:-0}"; exit "${SENAL_SALIDA:-0}"; }'."\n".'echo "$*" >> llamadas-aws'."\n".'[[ "$3" == */"${FALLA_EN:-ninguna}" ]] && exit 2'."\n".'exit 0');
         // `flock` anota además la segunda línea del archivo que le pasan en el descriptor 9.
         $this->falso('flock', 'echo "$*" >> llamadas-flock'."\n".'head -n 2 <&9 | tail -n 1 >> llamadas-candado'."\n".'exit "${FLOCK_SALIDA:-0}"');
     }
@@ -235,6 +236,56 @@ class SubidaTest extends TestCase
         }
 
         $this->assertSame([], $this->llamadas('aws'));
+    }
+
+    public function test_ca55_la_pasada_avisa_solo_si_todo_subio(): void
+    {
+        $this->assertSame(0, $this->pasada()->getExitCode());
+        $senal = 'cloudwatch put-metric-data --namespace Documenta --metric-name PasadaCorrecta --value 1 --region us-east-2';
+        $this->assertSame([$senal], $this->llamadas('senal'));
+
+        File::delete("$this->dir/fuera/llamadas-senal");
+
+        // Falla la primera o la última carpeta, no arranca por el candado o falta un dato.
+        foreach ([['FALLA_EN' => 'documentos'], ['FALLA_EN' => 'cierres'], ['FLOCK_SALIDA' => '1'], ['AWS_BUCKET' => '']] as $entorno) {
+            $this->assertSame(1, $this->pasada($entorno)->getExitCode());
+            $this->assertSame([], $this->llamadas('senal'), json_encode($entorno));
+        }
+
+        // Un enlace dentro: lo demás sube, pero la pasada no es correcta.
+        File::moveDirectory("$this->privado/documentos/1", "$this->dir/volumen");
+        $this->enlazar("$this->dir/volumen", "$this->privado/documentos/1");
+
+        $this->assertSame(1, $this->pasada()->getExitCode());
+        $this->assertSame([], $this->llamadas('senal'));
+    }
+
+    public function test_ca55_si_no_puede_publicar_la_senal_lo_anota_y_la_pasada_sigue_bien(): void
+    {
+        $pasada = $this->pasada(['SENAL_SALIDA' => '254']);
+
+        $this->assertSame(0, $pasada->getExitCode(), $pasada->getOutput());
+        $this->assertStringContainsString('señal de la pasada: ERROR (no se pudo publicar; aws terminó con código 254)', $pasada->getOutput());
+        $this->assertStringContainsString('fin de la pasada: bien', $pasada->getOutput());
+        $this->assertCount(1, $this->llamadas('senal'));
+    }
+
+    public function test_ca55_publicar_la_senal_tiene_limite_de_tiempo(): void
+    {
+        $inicio = microtime(true);
+        $pasada = $this->pasada(['SENAL_DEMORA' => '30', 'SENAL_LIMITE' => '2']);
+
+        // También mide que no quede nada colgando de la salida (ni del candado).
+        $this->assertLessThan(20, microtime(true) - $inicio);
+        $this->assertSame(0, $pasada->getExitCode(), $pasada->getOutput());
+        $this->assertStringContainsString('señal de la pasada: ERROR (no se pudo publicar; aws terminó con código 124)', $pasada->getOutput());
+        $this->assertStringContainsString('fin de la pasada: bien', $pasada->getOutput());
+        $this->assertCount(1, $this->llamadas('senal'));
+        // Sin la variable de las pruebas, un minuto.
+        $this->assertStringContainsString(
+            'timeout -k 10 "${SENAL_LIMITE:-60}" aws cloudwatch put-metric-data',
+            File::get(base_path('bin/subir-archivos-s3.sh')),
+        );
     }
 
     /** Enlace simbólico; en Windows, una unión (no pide permisos y Git Bash la trata igual). */

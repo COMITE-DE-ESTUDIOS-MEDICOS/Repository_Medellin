@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Services\AlmacenamientoDocumentos;
 use App\Services\Auditor;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -428,21 +429,25 @@ class Marcador
      */
     public function cerrarAbiertas(): int
     {
-        $cerradas = 0;
+        $vencidas = $this->abiertasVencidas();
+        $vencidas->each(fn (Marcacion $entrada) => $this->cerrarSinSalida($entrada));
 
-        $abiertas = Marcacion::withoutGlobalScope(DependenciaScope::class)
+        return $vencidas->count();
+    }
+
+    /**
+     * Las entradas abiertas que ya pasaron su tope, de todas las dependencias (en consola): las que
+     * cierra turnos:cerrar-abiertas y las que cuenta programador:pendientes. Solo lee.
+     *
+     * @return Collection<int, Marcacion>
+     */
+    public function abiertasVencidas(): Collection
+    {
+        return Marcacion::withoutGlobalScope(DependenciaScope::class)
             ->entradasAbiertas()
             ->with(['componente', 'colaborador', 'dependencia'])
-            ->get();
-
-        foreach ($abiertas as $entrada) {
-            if ($this->vencida($entrada)) {
-                $this->cerrarSinSalida($entrada);
-                $cerradas++;
-            }
-        }
-
-        return $cerradas;
+            ->get()
+            ->filter(fn (Marcacion $entrada) => $this->vencida($entrada));
     }
 
     /**

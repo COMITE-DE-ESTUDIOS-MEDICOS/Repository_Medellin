@@ -3,6 +3,7 @@
 # En el VPS la corre root, por cron cada noche y a mano en el corte, desde una copia suya
 # fuera de la carpeta web: lee la carpeta de Documenta en DOCUMENTA_DIR. Ver docs/ARCHIVOS-S3.md.
 # Solo sube (nunca borra en el bucket), no sigue ningún enlace y no escribe en la carpeta web.
+# Si todo subió, publica la señal de la que cuelga la alarma de la pasada (CA-55).
 # La llave no va aquí: la CLI la lee de ~/.aws/credentials de quien corre la pasada.
 
 set -uo pipefail
@@ -80,5 +81,12 @@ if [ "$fallos" -gt 0 ]; then
     anotar "fin de la pasada: CON ERRORES en $fallos carpeta(s)"
     exit 1
 fi
+
+# La señal va solo si no falló ninguna carpeta: la alarma salta cuando deja de llegar. Si no se puede
+# publicar, los archivos ya subieron: se anota y la pasada sigue siendo correcta.
+# Con límite de tiempo (si se pasa, código 124): una CLI colgada retendría el candado y la noche
+# siguiente no habría pasada. SENAL_LIMITE solo la cambian las pruebas.
+timeout -k 10 "${SENAL_LIMITE:-60}" aws cloudwatch put-metric-data --namespace Documenta --metric-name PasadaCorrecta --value 1 --region "$AWS_DEFAULT_REGION" ||
+    anotar "señal de la pasada: ERROR (no se pudo publicar; aws terminó con código $?)"
 
 anotar "fin de la pasada: bien"

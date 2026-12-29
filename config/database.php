@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Segundos para conectar (de fábrica, 30): `/health` no debe quedarse esperando.
+            'options' => [PDO::ATTR_TIMEOUT => 5],
         ],
 
         /*
