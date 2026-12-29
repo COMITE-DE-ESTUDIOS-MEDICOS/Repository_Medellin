@@ -23,6 +23,7 @@ class GuionTest extends TestCase
         'COPIA_DB_USERNAME=<usuario_clon>',
         '<ip_ensayo> <dominio>',
         // El clon y la copia
+        'mariadb -t <<\'SQL\'',
         'mariadb -e "CREATE DATABASE documenta_clon CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"',
         'set -o pipefail',
         'mysqldump --single-transaction --default-character-set=utf8mb4 repository_medellin | mysql documenta_clon',
@@ -98,7 +99,7 @@ class GuionTest extends TestCase
             'sudo -u www-data php artisan db:show',
             'DROP DATABASE IF EXISTS documenta_vuelta;',
         ],
-        'La semana antes: el usuario de solo lectura entra' => [
+        'El domingo 3: el usuario de solo lectura entra' => [
             'php artisan config:show database.connections.copia.database',
             'php artisan migrate:status --database=copia',
         ],
@@ -107,6 +108,8 @@ class GuionTest extends TestCase
             'aws ecs describe-task-definition --task-definition <revision> --query "taskDefinition.containerDefinitions[].image" --output text',
             'git fetch origin',
             'git rev-parse origin/main',
+            'php artisan config:show app.version',
+            'cat <ruta>/VERSION',
         ],
         '22:15' => [
             'COPIA_DB_CONNECTION=mariadb',
@@ -122,6 +125,8 @@ class GuionTest extends TestCase
         '22:45' => [
             'git fetch origin',
             'git rev-parse origin/main',
+            'php artisan config:show app.version',
+            'cat <ruta>/VERSION',
             'pgrep -af subir-archivos-s3',
             'grep -c no-desplegar <ruta>/bin/deploy.sh',
             'ls -l /etc/documenta/no-desplegar',
@@ -265,7 +270,7 @@ class GuionTest extends TestCase
             'sudo -u www-data php artisan view:cache',
             'systemctl reload apache2',
         ],
-        'Probarlo antes (la semana antes)' => [
+        'Probarlo antes del corte' => [
             'composer install',
             'npm ci',
             'npm run build',
@@ -847,7 +852,7 @@ class GuionTest extends TestCase
         $antes = preg_replace('/\s+/', ' ', $this->seccion('### 2.5 '));
         $this->assertStringContainsString('**con su clave puesta por José en el secreto `COPIA_DB_PASSWORD`**', $antes);
         $this->assertStringContainsString('**después del último ensayo y de su borrado**', $antes);
-        $this->assertContains('php artisan migrate:status --database=copia', $this->lineas('#### La semana antes'));
+        $this->assertContains('php artisan migrate:status --database=copia', $this->lineas('#### El domingo 3'));
 
         // La comprobación solo dice si está: nunca imprime el valor.
         $orden = implode("\n", preg_grep('/tinker/', $this->lineas('#### 22:15')));
@@ -937,6 +942,68 @@ class GuionTest extends TestCase
                 }
             }
         }
+    }
+
+    public function test_ca49_no_se_empieza_si_produccion_saldria_como_beta(): void
+    {
+        // El día antes y a las 22:45: antes de las 23:00 parar no cuesta nada.
+        foreach (['#### `aws.yml` a mano', '#### 22:45'] as $titulo) {
+            $this->assertEnOrden($this->lineas($titulo), ['php artisan config:show app.version', 'cat <ruta>/VERSION']);
+            $seccion = preg_replace('/\s+/', ' ', $this->seccion($titulo));
+            $this->assertMatchesRegularExpression('/la misma versión( en las dos)?\*{0,2}, `v2\.` y un número, \*\*sin `-beta`\*\*/u', $seccion, $titulo);
+            // El «Si no» de esta comprobación, no el de otra de la misma sección.
+            $this->assertMatchesRegularExpression('/\*\*sin `-beta`\*\*(?:(?!\*\*Sale:).)*?\*\*Si no:\*\* (\*\*)?no se empieza/u', $seccion, $titulo);
+        }
+
+        // Las dos órdenes leen lo mismo: el archivo `VERSION`, que escriben la imagen y el despliegue.
+        $this->assertStringContainsString("base_path('VERSION')", file_get_contents(base_path('config/app.php')));
+        $this->assertStringContainsString('echo "$VERSION" > VERSION', file_get_contents(base_path('bin/deploy.sh')));
+        $this->assertStringContainsString('echo "$VERSION" > VERSION', file_get_contents(base_path('docker/produccion/Dockerfile')));
+        $this->assertStringContainsString('VERSION="v2.$((N + 1))-beta.$K"', file_get_contents(base_path('.github/workflows/aws.yml')));
+    }
+
+    public function test_ca26_las_cuentas_con_acceso_se_listan_sin_escribir_ni_mostrar_claves(): void
+    {
+        $this->assertContains('mariadb -t <<\'SQL\'', $this->lineas('### 1.6 '));
+        $orden = implode("\n", preg_grep('/USER_PRIVILEGES/', $this->bloques()));
+        foreach (['USER_PRIVILEGES', 'SCHEMA_PRIVILEGES', 'TABLE_PRIVILEGES', 'COLUMN_PRIVILEGES', 'mysql.roles_mapping'] as $de) {
+            $this->assertStringContainsString($de, $orden);
+        }
+        // Los permisos de la base pueden estar dados con comodín: se compara al revés.
+        $this->assertStringContainsString("'repository_medellin' LIKE TABLE_SCHEMA", $orden);
+        // Un rol que lee todo el servidor no sale en `information_schema`. A `mysql.user` solo se entra así.
+        $roles = "SELECT User AS rol_que_lee_todo FROM mysql.user WHERE is_role = 'Y' AND Select_priv = 'Y';";
+        $this->assertSame(1, substr_count($orden, $roles));
+        $this->assertDoesNotMatchRegularExpression('/password|authentication_string|global_priv|mysql\.user\b|SHOW GRANTS/i', str_replace($roles, '', $orden));
+
+        // Vistas y procedimientos que leen con los permisos de quien los creó: la lista de cuentas no los ve.
+        foreach (['information_schema.VIEWS', 'information_schema.ROUTINES'] as $de) {
+            $this->assertStringContainsString("FROM {$de} WHERE SECURITY_TYPE = 'DEFINER'", $orden);
+        }
+
+        $seccion = preg_replace('/\s+/', ' ', $this->seccion('### 1.6 '));
+        foreach ([
+            "menos `'PUBLIC'@''`: **quiere decir todas las cuentas del servidor**. Si sale, José lo lleva a Edwar.",
+            '**La lista de cuentas no los cubre.**',
+            '**Toda cuenta con alcance «todo el servidor» se revisa aunque diga «no lee»**',
+            'Cada cuenta que la segunda tabla dé con uno de ellos lee la base.',
+        ] as $frase) {
+            $this->assertStringContainsString($frase, $seccion);
+        }
+        $this->assertStringContainsString('**Si aparece una cuenta que nadie reconoce:** **no se borra ni se cambia**', $seccion);
+        $this->assertStringContainsString('**el corte no se decide** hasta saber de quién es', $seccion);
+    }
+
+    public function test_ca54_probar_el_puente_antes_es_una_propuesta_con_camino_si_no(): void
+    {
+        $antes = preg_replace('/\s+/', ' ', $this->seccion('### 2.5 '));
+        $this->assertStringContainsString('**Propuesta, pendiente de José:** comprobar que ese usuario entra', $antes);
+        $this->assertStringContainsString('**Si José dice que no**, se estrena a las 23:05 con el VPS cerrado', $antes);
+
+        $paso = preg_replace('/\s+/', ' ', $this->seccion('#### El domingo 3'));
+        $this->assertStringContainsString('**Propuesta, pendiente de José.**', $paso);
+        $this->assertStringContainsString('**Si José dice que no**, este paso no se hace', $paso);
+        $this->assertStringContainsString('antes solo se comprueba a las 22:15 que el secreto está puesto', $paso);
     }
 
     /** @return list<string> las líneas de orden de una sección, sin lo que se puede añadir a una orden */
