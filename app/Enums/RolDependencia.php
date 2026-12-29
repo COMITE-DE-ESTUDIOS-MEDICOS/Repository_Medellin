@@ -26,10 +26,10 @@ enum RolDependencia: string
             self::Edicion => 'Sube archivos, crea, copia y mueve carpetas y documentos, y genera sus propios enlaces de carga. '
                 .'Puede inactivar las carpetas que creó, si no contienen nada de otras personas. '
                 .'Gestiona los turnos: enlaces, personas de campo, novedades y reporte. Trabaja en su componente.',
-            self::Coordinacion => 'Lo anterior, más gestionar los usuarios, los nodos y las reglas de turnos de su componente, y ver su auditoría. '
+            self::Coordinacion => 'Lo anterior, más gestionar los usuarios, los nodos y las reglas de turnos de su componente, ver su auditoría y crear componentes nuevos. '
                 .'Donde está el módulo Documentos (Calle), también los tipos de documento y todos los enlaces de carga, '
                 .'e inactiva y reactiva cualquier carpeta; los documentos los retira solo Administración.',
-            self::Administracion => 'Trabaja en todos los componentes de la dependencia (no tiene uno propio) y gestiona sus usuarios, '
+            self::Administracion => 'Trabaja en todos los componentes de la dependencia (no tiene uno propio), los ve en una sola lista y gestiona sus usuarios, '
                 .'salvo las cuentas de Administración. Puede retirar carpetas y documentos de la vista. Solo la da el superadministrador.',
         };
     }

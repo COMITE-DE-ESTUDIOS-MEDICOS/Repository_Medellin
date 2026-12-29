@@ -191,8 +191,13 @@ auditado cada vez cuando existan esas fotos (IYE-13, aún no construido).
 ⚠️ Excepción encontrada: borrar un comentario no se audita (`ComentarioDocumentoController::destroy`). Ver C-01.
 
 **RN-49. Módulos por componente.** Cada componente tiene su lista de módulos; un usuario
-solo abre los módulos de su componente y, dentro de ellos, lo que su rol permite. La lista
-la cambia solo el superadministrador. Los módulos son Documentos, Turnos, Derivaciones,
+solo abre los módulos de su componente y, dentro de ellos, lo que su rol permite. Coordinación
+en adelante marca los módulos **al crear** un componente; después, encenderlos y apagarlos, y
+cambiarle el nombre, activarlo o desactivarlo, es solo del superadministrador (DOC-37). Un módulo
+nuevo del sistema llega apagado a todos los componentes. Apagar uno no borra nada: al encenderlo
+vuelven sus datos. La auditoría dice qué módulos se encendieron y cuáles se apagaron. Derivaciones,
+Supervisión y Seguridad CCTV sin Turnos se pueden guardar, con un aviso: sin turno, las personas de
+campo no atienden desde su enlace. Los módulos son Documentos, Turnos, Derivaciones,
 Supervisión y Seguridad CCTV (`seguridad_cctv`), más los de Habitante de Calle (Usuarios HC
 (`usuarios_hc`, DOC-26) e Ingresos y egresos (`ingresos_egresos`, DOC-27), este distinto
 del de Usuarios HC). Calle nace con Documentos, Turnos,
@@ -210,9 +215,9 @@ descarga o un reporte de un módulo que el componente no tiene da «No tienes pe
 entrar, cada quien llega al primer módulo que puede abrir; si no hay ninguno, a una pantalla
 de bienvenida que dice que su componente todavía no tiene módulos activos (o, sin componente,
 que pida a su coordinación que se lo asignen). Perfil, campana, manual y tema siguen para
-todos. Los módulos se marcan en «Componentes y nodos», en el campo «Módulos», que ve y
-guarda solo el superadministrador.
-*Origen:* DOC-25, DOC-33, DOC-27 v1.2 (PA-12, D-34) · *Código:* `Componente::MODULOS`, `componentes.modulos`, Gate `modulo`, rutas `can:modulo,'…'`, trait `ExigeModulo` en las Policies, `InicioController`, `inicio.blade.php`.
+todos. Los módulos se marcan en «Componentes y nodos»: al crear, en «Nuevo componente»; después,
+en «Nombre y módulos», que ve y guarda solo el superadministrador.
+*Origen:* DOC-25, DOC-33, DOC-27 v1.2 (PA-12, D-34), DOC-37 (D-2, D-7, PA-01) · *Código:* `Componente::MODULOS`, `Componente::NECESITAN_TURNOS`, `ComponentePolicy`, `componentes.modulos`, Gate `modulo`, rutas `can:modulo,'…'`, trait `ExigeModulo` en las Policies, `InicioController`, `inicio.blade.php`.
 
 **RN-50. Coordinador líder.** Es el rol Administración: no pertenece a ningún componente,
 ve y trabaja todos los de la dependencia y da los permisos (crea usuarios y les asigna
@@ -228,6 +233,13 @@ mientras documentos y carpetas no tengan componente. Encender el módulo Documen
 segundo componente mostraría los documentos de Calle; por eso la pantalla de módulos no lo
 deja: «Documentos ya es de Calle: no se puede usar en dos componentes».
 *Origen:* DOC-25 (decisión de Edwar del 2026-11-20) · *Código:* rutas `can:modulo,'documentos'`, `DocumentoPolicy`, `CarpetaPolicy`, `EnlaceCargaPolicy` con `ExigeModulo`.
+
+**RN-72. Nodos opcionales.** Un componente puede no tener nodos. Sin nodos activos, ninguna
+pantalla pide nodo y el registro queda sin nodo: vale para derivaciones (RN-29), supervisión,
+Seguridad CCTV (RN-67) y el nodo habitual de una persona de campo. Con al menos un nodo activo,
+el nodo sigue siendo obligatorio donde ya lo era. Un nodo guardado no se borra: se desactiva; solo
+se quita del formulario el que todavía no se ha guardado.
+*Origen:* DOC-37 (§4; decisión 4 de Edwar del 2026-12-15) · *Código:* `Componente::usaNodos`, `Nodo::booted`, `Livewire\Turnos\Componentes`.
 
 ### Usuarios HC
 
@@ -606,7 +618,7 @@ sector u Otra), la comuna de Medellín (lista en `config/repositorio.php` → `c
 la ubicación y un soporte opcional (DOC-24). Recibe un código consecutivo por
 dependencia (DC-001, DC-1000…), que nunca se repite ni se reinicia. La persona de campo lo
 atiende desde su enlace de derivaciones: cédula registrada, activa y en turno, código
-exacto, nodo que atiende, la atención o gestión realizada (obligatoria, DOC-23), tres
+exacto, nodo que atiende (solo si el componente tiene nodos activos, RN-72), la atención o gestión realizada (obligatoria, DOC-23), tres
 evidencias fotográficas y «¿Se cumplió?» (con No, la observación es obligatoria). Un caso se atiende una sola vez. Las derivaciones del flujo
 anterior (sin código) se conservan como «registro anterior».
 *Origen:* D-16, D-17, DOC-20 · *Código:* `CasoDerivacionController`, `Publico\DerivacionController`.
@@ -739,7 +751,7 @@ No hay tabla `parametros` (constitución, stack). Los valores viven en tres luga
 |---|---|---|
 | `config/repositorio.php` | Formatos y tamaño máximo (25 MB), cargas por tandas (300 / 50 / 150 MB), lado máximo de las fotos, horario hábil, festivos 2026–2027, elementos por página | Desarrollo (y variables del `.env`) |
 | Reglas del componente (`Componente::REGLAS`, pantalla «Componentes y nodos») | Jornada esperada, tolerancia, duración máxima, turnos por día, tramos de descanso, ventanas de reconocimiento (90/180 min), aviso «no registró entrada» (30 min), foto y ubicación obligatorias, autorregistro, cargos | Coordinación en adelante |
-| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV y los de Habitante de Calle (RN-49) | Solo el superadministrador, en «Componentes y nodos» → Módulos. Al arrancar, Calle tiene los cuatro primeros y Básica y Estabilización ninguno (migración); **Usuarios HC** (`usuarios_hc`, DOC-26) e **Ingresos y egresos** (`ingresos_egresos`, DOC-27) los enciende el superadministrador en Estabilización, Resignificación y Atención y Cuidado, sin migración. Básica no tiene módulos (RN-49) |
+| Módulos del componente (`componentes.modulos`, DOC-25) | Qué módulos abre cada componente: Documentos, Turnos, Derivaciones, Supervisión, Seguridad CCTV y los de Habitante de Calle (RN-49) | Coordinación en adelante, al crear el componente; después, solo el superadministrador, en «Componentes y nodos» → «Nombre y módulos» (DOC-37). Al arrancar, Calle tiene los cuatro primeros y Básica y Estabilización ninguno (migración); **Usuarios HC** (`usuarios_hc`, DOC-26) e **Ingresos y egresos** (`ingresos_egresos`, DOC-27) los enciende el superadministrador en Estabilización, Resignificación y Atención y Cuidado, sin migración. Básica no tiene módulos (RN-49) |
 | Listas de Usuarios HC (`config/repositorio.php`, bloque `usuarios_hc`, DOC-26) | Las opciones cortas de la caracterización (tipos de documento, EPS, sustancias, discapacidad…), cuáles están retiradas y cuáles se excluyen entre sí (RN-54) | Desarrollo (Edwar) y despliegue; sin pantalla. Una opción retirada se marca, no se quita |
 | Listas de Ingresos y egresos (`config/repositorio.php`, bloque `ingresos_egresos`, DOC-27) | Las opciones de **procedencia, destino y proyección de egreso** (una sola lista de ocho componentes, `componentes_hc`), **condiciones** de ingreso (con `excluyentes`: «Sin manifestaciones relevantes observadas» y «No valoradas»), **orientación** y **motivos de egreso**; cuáles están retiradas. Tres códigos tienen efecto y no se retiran ni se cambia su código (el texto sí): `intervencion_calle` (pide la comuna, que usa la lista de comunas de `config/repositorio.php`), `derivacion` (pide el destino) y `fallecimiento` (deja Fallecida a la persona); están como constantes en `Estadia`. Las **sedes y su capacidad** no son parámetros del archivo: son datos que maneja el superadministrador en «Ingresos y egresos» (RN-59) | Desarrollo (Edwar) y despliegue; sin pantalla. Una opción retirada se marca, no se quita |
 | Catálogos CIE-10 y países (`catalogo_cie10`, `catalogo_paises`, DOC-26) | Diagnósticos y nacionalidad: tablas de referencia de SISPRO, solo lectura, no son parámetros del negocio | Edwar, con un comando que se corre **una sola vez** en cada servidor y con el archivo fuera del repositorio. **Aún no construido** (UHC-15): hasta entonces los campos de diagnóstico y nacionalidad no aparecen |

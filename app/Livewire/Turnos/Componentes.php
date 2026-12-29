@@ -10,6 +10,7 @@ use App\Models\TipoTurno;
 use App\Services\Auditor;
 use App\Services\ContextoDependencia;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\CreateAction;
@@ -20,6 +21,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
@@ -40,8 +42,9 @@ use Livewire\Component;
  * Calle, Básica, Estabilización… con sus reglas, cargos y nodos. Crear uno es
  * lo único que hace falta para llevar los turnos a otro equipo: sus
  * diferencias van en las reglas. Tabla y panel lateral de Filament dentro
- * de Documenta. De Coordinación en adelante (ComponentePolicy); crear uno y
- * cambiar sus módulos, solo el superadministrador (DOC-25, CA-10).
+ * de Documenta. De Coordinación en adelante (ComponentePolicy): crear uno y
+ * ajustar las reglas y nodos del suyo; nombre, módulos y estado, solo el
+ * superadministrador (DOC-37).
  *
  * Los nodos no se borran: se desactivan, y siguen existiendo para lo que ya
  * se marcó en ellos.
@@ -113,7 +116,7 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                     ->authorize('create', Componente::class)
                     ->slideOver()
                     ->modalWidth(Width::ThreeExtraLarge)
-                    ->schema(self::formulario())
+                    ->schema([self::nombreYModulos(), ...self::formulario()])
                     ->mutateDataUsing(fn (array $data) => self::preparar($data) + [
                         'dependencia_id' => app(ContextoDependencia::class)->requerida()->id,
                         'activo' => true,
@@ -134,19 +137,23 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
 
                         return $nuevo;
                     })
-                    // DOC-25 (P-01): la tabla muestra el componente donde está parado.
-                    ->successNotificationTitle(fn (Componente $record) => "Componente {$record->nombre} creado. Para verlo y trabajarlo, elígelo en el selector de componente.")
+                    ->successNotificationTitle(fn (Componente $record) => "Componente «{$record->nombre}» creado.")
                     ->after(function (Componente $record) {
                         $this->restaurarComponente();
 
                         app(Auditor::class)->registrar(
-                            AccionAuditoria::ComponenteGuardado, $record, "Creó el componente {$record->nombre}",
+                            AccionAuditoria::ComponenteGuardado, $record, "Creó el componente {$record->nombre}".self::textoDeModulos($record),
                         );
                     }),
             ])
             ->recordActions([
+                // «Reglas y nodos»: Coordinación, solo en el componente donde está parado (la política decide).
                 EditAction::make()
+                    ->label('Reglas y nodos')
+                    ->visible(fn () => auth()->user()?->puedeGestionarEn(app(ContextoDependencia::class)->id()) ?? false)
                     ->authorize('update')
+                    ->authorizationTooltip()
+                    ->authorizationMessage('Para cambiar las reglas y los nodos de este componente, elígelo en el selector de componente.')
                     ->slideOver()
                     ->modalWidth(Width::ThreeExtraLarge)
                     ->schema(self::formulario())
@@ -163,6 +170,26 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                         AccionAuditoria::ComponenteGuardado, $record, "Actualizó el componente {$record->nombre}",
                         ['cambios' => array_keys($record->getChanges())],
                     )),
+                // Nombre, módulos y estado: solo el superadministrador, desde cualquier componente.
+                EditAction::make('nombreModulos')
+                    ->label('Nombre y módulos')
+                    ->icon('heroicon-m-squares-2x2')
+                    ->visible(fn () => (bool) auth()->user()?->es_superadmin)
+                    ->authorize('administrar')
+                    ->slideOver()
+                    ->schema([self::nombreYModulos()])
+                    ->mutateDataUsing(fn (array $data) => ['nombre' => trim($data['nombre']), 'slug' => Str::slug($data['nombre']), 'modulos' => $data['modulos'] ?? []])
+                    ->using(function (array $data, Componente $record) {
+                        $record->fill(Arr::only($data, ['nombre', 'slug']))->forceFill(['modulos' => array_values(array_unique($data['modulos']))])->save();
+
+                        return $record;
+                    })
+                    ->after(fn (Componente $record) => app(Auditor::class)->registrar(
+                        AccionAuditoria::ComponenteGuardado, $record, "Actualizó el componente {$record->nombre}".self::textoDeModulos($record),
+                        ['cambios' => array_keys($record->getChanges())],
+                    )),
+                self::cambiarEstado(true),
+                self::cambiarEstado(false),
             ])
             ->emptyStateHeading('Aún no hay componentes para mostrar')
             ->emptyStateDescription('Aquí salen los componentes (Calle, Básica, Estabilización…) que puedes ver. Crea uno con «Nuevo componente».');
@@ -189,27 +216,85 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
             );
     }
 
-    /** El mismo formulario para crear y para editar. */
+    /** Nombre y módulos: al crear (Coordinación en adelante) y en «Nombre y módulos» (superadministrador). */
+    private static function nombreYModulos(): Section
+    {
+        return Section::make('Nombre y módulos')->schema([
+            TextInput::make('nombre')
+                ->label('Nombre')
+                ->placeholder('Ej: Estabilización')
+                ->required()
+                ->maxLength(100)
+                ->rule(fn (?Componente $record) => self::nombreUnico($record)),
+            CheckboxList::make('modulos')
+                ->label('Módulos')
+                ->helperText('Lo que ven los usuarios de este componente en el menú.')
+                ->options(array_map(fn (array $m) => $m[0], Componente::MODULOS))
+                ->default([])
+                ->columns(2)
+                ->live()
+                ->rule(fn () => fn (string $attribute, mixed $value, Closure $fail) => collect((array) $value)->every(fn ($m) => is_string($m) && isset(Componente::MODULOS[$m]))
+                    ?: $fail('Ese módulo no existe.'))
+                ->rule(fn (?Componente $record) => self::documentosEnUno($record)),
+            // CA-04: avisa y deja guardar (PA-01).
+            Text::make('Sin Turnos, las personas de campo no podrán atender desde su enlace: tienen que estar en turno.')
+                ->color('warning')
+                ->visible(fn ($get) => Componente::faltaTurnos((array) $get('modulos'))),
+        ]);
+    }
+
+    /** «Activar» y «Desactivar»: solo el superadministrador, también sobre un componente inactivo. */
+    private static function cambiarEstado(bool $activar): Action
+    {
+        $accion = Action::make($activar ? 'activar' : 'desactivar')
+            ->label($activar ? 'Activar' : 'Desactivar')
+            ->icon($activar ? 'heroicon-m-check-circle' : 'heroicon-m-no-symbol')
+            ->visible(fn (Componente $record) => (bool) auth()->user()?->es_superadmin && $record->activo !== $activar)
+            ->authorize('administrar')
+            ->action(function (Componente $record) use ($activar) {
+                $record->forceFill(['activo' => $activar])->save();
+
+                app(Auditor::class)->registrar(
+                    AccionAuditoria::ComponenteEstado, $record, ($activar ? 'Activó' : 'Desactivó')." el componente {$record->nombre}",
+                );
+                Notification::make()->success()->title('Componente '.($activar ? 'activado' : 'desactivado'))->send();
+            });
+
+        return $activar ? $accion : $accion
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(fn (Componente $record) => "¿Estás seguro de desactivar el componente «{$record->nombre}»?")
+            ->modalDescription('Sus usuarios dejarán de entrar a él. No se borra nada.')
+            ->modalSubmitActionLabel('Sí, desactivar')
+            ->modalCancelActionLabel('Cancelar');
+    }
+
+    /**
+     * CA-20: « Encendió: … Apagó: …» con los nombres legibles, o nada si los módulos
+     * no cambiaron (guardar igual o solo reordenar). Se llama después de guardar.
+     */
+    private static function textoDeModulos(Componente $c): string
+    {
+        $ahora = array_values((array) $c->modulos);
+        $antes = match (true) {
+            $c->wasRecentlyCreated => [],
+            $c->wasChanged('modulos') => (array) (json_decode((string) ($c->getPrevious()['modulos'] ?? ''), true) ?? []),
+            default => $ahora,
+        };
+        $nombres = fn (array $claves) => implode(', ', array_map(fn ($m) => Componente::MODULOS[$m][0] ?? $m, $claves));
+
+        $partes = collect(['Encendió' => array_diff($ahora, $antes), 'Apagó' => array_diff($antes, $ahora)])
+            ->filter()->map(fn ($claves, $verbo) => "{$verbo}: {$nombres($claves)}.");
+
+        return $partes->isEmpty() ? '' : '. '.$partes->implode(' ');
+    }
+
+    /** Reglas, cargos y nodos: lo que cambia Coordinación en su componente. */
     public static function formulario(): array
     {
         return [
             Section::make('Componente')
                 ->schema([
-                    TextInput::make('nombre')
-                        ->label('Nombre')
-                        ->placeholder('Ej: Estabilización')
-                        ->required()
-                        ->maxLength(100)
-                        ->rule(fn (?Componente $record) => self::nombreUnico($record)),
-                    // DOC-25 (D9): oculto no se deshidrata; guardar() lo vuelve a exigir.
-                    CheckboxList::make('modulos')
-                        ->label('Módulos')
-                        ->helperText('Lo que ven los usuarios de este componente en el menú. Solo lo cambia el superadministrador.')
-                        ->options(array_map(fn (array $m) => $m[0], Componente::MODULOS))
-                        ->default([])
-                        ->columns(2)
-                        ->visible(fn () => (bool) auth()->user()?->es_superadmin)
-                        ->rule(fn (?Componente $record) => self::documentosEnUno($record)),
                     TagsInput::make('config.cargos')
                         ->label('Cargos')
                         ->placeholder('Escribe un cargo y presiona Enter')
@@ -222,10 +307,6 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                         ->helperText('Quienes tienen estos cargos pueden registrar supervisiones territoriales con su cédula.')
                         ->default([])
                         ->formatStateUsing(fn ($state) => $state ?? []),
-                    Toggle::make('activo')
-                        ->label('Componente activo')
-                        ->helperText('Inactivo, sus enlaces dejan de funcionar. Su historia se conserva.')
-                        ->visibleOn('edit'),
                 ]),
 
             Section::make('Jornada')
@@ -298,14 +379,24 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                 ]),
 
             Section::make('Nodos')
-                ->description('Arrástralos para ordenarlos. No se borran: se desactivan.')
+                ->description('Opcionales: sin nodos activos, las pantallas no piden nodo. Arrástralos para ordenarlos. Los guardados no se borran: se desactivan.')
                 ->schema([
                     Repeater::make('nodos')
                         ->relationship()
+                        ->defaultItems(0)
                         ->hiddenLabel()
                         ->orderColumn('orden')
                         ->reorderableWithDragAndDrop()
-                        ->deletable(false)
+                        // Solo se quita una fila que aún no se guarda. La de un nodo guardado llega con la
+                        // clave «record-…»: ese se desactiva (y Nodo rechaza el borrado, venga de donde venga).
+                        ->deleteAction(fn (Action $action) => $action
+                            ->label('Quitar')
+                            ->visible(fn (array $arguments) => ! str_starts_with((string) ($arguments['item'] ?? 'record-'), 'record-'))
+                            ->requiresConfirmation()
+                            ->modalHeading('¿Estás seguro de quitar este nodo?')
+                            ->modalDescription('Todavía no se ha guardado: se pierde lo que escribiste en él.')
+                            ->modalSubmitActionLabel('Sí, quitar')
+                            ->modalCancelActionLabel('Cancelar'))
                         ->collapsible()
                         ->itemLabel(fn (array $state) => ($state['nombre'] ?? 'Nodo nuevo').(($state['activo'] ?? true) ? '' : ' (inactivo)'))
                         ->addActionLabel('Agregar nodo')
@@ -385,24 +476,31 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
             ->filter(fn ($horas, $cargo) => $cargo !== '' && $horas > 0)
             ->all();
 
+        // «Reglas y nodos» ya no trae el nombre: solo se calcula si llega (al crear).
         return [
             ...$data,
-            'nombre' => trim($data['nombre']),
-            'slug' => Str::slug($data['nombre']),
+            ...isset($data['nombre']) ? ['nombre' => trim($data['nombre']), 'slug' => Str::slug($data['nombre'])] : [],
             'config' => $config,
         ];
     }
 
     /**
-     * DOC-25 (D9): 'modulos' no es fillable. Solo el superadministrador lo
-     * guarda, aunque alguien más lo meta en la petición.
+     * Al crear (política `create`) entran nombre, estado y módulos; al editar, solo con
+     * `administrar`: «Reglas y nodos» descarta lo demás aunque lo meta una petición armada a mano.
+     * 'modulos' no es fillable: se asigna aparte.
      */
     protected static function guardar(Componente $componente, array $data): Componente
     {
+        $usuario = auth()->user();
+        $puede = $componente->exists ? $usuario?->can('administrar', $componente) : $usuario?->can('create', Componente::class);
+        if (! $puede) {
+            $data = Arr::except($data, ['nombre', 'slug', 'activo', 'modulos']);
+        }
+
         $componente->fill(Arr::except($data, 'modulos'));
 
-        if (auth()->user()?->es_superadmin && array_key_exists('modulos', $data)) {
-            $componente->forceFill(['modulos' => array_values((array) $data['modulos'])]);
+        if (array_key_exists('modulos', $data)) {
+            $componente->forceFill(['modulos' => array_values(array_unique((array) $data['modulos']))]);
         }
 
         // Solo al crear: editar no cambia quién lo creó.
@@ -444,6 +542,12 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
     protected static function nombreUnico(?Componente $record): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($record) {
+            if (Str::slug((string) $value) === '') {
+                $fail('El nombre debe tener letras o números.');
+
+                return;
+            }
+
             $existe = Componente::withoutGlobalScope(ComponenteScope::class)->where('slug', Str::slug((string) $value))
                 ->when($record, fn ($q) => $q->whereKeyNot($record->id))
                 ->exists();

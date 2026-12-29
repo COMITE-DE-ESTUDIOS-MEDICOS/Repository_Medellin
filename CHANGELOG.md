@@ -24,6 +24,12 @@ Cada viñeta, corta y para quien no programa.
 - **Pedir cambio de contraseña** (Coordinación en adelante, en Administración → Usuarios): cuando le entregas una contraseña temporal a alguien, esta opción hace que tenga que cambiarla al entrar. Queda en la auditoría.
 - **Ayuda en el ingreso:** la pantalla de ingreso dice a quién pedir ayuda si es tu primera vez o no recuerdas tu contraseña.
 - **Contraseña de emergencia (superadministrador):** ahora pide la contraseña actual, mínimo 12 caracteres, no puede ser igual a la actual y limita los intentos. Al cambiarla se cierran las demás sesiones abiertas. Solo la puede cambiar el superadministrador.
+- **Componentes y nodos, crear un componente** (Coordinación en adelante; antes, solo el superadministrador): basta con el nombre. Al crearlo se marcan los módulos que va a usar; después, solo los cambia el superadministrador. Crear un componente no da acceso a él: lo asigna Administración, en Usuarios.
+- **Lista de componentes:** Administración ve todos los de la dependencia, activos e inactivos, con sus módulos y su estado. Coordinación ve el suyo y los que creó. Ver la fila no abre los datos de otro componente.
+- **Botones separados:** «Reglas y nodos» para Coordinación, en su componente. «Nombre y módulos», «Activar» y «Desactivar», solo para el superadministrador. Desactivar pregunta antes y no borra nada.
+- **Nodos opcionales:** un componente puede no tener nodos. En ese caso Documenta no pide nodo en derivaciones, supervisión, Seguridad CCTV ni personas de campo. Donde hay nodos, como en Calle, todo sigue igual.
+- **Aviso al marcar módulos:** Derivaciones, Supervisión o Seguridad CCTV sin Turnos muestran un aviso, porque las personas de campo tienen que estar en turno para atender desde su enlace. Se puede guardar igual.
+- **Auditoría de módulos:** al cambiar los módulos de un componente queda cuáles se encendieron y cuáles se apagaron.
 
 Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 
