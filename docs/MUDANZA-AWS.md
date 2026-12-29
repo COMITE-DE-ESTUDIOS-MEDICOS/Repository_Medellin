@@ -24,6 +24,7 @@ Se cambian al correr cada orden, sin guardarlos en el repositorio.
 | `<clave>` | La contraseña de ese usuario. La escribe José; queda solo en los secretos de AWS |
 | `<base_ensayo>`, `<base_prod>`, `<base_prod_2>` | Las bases de PostgreSQL en RDS |
 | `<bucket>`, `<bucket_pruebas>` | El bucket real y el de pruebas |
+| `<usuario>`, `<carpeta_usuario>` | El usuario con el que José entra por SSH al VPS (`root`, o el propio si `root` no entra) y su carpeta personal allí (la dice `echo $HOME`) |
 | `<cluster>`, `<servicio-web>`, `<servicio-programador>`, `<tarea>`, `<revision>` | El grupo de contenedores, los dos servicios, una tarea y la definición de tarea con su número, en AWS. Los tiene quien administra AWS |
 
 ## Parte 1. La copia de la base
@@ -1870,7 +1871,9 @@ DROP DATABASE IF EXISTS documenta_vuelta;
 | Una semana antes | José | Anotar el registro DNS actual de `<dominio>` y bajar su tiempo de vida en Hostinger | Sin el registro anotado no hay vuelta: no seguir |
 | Una semana antes | José | Mirar cuándo vence el certificado del VPS. Si vence dentro de las dos semanas de vuelta, renovarlo **antes** de cambiar el DNS | No se fija la noche |
 | Una semana antes | AWS | Certificado de `<dominio>` en el balanceador; `<base_prod>` y `<base_prod_2>` creadas, migradas y **vacías** (§1.5); identidad de subida del VPS ampliada a `usuarios-hc/*` y `cierres/*`; quitar del rol de despliegue la rama de ensayo | No se fija la noche |
-| Una semana antes | José | `APP_KEY` de producción puesta a mano en su secreto; usuario de solo lectura sobre `repository_medellin` (§1.2) | No se fija la noche |
+| Una semana antes | José | `APP_KEY` de producción puesta a mano en su secreto; usuario de solo lectura sobre `repository_medellin` (§1.2), **con su clave puesta por José en el secreto `COPIA_DB_PASSWORD`** (nunca por chat ni correo). Va **después del último ensayo y de su borrado**: §1.11 borra ese usuario y ese secreto | No se fija la noche |
+| La semana antes | José y AWS | Comprobar que ese usuario entra, abajo | No se fija la noche |
+| La semana antes | José | Probar la copia de `public/build` de §2.9 («Probarlo antes») | Sin esa prueba, una vuelta puede quedarse a medias: no se fija la noche |
 | La semana antes | José | Pasadas de archivos ([ARCHIVOS-S3.md](ARCHIVOS-S3.md)), a mano o cada noche según PA-43, para que la última sea corta | La última puede no caber en la franja |
 | La semana antes | José | El VPS ya tiene el `bin/deploy.sh` con la comprobación de la marca. **La marca todavía no se crea** | Sin ese código la marca no detiene nada |
 | A más tardar el día anterior | José | Correr `aws.yml` a mano sobre `main`, con `AWS_ANUNCIAR_VERSION` **sin poner**. Qué debe salir, abajo | No se empieza sin ese commit en AWS |
@@ -1878,6 +1881,19 @@ DROP DATABASE IF EXISTS documenta_vuelta;
 | El día antes | José | Coordinación confirma que en la ventana nadie marca | Se cambia la noche |
 | El día | Todos | Nada se fusiona a `main` | — |
 | El día, **antes de las 23:00** (con el VPS abierto) | José | Escoger **una marcación y un registro de auditoría** y anotar, de cada uno, la pantalla, la fecha y **la hora que muestra el VPS** (CA-05). **El papel no lleva nombres ni cédulas** | Sin las dos horas anotadas no se pone el VPS en mantenimiento |
+
+#### La semana antes: el usuario de solo lectura entra
+
+**Quién:** AWS enciende el puente y José abre el túnel (§1.4). Una tarea suelta con las variables de las 22:15
+y el secreto `COPIA_DB_PASSWORD`. Las dos órdenes solo leen.
+
+```
+php artisan config:show database.connections.copia.database
+php artisan migrate:status --database=copia
+```
+
+**Sale:** `repository_medellin` y la lista de migraciones, sin «Access denied». **Si no:** se corrige la clave en el
+secreto, o el usuario (§1.2), y se repite con una tarea nueva. Al terminar se apagan el puente y el túnel.
 
 #### `aws.yml` a mano: qué debe salir
 
@@ -1894,6 +1910,10 @@ dos quedaron en la revisión nueva y, si el web pide alguna tarea, exige que el 
 - El flujo **no migra `<base_prod_2>`**: AWS corre en ella `php artisan migrate --force` como tarea suelta,
   con las variables de esa base.
 - Las altas de CA-49 ya aceptadas en ese commit.
+- La variable `AWS_URL_PUBLICA` **sin poner** hasta que el DNS de `<dominio>` apunte a AWS. Puesta, con tareas
+  en el web, `/health` se pide a `<dominio>`, que todavía es el VPS: el verde no hablaría de AWS. Tampoco sirve
+  la dirección propia del balanceador: el certificado es de `<dominio>`, y por `http` una redirección cuenta
+  como bien sin llegar a la aplicación. Se pone a las 00:00.
 
 | Tareas del web antes de correrlo | Qué sale |
 |---|---|
@@ -1986,7 +2006,17 @@ COPIA_DB_DATABASE=repository_medellin
 COPIA_DB_USERNAME=<usuario_copia>
 ```
 
-`<usuario_copia>` **solo puede leer**. **Si no** queda así: no se empieza.
+`<usuario_copia>` **solo puede leer**. La revisión nueva toma además **el secreto `COPIA_DB_PASSWORD`** (el de la
+semana antes) y la `APP_KEY` de producción. **Si no** queda así: no se empieza.
+
+Que están puestos, sin mostrar el valor, en una tarea suelta con esa revisión:
+
+```
+php artisan tinker --execute='foreach (["database.connections.copia.password", "app.key"] as $c) echo $c, ": ", config($c) ? "puesta" : "SIN PONER", PHP_EOL;'
+```
+
+**Sale:** dos líneas, las dos con «puesta». **Si** una dice «SIN PONER»: se pone el secreto, se cambia la revisión
+(tres reglas de §1.5) y se repite. **No se sigue** así: a las 23:05 saldría «Access denied» con el VPS ya cerrado.
 
 #### 22:30: AWS en mantenimiento, y subir
 
@@ -2034,6 +2064,7 @@ ls -l /etc/documenta/no-desplegar
 
 - [ ] `<base_prod>` solo migrada y vacía, `avisos` incluida: nadie ha entrado ni corrido nada que escriba.
   `AWS_ANUNCIAR_VERSION` sin poner.
+- [ ] La variable `AWS_URL_PUBLICA` sin poner en GitHub (§2.5).
 - [ ] El puente listo para encender.
 
 **Si** `<base_prod>` tiene datos: usar `<base_prod_2>`. Cambiar de base es cambiar de revisión (tres reglas
@@ -2331,9 +2362,10 @@ php artisan miniaturas:generar
 
 2. José cierra el túnel y AWS apaga el puente.
 3. AWS **apaga la alarma de la pasada** (CA-55). Si no se apaga, avisará en falso.
-4. CA-06, con direcciones de producción: documentos y carpetas abren por la misma dirección, y un enlace
+4. José pone en GitHub la variable `AWS_URL_PUBLICA` = `https://<dominio>`: el DNS ya apunta a AWS.
+5. CA-06, con direcciones de producción: documentos y carpetas abren por la misma dirección, y un enlace
    `/t/`, uno `/d/`, el de Seguridad CCTV, un QR impreso y un enlace de carga funcionan. **Sin marcar.**
-5. Anotar en el historial de la spec (PA-23): fecha, quién, inicio y fin, filas y duración de la copia,
+6. Anotar en el historial de la spec (PA-23): fecha, quién, inicio y fin, filas y duración de la copia,
    frente a la del ensayo (CA-17).
 
 ### 2.7 Vuelta atrás antes de abrir
@@ -2357,7 +2389,8 @@ escriba cae en PostgreSQL. **Pasadas las 23:47**, con el DNS ya cambiado, el `pi
 `<ip_aws>` aunque `hosts` esté limpio: no es que la línea siga puesta. Se hace el paso 3 y, pasado el tiempo de
 vida del DNS, se repite el `ping`.
 
-**3.** Devolver el DNS al registro anotado, si se cambió, y quitar `AWS_ANUNCIAR_VERSION`, si se puso.
+**3.** Devolver el DNS al registro anotado, si se cambió, y quitar `AWS_ANUNCIAR_VERSION` y `AWS_URL_PUBLICA`, si
+se pusieron.
 
 **4. ¿Hubo una fusión a `main` con la marca puesta?** (el flujo «Desplegar» salió en rojo).
 
@@ -2556,7 +2589,7 @@ las miniaturas se regeneran; nada se borra del bucket.
 
 - AWS apaga el puente y José cierra el túnel.
 - AWS deja `DocumentaFotosReales` en «no».
-- José quita la variable `AWS_ANUNCIAR_VERSION` en GitHub.
+- José quita las variables `AWS_ANUNCIAR_VERSION` y `AWS_URL_PUBLICA` en GitHub.
 - José retira los usuarios de la mudanza y AWS, sus secretos `COPIA_DB_*`. **`<usuario_app>` no:** con él
   funciona el VPS.
 
@@ -2592,18 +2625,27 @@ git checkout <commit>
 composer install
 npm ci
 npm run build
-rsync -avz --delete public/build/ root@<servidor>:<ruta>/public/build/
+tar -czf ../build-<commit>.tar.gz -C public build
+scp ../build-<commit>.tar.gz <usuario>@<servidor>:
 ```
+
+**Sale:** la copia llega al 100 %. Sirve en Git Bash o en PowerShell; no hace falta `rsync`. **Si** `scp` falla:
+repetir; en el VPS no ha cambiado nada. El paquete se crea **fuera del repositorio** (`../`), para que
+`git status` siga sin decir nada; se puede borrar al terminar.
 
 En el VPS, como `root`:
 
 ```
 cd <ruta>
-git fetch origin
-git reset --hard <commit>
+git -C <ruta> fetch origin
+git -C <ruta> reset --hard <commit>
 composer install --no-dev --optimize-autoloader
-chown -R www-data:www-data .
-chmod -R ug+rwX storage bootstrap/cache
+[ ! -d <ruta>/public/build ] || rm -rf <ruta>/public/build.viejo
+rm -rf <ruta>/public/build.nuevo
+mkdir <ruta>/public/build.nuevo
+tar -xzf <carpeta_usuario>/build-<commit>.tar.gz -C <ruta>/public/build.nuevo --strip-components=1 --no-same-owner && chmod -R u=rwX,go=rX <ruta>/public/build.nuevo && test -s <ruta>/public/build.nuevo/manifest.json && { [ ! -d <ruta>/public/build ] || mv <ruta>/public/build <ruta>/public/build.viejo; } && mv <ruta>/public/build.nuevo <ruta>/public/build && rm -rf <ruta>/public/build.viejo; echo $?
+chown -R www-data:www-data <ruta>
+chmod -R ug+rwX <ruta>/storage <ruta>/bootstrap/cache
 sudo -u www-data php artisan optimize:clear
 sudo -u www-data php artisan config:cache
 sudo -u www-data php artisan route:cache
@@ -2611,8 +2653,35 @@ sudo -u www-data php artisan view:cache
 systemctl reload apache2
 ```
 
-**Sale:** sin errores y el sitio sigue mostrando mantenimiento. **Sin `migrate`** contra la base original
+**Sale:** la línea de `tar` termina en `0` (la carpeta se cambia entera, sin archivos viejos), sin errores y el
+sitio sigue mostrando mantenimiento. **Si** no sale `0`, o se cortó la conexión: volver a entrar como `root` y
+**repetir el bloque entero, desde `cd <ruta>`**; sirve quede como quede. Si sigue sin salir `0` y
+`ls <ruta>/public` muestra `build.viejo` pero no `build`: `mv <ruta>/public/build.viejo <ruta>/public/build`. Con el `0`, se borra
+la copia: `rm <carpeta_usuario>/build-<commit>.tar.gz`. **Sin `migrate`** contra la base original
 (CA-18) y **sin `up`** hasta que se decida reabrir. **Si** algo falla: el sitio se queda cerrado.
+
+#### Probarlo antes (la semana antes)
+
+**Quién:** José. Prueba la conexión y la copia **sin tocar el sitio**. En su equipo (el paquete queda fuera del
+repositorio, en `../`):
+
+```
+composer install
+npm ci
+npm run build
+tar -czf ../build-prueba.tar.gz -C public build
+scp ../build-prueba.tar.gz <usuario>@<servidor>:
+```
+
+En el VPS, como `root`, en una carpeta aparte:
+
+```
+mkdir /root/prueba-build
+tar -xzf <carpeta_usuario>/build-prueba.tar.gz -C /root/prueba-build --no-same-owner && test -s /root/prueba-build/build/manifest.json; echo $?
+rm -rf /root/prueba-build <carpeta_usuario>/build-prueba.tar.gz
+```
+
+**Sale:** `0`. **Si no:** se arregla antes de fijar la noche (la conexión, el usuario o la compilación).
 
 ### 2.10 Después de abrir: la primera semana
 

@@ -20,7 +20,7 @@ class MarcaTest extends TestCase
     /** Lo que hoy corre un despliegue en `main`, en orden. */
     private const LLAMADAS = [
         'php artisan down --retry=15',
-        'composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist [COMPOSER_ALLOW_SUPERUSER=1]',
+        'composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist',
         'php artisan migrate --force',
         'git rev-parse -q --verify refs/tags/v2.0',
         'git rev-list --count --merges v2.0..origin/main',
@@ -43,6 +43,9 @@ class MarcaTest extends TestCase
         'php artisan up',
     ];
 
+    /** Con qué corre cada orden: el `umask` y las variables que cambian lo que hacen `composer` y `artisan`. */
+    private const ENTORNO = 'COMPOSER_ALLOW_SUPERUSER=1 HOME=/nonexistente umask=0022';
+
     private string $carpeta;
 
     protected function setUp(): void
@@ -64,8 +67,7 @@ class MarcaTest extends TestCase
 
         // `php` y `composer` escriben en las dos salidas: así se ve qué redirige el guion.
         $this->falso('php', 'echo "salida: php $*"; echo "error: php $*" >&2');
-        $this->falso('composer', 'echo "salida: composer $*"; echo "error: composer $*" >&2',
-            'composer $* [COMPOSER_ALLOW_SUPERUSER=$COMPOSER_ALLOW_SUPERUSER]');
+        $this->falso('composer', 'echo "salida: composer $*"; echo "error: composer $*" >&2');
 
         // Lo que el guion le pregunta a git para armar la versión: cada rango da un número distinto.
         $this->falso('git', <<<'SH'
@@ -80,7 +82,8 @@ class MarcaTest extends TestCase
 
         // El resto de lo que cambia cosas: si el guion llega a llamarlo, queda anotado.
         foreach (['npm', 'chown', 'chmod', 'systemctl', 'rm', 'rmdir', 'mv', 'cp', 'ln', 'mkdir', 'touch', 'tee',
-            'truncate', 'sed', 'find', 'rsync', 'curl', 'service', 'mysql'] as $nombre) {
+            'truncate', 'sed', 'find', 'rsync', 'curl', 'service', 'mysql', 'sudo', 'apt', 'apt-get', 'install', 'dd',
+            'apache2ctl'] as $nombre) {
             $this->falso($nombre);
         }
     }
@@ -135,6 +138,10 @@ class MarcaTest extends TestCase
 
         $this->assertSame(0, $despliegue->getExitCode(), $despliegue->getErrorOutput());
         $this->assertSame(self::LLAMADAS, $this->registro());
+        $this->assertSame(
+            array_fill(0, count(self::LLAMADAS), self::ENTORNO),
+            $this->entornos(),
+        );
         $this->assertSame(<<<'TXT'
             ==> Desplegando
             ==> Modo mantenimiento
@@ -221,7 +228,7 @@ class MarcaTest extends TestCase
 
         // Después de la que falló solo corre el `up` del trap.
         $registro = $this->registro();
-        $posicion = array_search($orden, array_map(fn ($linea) => explode(' [', $linea)[0], $registro), true);
+        $posicion = array_search($orden, $registro, true);
         $this->assertNotFalse($posicion);
         $this->assertSame(['php artisan up'], array_slice($registro, $posicion + 1));
     }
@@ -258,11 +265,14 @@ class MarcaTest extends TestCase
     }
 
     /** Un programa falso: anota la llamada y, si está en `FALLAN`, sale con error. */
-    private function falso(string $nombre, string $cuerpo = '', ?string $anota = null): void
+    private function falso(string $nombre, string $cuerpo = ''): void
     {
         $guion = implode("\n", [
             '#!/bin/sh',
-            'echo "'.($anota ?? $nombre.' $*').'" >> "$REGISTRO"',
+            'echo "'.$nombre.' $*" >> "$REGISTRO"',
+            // El ambiente solo trae lo que pone la prueba y lo que exporte el guion: nada de quien la corre.
+            // Con órdenes internas de la consola: abrir un proceso por cada dato alarga mucho la prueba en Windows.
+            '{ printf umask=; umask; export -p; echo; } >> "${REGISTRO%/*}/entorno"',
             str_replace("\r", '', $cuerpo),
             'case "$FALLAN" in *"|'.$nombre.' $*|"*) exit 7 ;; esac',
             'exit 0',
@@ -280,7 +290,25 @@ class MarcaTest extends TestCase
         return is_file($ruta) ? array_values(array_filter(explode("\n", File::get($ruta)))) : [];
     }
 
-    /** @return array<string, string> todo lo que hay, con ocultos y enlaces, menos el registro de las llamadas */
+    /** @return list<string> con qué corrió cada orden, en el mismo orden que las llamadas */
+    private function entornos(): array
+    {
+        $bloques = explode("\n\n", trim(str_replace("\r", '', File::get($this->carpeta.'/entorno'))));
+
+        return array_map(function ($bloque) {
+            // `export -p` escribe `export A='x'` en `dash` y `export A="x"` en `bash`.
+            $lineas = preg_replace('/^(?:export |declare -x )(\w+)=([\'"])(.*)\2$/', '$1=$3', explode("\n", $bloque));
+            $lineas = preg_grep(
+                '/^(umask|HOME|(APP|AWS|BROADCAST|CACHE|COMPOSER|DB|FILESYSTEM|LARAVEL|LOG|MAIL|PHP|QUEUE|REDIS|SESSION|VIEW)\w*)=/',
+                $lineas,
+            );
+            sort($lineas);
+
+            return implode(' ', $lineas);
+        }, $bloques);
+    }
+
+    /** @return array<string, string> todo lo que hay, con ocultos y enlaces, menos lo que anotan los falsos */
     private function foto(): array
     {
         $foto = [];
@@ -292,7 +320,7 @@ class MarcaTest extends TestCase
         foreach ($todo as $ruta => $cosa) {
             $nombre = substr(str_replace('\\', '/', $ruta), strlen($this->carpeta) + 1);
 
-            if ($nombre !== 'registro') {
+            if (! in_array($nombre, ['registro', 'entorno'], true)) {
                 $foto[$nombre] = $cosa->isLink() ? 'enlace' : ($cosa->isDir() ? 'carpeta' : File::get($ruta));
             }
         }
@@ -324,10 +352,14 @@ class MarcaTest extends TestCase
             $this->markTestSkipped('No hay «bash» para correr el despliegue.');
         }
 
-        // Los falsos van primero en el PATH; `pwd` da la ruta como la entiende `bash`.
+        // Los falsos van primero en el PATH; `pwd` da la ruta como la entiende `bash`. El guion arranca con
+        // un ambiente vacío y el `umask` fijo, para que no dependa de lo que tenga puesto quien corre la prueba.
+        $arranque = 'PATH="$(cd "$1" && pwd):/usr/bin:/bin"; umask 022; exec env -i PATH="$PATH" HOME=/nonexistente'
+            .' DOCUMENTA_MARCA="$DOCUMENTA_MARCA" REGISTRO="$REGISTRO" RAMA="$RAMA" SIN_ETIQUETA="$SIN_ETIQUETA"'
+            .' FALLAN="$FALLAN" "$BASH" "$2"';
+
         $proceso = new Process(
-            [$bash, '-c', 'PATH="$(cd "$1" && pwd):/usr/bin:/bin:$PATH"; export PATH; exec "$BASH" "$2"', 'bash',
-                $this->carpeta.'/falsos', $this->carpeta.'/sitio/bin/deploy.sh'],
+            [$bash, '-c', $arranque, 'bash', $this->carpeta.'/falsos', $this->carpeta.'/sitio/bin/deploy.sh'],
             $this->carpeta.'/desde',
             $entorno + [
                 'DOCUMENTA_MARCA' => $this->carpeta.'/marca',
@@ -335,8 +367,6 @@ class MarcaTest extends TestCase
                 'RAMA' => 'main',
                 'SIN_ETIQUETA' => '',
                 'FALLAN' => '',
-                // Que las ponga el guion, no quien corre las pruebas.
-                'COMPOSER_ALLOW_SUPERUSER' => false,
                 'BASH_ENV' => false,
             ],
         );

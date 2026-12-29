@@ -98,6 +98,10 @@ class GuionTest extends TestCase
             'sudo -u www-data php artisan db:show',
             'DROP DATABASE IF EXISTS documenta_vuelta;',
         ],
+        'La semana antes: el usuario de solo lectura entra' => [
+            'php artisan config:show database.connections.copia.database',
+            'php artisan migrate:status --database=copia',
+        ],
         'aws.yml' => [
             'aws ecs describe-services --cluster <cluster> --services <servicio-web> <servicio-programador> --query "services[].{servicio:serviceName,deseadas:desiredCount,despliegues:deployments[].[status,taskDefinition]}"',
             'aws ecs describe-task-definition --task-definition <revision> --query "taskDefinition.containerDefinitions[].image" --output text',
@@ -110,6 +114,7 @@ class GuionTest extends TestCase
             'COPIA_DB_PORT=<puerto>',
             'COPIA_DB_DATABASE=repository_medellin',
             'COPIA_DB_USERNAME=<usuario_copia>',
+            'php artisan tinker --execute=\'foreach (["database.connections.copia.password", "app.key"] as $c) echo $c, ": ", config($c) ? "puesta" : "SIN PONER", PHP_EOL;\'',
         ],
         '22:30' => [
             'php artisan down --secret=<palabra>',
@@ -242,18 +247,33 @@ class GuionTest extends TestCase
             'composer install',
             'npm ci',
             'npm run build',
-            'rsync -avz --delete public/build/ root@<servidor>:<ruta>/public/build/',
+            'tar -czf ../build-<commit>.tar.gz -C public build',
+            'scp ../build-<commit>.tar.gz <usuario>@<servidor>:',
             'cd <ruta>',
-            'git fetch origin',
-            'git reset --hard <commit>',
+            'git -C <ruta> fetch origin',
+            'git -C <ruta> reset --hard <commit>',
             'composer install --no-dev --optimize-autoloader',
-            'chown -R www-data:www-data .',
-            'chmod -R ug+rwX storage bootstrap/cache',
+            '[ ! -d <ruta>/public/build ] || rm -rf <ruta>/public/build.viejo',
+            'rm -rf <ruta>/public/build.nuevo',
+            'mkdir <ruta>/public/build.nuevo',
+            'tar -xzf <carpeta_usuario>/build-<commit>.tar.gz -C <ruta>/public/build.nuevo --strip-components=1 --no-same-owner && chmod -R u=rwX,go=rX <ruta>/public/build.nuevo && test -s <ruta>/public/build.nuevo/manifest.json && { [ ! -d <ruta>/public/build ] || mv <ruta>/public/build <ruta>/public/build.viejo; } && mv <ruta>/public/build.nuevo <ruta>/public/build && rm -rf <ruta>/public/build.viejo; echo $?',
+            'chown -R www-data:www-data <ruta>',
+            'chmod -R ug+rwX <ruta>/storage <ruta>/bootstrap/cache',
             'sudo -u www-data php artisan optimize:clear',
             'sudo -u www-data php artisan config:cache',
             'sudo -u www-data php artisan route:cache',
             'sudo -u www-data php artisan view:cache',
             'systemctl reload apache2',
+        ],
+        'Probarlo antes (la semana antes)' => [
+            'composer install',
+            'npm ci',
+            'npm run build',
+            'tar -czf ../build-prueba.tar.gz -C public build',
+            'scp ../build-prueba.tar.gz <usuario>@<servidor>:',
+            'mkdir /root/prueba-build',
+            'tar -xzf <carpeta_usuario>/build-prueba.tar.gz -C /root/prueba-build --no-same-owner && test -s /root/prueba-build/build/manifest.json; echo $?',
+            'rm -rf /root/prueba-build <carpeta_usuario>/build-prueba.tar.gz',
         ],
         '2.10' => [
             'git fetch origin',
@@ -682,7 +702,7 @@ class GuionTest extends TestCase
             // Antes de abrir: la palabra deja de servir y ningún equipo sigue apuntando a AWS.
             '### 2.7 ' => ['sin `--secret`, para que la palabra deje de servir', '**En cada equipo** que puso `<ip_aws> <dominio>`: quitarla', '**Pasadas las 23:47**, con el DNS ya cambiado', '**Si salió bien, el paso 5 no va**', '**volver a poner la marca** (`touch /etc/documenta/no-desplegar`), §2.9 y después el paso 5', 'borrar las cookies', '**ya no** muestra `<ip_aws>`', '**Migra la base real y abre el sitio él solo**', '**también si falla**'],
             // Después de una vuelta de verdad, lo que el guion nombra quedó viejo y no se borra la base en uso.
-            '### 2.8 ' => ['**Desde aquí, producción es `documenta_vuelta`.** La parte 2 **no se reutiliza sin reescribirla**', '**No se corre ningún `DROP DATABASE` de este guion.**', 'AWS apaga el puente y José cierra el túnel.', '`DocumentaFotosReales` en «no»', 'quita la variable `AWS_ANUNCIAR_VERSION`', 'sus secretos `COPIA_DB_*`', '**`<usuario_app>` no:**', 'borra la carpeta de trabajo'],
+            '### 2.8 ' => ['**Desde aquí, producción es `documenta_vuelta`.** La parte 2 **no se reutiliza sin reescribirla**', '**No se corre ningún `DROP DATABASE` de este guion.**', 'AWS apaga el puente y José cierra el túnel.', '`DocumentaFotosReales` en «no»', 'quita las variables `AWS_ANUNCIAR_VERSION` y `AWS_URL_PUBLICA`', 'sus secretos `COPIA_DB_*`', '**`<usuario_app>` no:**', 'borra la carpeta de trabajo'],
             '#### d) ' => ['**Si dice `documenta_vuelta`, o no se ve claro, no se borra.**'],
         ] as $titulo => $frases) {
             foreach ($frases as $frase) {
@@ -820,6 +840,103 @@ class GuionTest extends TestCase
         $copia = strpos($vuelta, 'php artisan datos:copiar pgsql --hacia=copia --force');
         $this->assertNotFalse($copia);
         $this->assertGreaterThan($copia, $m[0][1]);
+    }
+
+    public function test_ca54_la_clave_de_la_copia_se_carga_antes_y_se_comprueba_sin_mostrarla(): void
+    {
+        $antes = preg_replace('/\s+/', ' ', $this->seccion('### 2.5 '));
+        $this->assertStringContainsString('**con su clave puesta por José en el secreto `COPIA_DB_PASSWORD`**', $antes);
+        $this->assertStringContainsString('**después del último ensayo y de su borrado**', $antes);
+        $this->assertContains('php artisan migrate:status --database=copia', $this->lineas('#### La semana antes'));
+
+        // La comprobación solo dice si está: nunca imprime el valor.
+        $orden = implode("\n", preg_grep('/tinker/', $this->lineas('#### 22:15')));
+        $this->assertStringContainsString('"database.connections.copia.password"', $orden);
+        $this->assertStringContainsString('config($c) ? "puesta" : "SIN PONER"', $orden);
+        $this->assertStringContainsString('**el secreto `COPIA_DB_PASSWORD`**', $this->seccion('#### 22:15'));
+    }
+
+    public function test_ca19_publicar_a_mano_no_necesita_rsync_y_se_prueba_antes(): void
+    {
+        $this->assertDoesNotMatchRegularExpression('/^rsync /m', implode("\n", $this->bloques()));
+
+        // La carpeta se cambia entera y la vieja solo se borra si la nueva quedó puesta.
+        $cambio = implode("\n", preg_grep('/^tar -xzf .*-C <ruta>/', $this->lineas('### 2.9 ')));
+        $this->assertMatchesRegularExpression(
+            '/^tar .*&& test -s <ruta>\/public\/build\.nuevo\/manifest\.json && \{ \[ ! -d <ruta>\/public\/build \] \|\| mv <ruta>\/public\/build <ruta>\/public\/build\.viejo; \} && mv <ruta>\/public\/build\.nuevo <ruta>\/public\/build && rm -rf <ruta>\/public\/build\.viejo; echo \$\?$/',
+            $cambio,
+        );
+
+        // La prueba no escribe en el sitio.
+        $prueba = implode("\n", $this->lineas('#### Probarlo antes'));
+        $this->assertStringContainsString('scp ../build-prueba.tar.gz', $prueba);
+        $this->assertDoesNotMatchRegularExpression('/public\/build|<ruta>|\bmv /', $prueba);
+        $this->assertStringContainsString('Probar la copia de `public/build` de §2.9', $this->seccion('### 2.5 '));
+    }
+
+    public function test_ca57_la_direccion_publica_no_se_pone_hasta_que_el_dns_apunte_a_aws(): void
+    {
+        $this->assertStringContainsString('La variable `AWS_URL_PUBLICA` **sin poner** hasta que el DNS', $this->seccion('#### `aws.yml` a mano'));
+        $this->assertStringContainsString('La variable `AWS_URL_PUBLICA` sin poner', $this->seccion('#### 22:45'));
+        $this->assertStringContainsString('José pone en GitHub la variable `AWS_URL_PUBLICA` = `https://<dominio>`', $this->seccion('#### 00:00'));
+        $this->assertStringContainsString('quitar `AWS_ANUNCIAR_VERSION` y `AWS_URL_PUBLICA`', preg_replace('/\s+/', ' ', $this->seccion('### 2.7 ')));
+        // No antes: en toda la noche solo se pone después de abrir.
+        $this->assertSame(1, substr_count($this->guion(), 'variable `AWS_URL_PUBLICA` = '));
+        $this->assertStringContainsString(
+            'sin poner hasta que el DNS apunte a AWS',
+            file_get_contents(base_path('docs/DESPLIEGUE-AWS.md')),
+        );
+    }
+
+    public function test_ca19_repetir_la_copia_de_build_no_pierde_la_unica_que_queda(): void
+    {
+        // Cortado entre los dos `mv` no hay `public/build`: la anterior no se borra y el cambio se puede repetir.
+        $this->assertEnOrden($this->lineas('### 2.9 '), ['cd <ruta>', '[ ! -d <ruta>/public/build ] || rm -rf <ruta>/public/build.viejo', 'rm -rf <ruta>/public/build.nuevo', 'mkdir <ruta>/public/build.nuevo']);
+        $this->assertSame([], preg_grep('/^rm\b.*build\.viejo/', $this->lineas('### 2.9 ')), 'Borra la anterior sin mirar si hay otra.');
+        $this->assertStringContainsString(
+            'volver a entrar como `root` y **repetir el bloque entero, desde `cd <ruta>`**',
+            preg_replace('/\s+/', ' ', $this->seccion('### 2.9 ')),
+        );
+    }
+
+    public function test_ca19_el_paquete_de_build_no_ensucia_el_repositorio(): void
+    {
+        // La noche de publicar empieza exigiendo que `git status --short` no diga nada.
+        foreach (['### 2.9 ', '#### Probarlo antes'] as $titulo) {
+            $paquete = preg_grep('/^(tar -czf|scp) /', $this->lineas($titulo));
+            $this->assertNotEmpty($paquete, $titulo);
+            foreach ($paquete as $orden) {
+                $this->assertMatchesRegularExpression('/^(tar -czf|scp) \.\.\/build-/', $orden, $titulo);
+            }
+        }
+    }
+
+    public function test_ca19_lo_que_borra_o_cambia_duenos_no_depende_de_la_carpeta_actual(): void
+    {
+        // Pegado desde `/root`, o tras un `cd` que falló, un `chown -R .` le cambia el dueño a las llaves.
+        preg_match_all('/(?<!`)`([^`\n]+)`(?!`)/', preg_replace('/^```[a-z]*\n.*?^```$/ms', '', $this->guion()), $sueltas);
+        $lineas = [...explode("\n", implode("\n", $this->bloques())), ...$sueltas[1]];
+
+        foreach ($lineas as $linea) {
+            foreach (preg_split('/&&|\|\||[;|{}]/', $linea) as $orden) {
+                $orden = preg_replace('/^\s*(sudo (-H )?(-u \S+ )?)?/', '', $orden);
+                $palabras = preg_split('/\s+/', trim($orden));
+                $opciones = preg_grep('/^-/', $palabras);
+                $rutas = array_values(array_diff(array_slice($palabras, 1), $opciones));
+
+                if (in_array($palabras[0], ['chown', 'chmod'], true) && preg_grep('/^-[a-zA-Z]*R|^--recursive$/', $opciones)) {
+                    array_shift($rutas); // el dueño o el modo
+                } elseif (! ($palabras[0] === 'mv' || ($palabras[0] === 'rm' && preg_grep('/^-[a-zA-Z]*[rR]|^--recursive$/', $opciones)))) {
+                    $this->assertDoesNotMatchRegularExpression('/^git reset( -\S+)* [^-]/', $orden, "`git reset` sin decir dónde: {$linea}");
+
+                    continue;
+                }
+
+                foreach ($rutas as $ruta) {
+                    $this->assertMatchesRegularExpression('#^(/[^/]|<ruta>(/|$)|<carpeta_usuario>/)#', $ruta, "Ruta relativa: {$linea}");
+                }
+            }
+        }
     }
 
     /** @return list<string> las líneas de orden de una sección, sin lo que se puede añadir a una orden */

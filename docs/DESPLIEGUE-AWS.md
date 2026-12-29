@@ -101,7 +101,7 @@ de AWS por OIDC.
 | `AWS_GRUPO_SEGURIDAD` | El grupo de seguridad de la tarea suelta | Sí |
 | `AWS_GRUPO_DESTINO` | El identificador completo del grupo de destino del balanceador | Sí |
 | `AWS_IP_PUBLICA` | `ENABLED` si la tarea suelta necesita IP pública; sin poner, `DISABLED` | No |
-| `AWS_URL_PUBLICA` | La dirección del sitio, para pedir `/health` al terminar. **Sin poner en el ensayo** (la entrada no es pública) | No |
+| `AWS_URL_PUBLICA` | La dirección del sitio, para pedir `/health` al terminar. **Sin poner en el ensayo** (la entrada no es pública). En producción, **sin poner hasta que el DNS apunte a AWS** (antes, `/health` contestaría el VPS; la dirección propia del balanceador no sirve: certificado de otro nombre, o una redirección que cuenta como bien); después, `https://<dominio>` ([MUDANZA-AWS.md](MUDANZA-AWS.md) §2.6, 00:00) | No |
 | `AWS_RUNNER` | `ubuntu-latest` si el plan de GitHub no da runner ARM (construye con emulación, más lento) | No |
 | `AWS_ANUNCIAR_VERSION` | `si` para que cada despliegue anuncie la versión. **Sin poner hasta que la copia del corte esté verificada** (ver §9) | No |
 | `AWS_SOLO_CONSTRUIR` | `si` **solo para una migración incompatible** (§10): el flujo construye, sube y revisa la imagen y termina ahí, sin registrar definiciones, migrar, tocar los servicios ni anunciar. Se quita al terminar. Solo admite vacío (sin poner), `si` o `no`, sin distinguir mayúsculas: cualquier otro valor detiene el flujo antes de construir | No |

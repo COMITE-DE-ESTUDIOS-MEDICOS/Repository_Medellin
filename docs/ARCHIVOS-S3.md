@@ -225,9 +225,10 @@ sí queda allí, a la vista de quien tenga permiso de lectura en el bucket.
 
 `php artisan archivos:verificar` compara los archivos que la base nombra con los del bucket.
 
-**Está pendiente decidir quién la corre y con qué llave (PA-42).** No se programa en cron y **no se
-corre como `root`**: la orden vive en la carpeta web, así que `root` ejecutaría código que la web puede
-cambiar, justo lo que la copia del guion evita.
+**La corre AWS, en una tarea suelta, con el rol de la tarea** (PA-42, resuelta; spec 0.24). En el corte,
+a las 23:20 ([MUDANZA-AWS.md](MUDANZA-AWS.md) §2.6). No se programa en cron y **no se corre como `root` en
+el VPS**: la orden vive en la carpeta web, así que `root` ejecutaría código que la web puede cambiar, justo
+lo que la copia del guion evita.
 
 Cómo leer su resultado:
 
