@@ -1,5 +1,13 @@
 # Spec: Mudanza de Documenta a AWS, con PostgreSQL y los archivos en S3
 
+> **Cómo leer la versión 0.25** (2026-12-28). Edwar respondió **por escrito** sobre lo que frena `main`
+> (**F-16**): faltan **PWD-01, PWD-10 y PWD-12** de DOC-35, en ese orden, y **DOC-37 no se publica como
+> está**. **`main` sigue bloqueado hasta que se cumplan las dos** (ver «Contradicciones y riesgos»,
+> «Nuevo en la 0.25»). Además (lo comunica José): **la entrega 3 ya está en `develop` y en el servidor de
+> pruebas** (PR #122), con las comprobaciones a mano pasadas, y **AWS está construyendo la imagen del
+> ensayo 3**. No cambia el comportamiento ni los criterios. Lo que las notas de abajo dicen de «sin push»
+> o de que José espera la respuesta de Edwar queda como historia.
+>
 > **Cómo leer la versión 0.24** (lo comunica José, 2026-12-28, con la aprobación completa de Edwar; no
 > está en `fuentes/`). **Las entregas 4, 2 y 5 quedan aprobadas:** con la 1 y la 3, las cinco. Los
 > ensayos con datos reales **los hace José, sin esperar el concepto jurídico**, en la cuenta de AWS
@@ -11,7 +19,7 @@
 >
 > **Cómo leer la versión 0.23** (2026-12-27; lo comunica José). **La entrega 3 está construida**
 > (commits locales, sin push; falta probarla en AWS e instalar la pasada en el VPS) y **PA-36 está
-> hecha** (commit `c18af35`, unido a la rama de la entrega 3; fusionada en `develop` por PR, desplegada en el servidor de pruebas y probada a mano por José el 2026-12-28; todavía no está en `main`, que sigue bloqueado). **PA-40 y PA-41 quedan resueltas:** el servidor de pruebas
+> hecha** (commit `c18af35`, unido a la rama de la entrega 3; fusionada en `develop` por PR, desplegada en el servidor de pruebas y probada a mano por José el 2026-12-28; todavía no está en `main`, que sigue bloqueado; 0.25: qué lo frena, F-16). **PA-40 y PA-41 quedan resueltas:** el servidor de pruebas
 > **sigue en MariaDB hasta el corte** y lo que se prueba en PostgreSQL antes es el ensayo de AWS
 > (CA-24). Hay preguntas nuevas, **PA-42 a PA-49**; la más pesada es que los ensayos con datos reales
 > siguen esperando el concepto jurídico (PA-26, PA-45). Las entregas 2, 4 y 5 siguen en Borrador: José
@@ -23,7 +31,8 @@
 > anterior diga «si Edwar decide migrar», la decisión ya está tomada. Los archivos se suben a S3 con
 > **una pasada por cron cada noche**, sin servicio ni `inotifywait`. Las entregas salen en este orden:
 > **1, PA-36, 3, 4, 2 y 5**. La **entrega 1** (arreglos de compatibilidad) está en `develop` y en el
-> servidor de pruebas; hay un bloqueo anotado para el PR a `main` (ver «Contradicciones y riesgos»).
+> servidor de pruebas; hay un bloqueo anotado para el PR a `main` (ver «Contradicciones y riesgos»; 0.25:
+> Edwar respondió, F-16).
 > Las entregas 2, 4 y 5 siguen en Borrador. **En `fuentes/` no hay ninguna aprobación de la mudanza:**
 > todo esto lo comunica José, que desde el 2026-12-25 tiene la aprobación completa de Edwar (ver
 > «Decisiones»).
@@ -33,7 +42,8 @@
 | Historia | DOC-39 (hasta la v0.3 se numeró DOC-35, que ya es «Contraseña personalizada») |
 | Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principio VII) y **cambios a DOC-32** (motor de la base de datos en AWS). **Se migra** (PA-01, resuelta en la 0.22; lo comunica José, no está en `fuentes/`); la fecha del corte la fija el ensayo (PA-38). La enmienda a la constitución y los cambios a DOC-32 siguen sin aplicarse |
 | Estado | **Entregas 1 a 5: Aprobadas** (la 4, la 2 y la 5 desde la 0.24, con preguntas abiertas). La enmienda a la constitución y los cambios a DOC-32: **propuestos, sin aplicar** |
-| Versión | 0.24 |
+| Versión | 0.25 |
+| Fuentes (0.25) | **F-16**, respuesta escrita de Edwar del 2026-12-28 sobre DOC-35 y DOC-37 (`fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md`). Los avances de la entrega 3 y de la imagen del ensayo 3 los comunica José |
 | Fuentes (0.10) | **F-15**, «Mudanza de Documenta a AWS: esquema con réplica continua» (Ricardo Matheus, 2026-12-23): es una propuesta técnica, no una decisión. **Lo que comunica José** (2026-12-23 a 2026-12-25): mediciones de producción, lo ya hecho y decisiones de Edwar **que aún no están en `fuentes/`**. De la rama `ensayo/postgresql`: `despliegue-paso-a-paso.md` (§2.2; su parte 2 es un borrador no aprobado) y `ensayo-cambios.md`. De la rama `ensayo/aws`: `ensayo-cambios.md` («Ensayo en AWS») y DOC-40 (`specs/ensayo-archivos-s3/`; commit local `ef76bff`, sin push) |
 | Fuentes | **Edwar, 2026-12-17, por escrito:** «Piloto local: Documenta en PostgreSQL 18» (`piloto-local.md`, en la rama `eduDev`, commit `26aa203`; no se copia a esta rama). Dice: «Queremos saber qué pasaría si migramos, incluso en los peores casos. Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. **Comunicado de palabra por Brandon** el mismo día: la intención de migrar a PostgreSQL con AWS «de inmediato» y la versión 18 (PA-13); prevalece lo escrito. Diagnóstico del 2026-12-17 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/`. De otras ramas (leídas en copia, sin traerlas): el flujo «Pruebas» de `chore/ci-runner-propio` y las dos migraciones que llegaron a `develop` el 2026-12-17. Del piloto, en la rama `ensayo/postgresql` (leídas, sin traerlas): la bitácora de arreglos `ensayo-cambios.md` (A a J) y la guía `despliegue-paso-a-paso.md`. **Revisión del resultado del piloto, 2026-12-18** (texto que recibió Brandon). **Edwar, 2026-12-18, por escrito:** las decisiones de la sección «Decisiones» (autorización de los arreglos, PA-03, PA-10 y fecha de revisión de PA-01) |
 | Base | DOC-32 (infraestructura y migración a AWS, Borrador v0.6, en especial §3, §5, PA-10, PA-11, PA-24 y C-07) y la comparación `infraestructura/comparacion-aws-kvm8.md`. Para §9: DOC-37 (Aprobada v0.8) y DOC-38 (Aprobada v1.0), en la rama `eduDev` |
@@ -81,9 +91,9 @@ manda sobre DOC-32** (PA-20, resuelta en la 0.22).
 
 | Entrega | Qué trae | Necesita AWS | Depende de | Estado |
 |---|---|---|---|---|
-| **1. Compatibilidad** | Los arreglos A a J del piloto (sin F ni G): Documenta funciona en los dos motores | No | Nada | **Aprobada** (2026-12-25, lo comunica José); sin preguntas abiertas que la bloqueen. Construida y verificada, con la rapidez cumplida con el criterio de la 0.21 (PA-04; 2026-12-26). **En `develop` y en el servidor de pruebas** (PR 120; ver «Ya hecho»). No está en `main` |
+| **1. Compatibilidad** | Los arreglos A a J del piloto (sin F ni G): Documenta funciona en los dos motores | No | Nada | **Aprobada** (2026-12-25, lo comunica José); sin preguntas abiertas que la bloqueen. Construida y verificada, con la rapidez cumplida con el criterio de la 0.21 (PA-04; 2026-12-26). **En `develop` y en el servidor de pruebas** (PR 120; ver «Ya hecho»). No está en `main`, bloqueado por DOC-35 y DOC-37 (0.25, F-16) |
 | **2. Datos** | Pasar la base de MariaDB a PostgreSQL y demostrar que quedó igual | Sí | 1 | **Aprobada** (0.24; lo comunica José, 2026-12-28). Sin construir |
-| **3. Archivos** | Documenta guarda y lee los archivos en S3; los de producción quedan copiados | Sí | Nada de 2 | **Aprobada** (0.22; lo comunica José). **Construida** (0.23): ARC-01 a ARC-13, en commits locales en su rama, **sin push**. Falta J-1 a J-3 (ensayo en AWS y la pasada en el VPS) |
+| **3. Archivos** | Documenta guarda y lee los archivos en S3; los de producción quedan copiados | Sí | Nada de 2 | **Aprobada** (0.22; lo comunica José). **Construida** (0.23): ARC-01 a ARC-13. **0.25 (lo comunica José, 2026-12-28): fusionada en `develop` (PR #122), desplegada en el servidor de pruebas y con las comprobaciones a mano pasadas.** No está en `main`. Falta J-1 a J-3 (ensayo en AWS y la pasada en el VPS) |
 | **4. Documenta en AWS** | La versión de producción, las tareas programadas, lo compartido, el monitoreo mínimo y la seguridad | Sí | 1 y 3 | **Aprobada** (0.24; lo comunica José, 2026-12-28). Sin construir. Choca con la fila «Ambiente» de la constitución (ver «Contradicciones y riesgos») |
 | **5. Ensayo, corte y vuelta atrás** | El ensayo completo, la noche del corte y las dos semanas siguientes | Sí | 1 a 4 | **Aprobada** (0.24; lo comunica José, 2026-12-28). Sin construir. Antes del primer ensayo con datos reales falta PA-51; antes del corte, PA-26 |
 
@@ -211,6 +221,14 @@ posterior. Hasta ARC-12, suites completas sin fallas en SQLite, MariaDB y Postgr
 local con los archivos en disco. ARC-13 se anotó con sus pruebas en SQLite (`tasks-entrega-3.md`).
 **No se ha probado contra S3 de verdad:** falta J-1 a J-3, en AWS y en el VPS.
 
+**Entrega 3, en pruebas** (0.25; lo comunica José, 2026-12-28). **Fusionada en `develop` (PR #122)** y
+desplegada en el servidor de pruebas; **las comprobaciones a mano pasaron**. Reemplaza el «sin push» del
+párrafo anterior; J-1 a J-3 siguen pendientes. Las **carpetas y ramas** de la entrega 1 y de PA-36, ya
+fusionadas, **se borraron**. La rama de la entrega 3 se borró en GitHub; **la local sigue**.
+
+**Imagen del ensayo 3** (0.25; lo comunica José, 2026-12-28): **AWS la está construyendo** con el zip.
+Todavía no se informa que esté lista.
+
 **Entrega 1, en pruebas** (0.22; lo comunica José, 2026-12-26; no está en `fuentes/`). El **PR 120 se
 fusionó en `develop` (`fa1debe`)** y está desplegado en el servidor de pruebas, con GitHub Actions en
 verde. El PR llevó hasta el commit `b1bed15`. José probó a mano el ingreso, la búsqueda con y sin
@@ -218,7 +236,8 @@ tilde, la auditoría, un caso de derivación, uno de CCTV y un Excel: **todo fun
 
 **PA-36, dependencias** (hecha, 2026-12-27). Commit `c18af35`, unido a la rama de la entrega 3.
 **Fusionada en `develop` por PR, desplegada en el servidor de pruebas y probada a mano por José**
-(2026-12-28). Todavía **no está en `main`**, que sigue bloqueado. El detalle está en `tasks-pa36.md`.
+(2026-12-28). Todavía **no está en `main`**, que sigue bloqueado (0.25: por DOC-35 y DOC-37, F-16). El
+detalle está en `tasks-pa36.md`.
 
 - Laravel quedó en **12.78.0** y Filament en **5.12.7**, sin cambiar de versión mayor.
   `composer audit`, **sin avisos**.
@@ -1309,6 +1328,36 @@ CA-23 a CA-29, de las tablas de abajo. CA-16 y CA-21 empiezan en la entrega 1.
 
 ## Contradicciones y riesgos
 
+### Nuevo en la 0.25 (2026-12-28): qué frena `main`
+
+Edwar respondió por escrito (**F-16**). Quién ejecuta, los pasos de servidor y las fechas **no son texto
+de Edwar**: lo comunica José.
+
+**`main` sigue bloqueado hasta que se cumplan las dos:**
+
+| Qué | Qué falta (F-16) | Quién y cuándo (lo comunica José) |
+|---|---|---|
+| **DOC-35** (contraseña personalizada) | **PWD-01, PWD-10 y PWD-12, en ese orden.** El guion está en `docs/AUTHENTIK.md`. Los pasos que piden administrador de Authentik, **juntos con Edwar**. Las llaves van directo al servidor, no por chat | La ejecuta **Brandon**; José hace los pasos de servidor (las llaves en cada `.env`). Previsto: PWD-01 el 28, PWD-10 el 29 y PWD-12 el 30 de diciembre |
+| **DOC-37** (componentes libres) | **No se publica como está.** Espera CLI-06, CLI-07, los textos, la revisión de `qa` y la verificación en MariaDB y en Pruebas. Lo demás va en la siguiente versión de DOC-37 | Sin fecha |
+
+- **Diferencia con lo que esta spec decía.** Desde la 0.22 decía que a DOC-35 le faltaban **PWD-10 y
+  PWD-12**. F-16 nombra **tres**: falta también **PWD-01** (la configuración en Authentik), que en el
+  `tasks.md` de DOC-35 ya figuraba como «Pendiente».
+- **Los archivos de DOC-35 y DOC-37 no se cambiaron aquí:** los actualiza quien las ejecuta.
+- **Las migraciones y el «hoy 4» del plan de las entregas 2 y 5 (§2.5).** De las 4 que la imagen trae y
+  producción no tiene, **una es de DOC-35** (`2026_12_07_000001_debe_cambiar_password_en_users`), **una
+  de DOC-37** (`2026_12_16_000001_componentes_creado_por_y_borrado`) y dos son de la entrega 1 de DOC-39
+  (las de PostgreSQL del 2026-12-26). Por eso el número **depende de lo que publiquen DOC-35 y DOC-37**:
+  - mientras producción no reciba nada, siguen siendo 4;
+  - si `main` recibe de una vez lo que la imagen trae, pasan a 0;
+  - el `plan-documentos.md` de DOC-37 trae además `2026_12_17_000001_componente_en_documentos` y
+    `2026_12_22_000001_componente_obligatorio_en_documentos`, que no están entre las 4. F-16 no dice
+    cuál es «la siguiente versión» ni las nombra. Si alguna llega a producción antes del corte, la
+    imagen se reconstruye antes de copiar (plan §2.5).
+- **Para el arquitecto:** el plan de las entregas 2 y 5 (§2.5) todavía dice que el bloqueo «sigue hasta
+  que Edwar responda»; ya respondió y el bloqueo depende ahora de esas dos condiciones. Antes de cada
+  ensayo, el número esperado se calcula como dice §2.5, no se da por hecho que es 4.
+
 ### Nuevo en la 0.24 (lo comunica José, 2026-12-28)
 
 **Contra lo escrito por Edwar.** José comunica que tiene la aprobación completa de Edwar; **nada de esto
@@ -1383,7 +1432,8 @@ enciendan las tareas, como mucho una semana después del corte.
   `ensayo/aws-3`, sobre `714cf68`; las del ensayo anterior no servían): trae la conexión a los dos
   motores (`pdo_mysql` y `pdo_pgsql`); **no siembra datos de demostración por defecto**, solo si la
   tarea pide `SEMBRAR_DEMO=si` (`APP_ENV=local` solo hace falta para las fichas de Usuarios HC); al
-  arrancar, lo único que hace es `migrate --force` y `storage:link`; y fuerza `APP_DEBUG=false`. **En un
+  arrancar, lo único que hace es `migrate --force` y `storage:link`; y fuerza `APP_DEBUG=false`. (0.25:
+  AWS la está construyendo con el zip; lo comunica José.) **En un
   ensayo con datos reales `SEMBRAR_DEMO` no se pone:** la copia se negaría y quedaría una cuenta de
   demostración junto a datos reales.
 - **Ningún ensayo prueba** la copia desde la base viva con el usuario de solo lectura ni el
@@ -1428,9 +1478,12 @@ enciendan las tareas, como mucho una semana después del corte.
   DOC-37 a medias. José ya le preguntó a Edwar. No se hace nada con eso. Mientras dure, la entrega 1
   de DOC-39 tampoco llega a `main`, y sin ella en `main` no se puede ensayar la copia con datos
   reales (§ «Entrega 1»).
+  **0.25 (F-16):** Edwar respondió. A DOC-35 le faltan **PWD-01, PWD-10 y PWD-12** (aquí no se nombraba
+  PWD-01) y DOC-37 no se publica como está (ver «Nuevo en la 0.25»). La frase sobre los datos reales es de
+  la 0.22: desde la 0.24 el ensayo puede copiar de un clon sin esperar a `main`.
 - **PA-36, hecha pero todavía no en `main`:** `composer audit` queda sin avisos (commit `c18af35`).
   Está fusionada en `develop` por PR, desplegada en el servidor de pruebas y probada a mano por José
-  (2026-12-28). `main` sigue bloqueado. Mientras no llegue a producción, el aviso alto de Filament
+  (2026-12-28). `main` sigue bloqueado (0.25: DOC-35 y DOC-37, F-16). Mientras no llegue a producción, el aviso alto de Filament
   sobre las acciones sigue allí. CA-49 no deja abrir en AWS con vulnerabilidades altas sin atender o sin aceptar por escrito, y
   siguen abiertos los 24 hallazgos altos de la imagen.
 - **Riesgo: «En turno» en MariaDB, mientras producción siga en MariaDB.** En la medición de
@@ -1877,7 +1930,7 @@ está en `fuentes/`):
   en la cuenta de AWS aprobada; la copia se borra al terminar cada uno. El clon tampoco espera. Lo
   decidido no levanta DOC-32 PA-18 (PA-51).
 - **`main`:** José ya le avisó a Edwar del bloqueo por DOC-35 y DOC-37. **Sigue bloqueado hasta que él
-  responda.**
+  responda.** (0.25: respondió el mismo día, F-16; ver abajo.)
 - **PA-42:** desde AWS con el rol de la tarea. **PA-43:** abierta; la pasada no se instala todavía.
 - **PA-44, PA-46, PA-47, PA-48 y PA-49:** como propone la spec.
 - **Entregas 2 y 5:** base inventada, clon y `documenta_vuelta` en el servidor actual, en horas
@@ -1899,6 +1952,14 @@ está en `fuentes/`):
 - **Respaldos del VPS (Q22), resuelto:** semanales, del servidor completo, en Estados Unidos y por
   unas dos semanas (ver «Medido en producción y ya hecho»). No son la vuelta atrás de la mudanza.
   El plan lo dice y la constancia de borrado de los ensayos lo anota (§5).
+
+**Edwar, 2026-12-28, por escrito** (0.25; **F-16**, con el texto literal):
+
+- **DOC-35:** delega PWD-01, PWD-10 y PWD-12, en ese orden; los pasos con administrador de Authentik, con
+  Edwar; las llaves, directo al servidor. (Que la ejecuta Brandon, que José hace los pasos de servidor y
+  las fechas del 28 al 30 de diciembre lo comunica José.)
+- **DOC-37:** no se publica como está; espera CLI-06, CLI-07, los textos, la revisión de `qa` y la
+  verificación en MariaDB y en Pruebas. Lo demás, en la siguiente versión.
 
 **Comunicado por José, pendiente de quedar escrito en `fuentes/`** (no son decisiones mientras
 tanto; lo de la 0.22 y las tandas anteriores se trata como decisión porque José tiene la aprobación
@@ -2130,6 +2191,7 @@ pruebas en PostgreSQL de los PR a `main` las pide CA-21.
 | 0.22 | 2026-12-26 | **La entrega 3 queda aprobada** (José, con la aprobación completa de Edwar; lo comunica José; no está en `fuentes/`). **PA-01** (se migra; motor, proveedor y archivos la misma noche; orden 1, PA-36, 3, 4, 2 y 5), **PA-02** (Fargate), **PA-20** (DOC-39 manda) y **PA-32** (el cron sigue apagado) resueltas; P-1 a P-5 del plan respondidas. **P-5:** pasada por cron cada noche, con candado y la última en la ventana del corte, sin servicio ni `inotifywait` (§4-A y CA-47). CA-42 (P-2) y CA-44 (P-3) ajustados; §4-E (P-4). Datos anotados: entrega 1 en `develop` (PR 120), bloqueo del PR a `main`, resultado de PA-36 y cifras indicativas de CMP-16. PA-40 y PA-41 nuevas. DOC-40 ya tiene commit local (`ef76bff`, rama `ensayo/aws`, sin push). Correcciones pedidas por `qa`: C-14 (queda para la entrega 4 la primera pasada de miniaturas), CA-24 apunta a PA-40, la nota sobre PA-01 en «Contradicciones y riesgos», y se declaran la fila «Ambiente» de la constitución y el almacenamiento local de `CLAUDE.md`. Sin cambios en las reglas `RN`. Redactó el especificador |
 | 0.23 | 2026-12-27 | **Decisiones de José** (con la aprobación completa de Edwar; lo comunica José; no está en `fuentes/`). PA-36, opción 1 (en curso). **PA-40** (al menos una semana en el ensayo de AWS, dos ensayos completos con datos reales, pruebas en MariaDB hasta el corte) y **PA-41** resueltas; **CA-24** cambia, y §3, §4-E, §8 y CA-13 con él. **CA-44** precisado (imagen rota). **Pasada nocturna como `root`** con copia del guion fuera de la web (§4-A, CA-47). «En turno» aceptado; CMP-16 cerrada; C-28, primera mejora tras el corte; C-30 y C-31 nuevos. Insumos, sin aprobar, para las entregas 4, 2 y 5. Estado: entrega 3 construida (`3f5f472` a `0a8bb61`, sin push). Apache, UTC y `us-east-2` confirmados. **PA-42 a PA-49** nuevas. Sin cambios en las reglas `RN`. **Puesta al día el mismo día, por la revisión de `qa` (pasada 4 de la entrega 3):** ARC-13 construida; PA-36 hecha (`c18af35`); PA-42 y PA-43 según lo construido, con PA-43 abierta y un riesgo nuevo de la pasada como `root` a la espera de José. Sin cambios en los criterios, las decisiones ni el estado de las entregas. Redactó el especificador |
 | 0.24 | 2026-12-28 | **Lo comunica José, con la aprobación completa de Edwar** (no está en `fuentes/`). **Las entregas 4, 2 y 5 quedan aprobadas.** Ensayos con datos reales por José, sin esperar el concepto jurídico, con borrado al terminar cada uno y hasta 48 horas cargados (§3, §4-E, §5). **PA-10, PA-29, PA-34, PA-35, PA-42 y PA-44 a PA-49** resueltas; **PA-26** solo en parte (el corte sigue abierto); **PA-43** abierta (la pasada no se instala); **PA-50** nueva (ensayo de la vuelta de los archivos). Criterios: cambian CA-12, 13, 19, 20, 24, 29, 48, 49, 51 y 53; **CA-55** nuevo (alerta de la pasada). Vuelta atrás, monitoreo y registros ajustados (§4, §10); enmienda propuesta a la fila «Ambiente». **Contradicciones con lo escrito por Edwar y choques con la constitución, a la vista.** Sin cambios en las reglas `RN`. **Datos que faltaban, el mismo día y sin cambiar de versión** (lo comunica José): el DNS lo administra él desde Hostinger (Q12 y la parte de DNS de P4-18); el VPS tiene respaldos semanales del proveedor, del servidor completo y en Estados Unidos, por unas dos semanas (Q22), que no son la vuelta atrás. La constancia de borrado anota los respaldos del RDS y los del VPS (§5, CA-20); el choque de esos respaldos con §5 y con el concepto jurídico queda anotado, sin resolver. **Ajustes tras los planes, el mismo día y sin cambiar de versión** (los pidió el arquitecto): la imagen del ensayo 3 del 2026-12-28 (`ensayo/aws-3`) trae las dos extensiones, no siembra por defecto y fuerza el detalle de errores apagado (nota para el arquitecto y C-13); José saca a mano un snapshot del VPS antes de cada noche que toque producción (lo comunica José; §4, §5, «Contradicciones y riesgos»); no sacarlo con una base temporal con datos reales creada es propuesta del arquitecto, pendiente de José (PA-52); §4 precisa que la copia inversa a MariaDB está probada solo con datos de demostración (CA-38). Antes de la revisión de `qa`: la misma precisión en «Contradicciones y riesgos» y una nota en la tabla de la decisión A/B (§3 bis), sin reescribirla; CA-20 nombra además los snapshots manuales, **por coherencia con §5, no es una regla nueva**. Sin otros cambios en criterios ni en reglas `RN`. **Correcciones tras `qa`, sin cambiar de versión:** la regla de no sacar snapshot con una base temporal con datos reales queda como propuesta del arquitecto, no como dicho de José (§5, «Medido en producción», «Contradicciones y riesgos»; **PA-52** nueva); **DOC-32 PA-18 sigue en pie** antes del primer ensayo con datos reales, porque José solo levantó el concepto (**PA-51** nueva); la frase de que ningún ensayo prueba la producción migrada por el despliegue queda condicionada al orden del ensayo 2 frente al paso a `main` (lo fija el plan); la 1:00 es hora de Colombia. **Ajustes para coincidir con los planes, sin cambiar de versión:** dos choques abiertos con el principio VIII (el disparo de `main` hacia AWS no se ve antes en pruebas, y publicar un arreglo a mano con la marca puesta; §4 y «Contradicciones y riesgos»); CA-53 dice que la marca se prueba en el servidor de pruebas; CA-24 señala como interpretación del plan, sin confirmar, que la semana cuenta desde el ensayo real 1 (Q16); PA-12 pide la zona horaria antes del primer ensayo; **PA-53** nueva (snapshot en la noche del `down` y `up`). **Observaciones de `qa`, sin cambiar de versión:** CA-53 dice que probar la marca solo en el servidor de pruebas lo propone el plan y no es decisión de José; §4-C aclara que sembrar a mano en la base propia del ensayo no contradice que la versión de producción nunca siembra sola. **Avance de PA-36, sin cambiar de versión** (lo comunica José, 2026-12-28): «el PR de PA-36 ya está fusionado en develop y desplegado en el servidor de pruebas. Probé el sitio a mano y todo sigue funcionando.» Se corrige el estado en la nota de la 0.23, «Ya hecho», la fila PA-36 y «Contradicciones y riesgos»; todavía no está en `main`, que sigue bloqueado. **Sin cambiar de versión:** PA-54 abierta: registros de RDS frente a §10 (señalado por qa de AWS-08, 2026-12-28). Sin cambios en los criterios ni en lo decidido |
+| 0.25 | 2026-12-28 | **Respuesta escrita de Edwar (F-16)** sobre lo que frena `main`: a DOC-35 le faltan **PWD-01, PWD-10 y PWD-12**, en ese orden (la spec decía solo PWD-10 y PWD-12), y **DOC-37 no se publica como está** (CLI-06, CLI-07, textos, `qa` y verificación en MariaDB y en Pruebas). `main` sigue bloqueado hasta que se cumplan las dos. Lo comunica José: Brandon ejecuta DOC-35, José hace los pasos de servidor, previsto del 28 al 30 de diciembre; la entrega 3 está en `develop` (PR #122) y en el servidor de pruebas, con las comprobaciones a mano pasadas; carpetas y ramas de la entrega 1 y PA-36 borradas, y la rama remota de la entrega 3; AWS construye la imagen del ensayo 3. Anotado que 2 de las 4 migraciones pendientes son de DOC-35 y DOC-37. Sin cambios en criterios, preguntas abiertas ni reglas `RN`. Redactó el especificador |
 | 0.11 | 2026-12-25 | **Lo comunica José:** Edwar le dio aprobación completa de DOC-39 y las decisiones las toma él (no está en `fuentes/`). Decisiones de José: copia única en la ventana con `datos:copiar`, sin DMS (PA-24 resuelta, CA-45 retirado, CA-54 nuevo, corte de 30 a 60 minutos); el cron sigue apagado en el VPS (PA-32, sigue abierta); C-12 a C-14 pasan a criterio o PA al revisar las entregas 3 y 4; 150 MB por tanda (C-15). PA-39 nueva (binlog). Ajustadas PA-26, PA-27, PA-37 y PA-38. **Entrega 1, sus criterios y sus preguntas, sin cambios.** Redactó el especificador |
 | 0.10 | 2026-12-25 | **La spec cubre la mudanza completa y sale por entregas** (pedido de José). Entra F-15, lo medido en producción y lo ya hecho (lo comunica José). Entrega 1 (arreglos A a J sin F ni G) aprobable sola, con CA-32 a CA-40 y los CA-01 a 04, 07, 09 a 11, 22, 30 y 31. Dos caminos para los datos (DMS o `datos:copiar`), archivos en S3, tareas programadas, versión de producción, lo compartido, pruebas y corte. PA-20 a PA-38 (sin PA-33) y CA-41 a CA-53. Se deja a la vista la copia de producción hecha antes del concepto jurídico. **Nada queda aprobado.** Después, el mismo día, candidatos C-11 a C-16 con los insumos de José (algunos informados por AWS): no cambian el alcance, los criterios ni la entrega 1. Redactó el especificador |
 | 0.9 | 2026-12-18 | **Decisiones de Edwar, 2026-12-18, por escrito.** (1) Autoriza los arreglos A a J de la rama de ensayo, solo allí; ya no es un comunicado de palabra. (2) PA-03 resuelta: PostgreSQL 18 en todos los ambientes; la versión y la región del RDS las lee en la consola de AWS. (3) PA-10 resuelta como proponía la spec. (4) PA-01 sigue abierta; la decide la semana del 21 de diciembre con el piloto completo. (5) Lecturas de conexiones y regla (pico sobre 20: pico × 1,5) en la guía de despliegue. (6) Cuenta de demostración del seeder: pendiente de su confirmación; candidato C-06. **Sin cambios en los criterios de aceptación.** Edwar decide; redactó el especificador |

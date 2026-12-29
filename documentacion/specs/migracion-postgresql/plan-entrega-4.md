@@ -535,7 +535,10 @@ despliegue. Cuántas tareas web y de qué tamaño, y su costo: P4-17.
 2. A `develop` cuando José lo pida, después de PA-36 y de la entrega 3, con commit de fusión: en el
    servidor de pruebas se comprueba que nada cambió (no corre la imagen: eso se ve en AWS).
 3. Ensayo de AWS desde `ensayo/aws-4` (P4-2). No necesita `main`, sí un `push` autorizado y J4-1 a J4-3.
-4. A `main` cuando Edwar desbloquee (DOC-35 y DOC-37). **Esa noche, antes de fusionar, José saca a mano un
+4. A `main` cuando se cumplan las **dos** condiciones que escribió Edwar (2026-12-28, **F-16**,
+   `../../fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md`): DOC-35 (**PWD-01, PWD-10 y PWD-12**; las ejecuta
+   Brandon y José carga las llaves, previsto del 28 al 30 de diciembre, lo comunica José) y DOC-37
+   (**CLI-06, CLI-07, los textos, `qa` y la verificación en MariaDB y en Pruebas**). **Esa noche, antes de fusionar, José saca a mano un
    snapshot del VPS y comprueba que aparece** (paso J25-15 de las entregas 2 y 5; lo de no sacarlo con
    bases temporales creadas es propuesta pendiente de José, PA-52). Hasta entonces AWS no puede ser
    producción.
@@ -546,7 +549,7 @@ Las entregas 2 y 5 siguen en `feature/doc39-entregas-2-y-5`, desde la punta de e
 
 | Riesgo | Qué se hace |
 |---|---|
-| `develop` → `main` sigue bloqueado al acercarse el corte | Sin `main` no hay corte. José ya avisó a Edwar |
+| `develop` → `main` sigue bloqueado al acercarse el corte | Sin `main` no hay corte. Edwar respondió (F-16): faltan las dos condiciones del §8, punto 4 |
 | El flujo de GitHub y la imagen ARM64 se prueban tarde | La imagen corre antes en local (AWS-09); primera corrida apenas haya J4-1 a J4-3 y `push` autorizado |
 | Construir ARM64 con emulación tarda mucho y gasta minutos | Runner ARM; si no, medir y decidir (P4-4) |
 | 20 procesos no alcanzan en el cambio de turno o con varios ZIP a la vez | Medir en el ensayo; sumar tareas antes que procesos (ojo con las conexiones) |
@@ -607,5 +610,5 @@ secciones de arriba.
 | Costo total y tamaño de las tareas (P4-17) | AWS (José pregunta) |
 | PA-37: presupuesto y límite de conexiones con PQRSD | Edwar |
 | PA-43: quién corre la pasada (no cambia AWS-07) | José |
-| Desbloqueo de `main` | Edwar |
+| Desbloqueo de `main`: las dos condiciones de F-16 (§8, punto 4) | DOC-35: Brandon y José. DOC-37: sin fecha |
 | **PA-54:** los registros de RDS frente a §10 de la spec. **Hasta que José responda no se activa la exportación de los registros de RDS a CloudWatch ni las consultas lentas, y no se hace el primer ensayo con copia real.** Este plan no elige la opción. Con la respuesta, J4-10 | José |

@@ -4,10 +4,11 @@
 > este plan autoriza a operar en el VPS, en AWS ni en GitHub: esos pasos los da José, uno por uno.
 > Lo que sigue abierto está en §10, y lo que depende de la constitución, en §11. Los pasos de personas
 > se citan como `J25-n` (tabla en las tareas), `J-n` (entrega 3) y `J4-n` (entrega 4).
+> Puesto al día con la spec v0.25 (F-16: qué frena `main`, §2.5) y con el nombre de la marca de COR-01.
 
 | | |
 |---|---|
-| Spec | [spec.md](spec.md) v0.24: §3, §3 bis, §4, §4-E, §5; PA-09, 12, 26, 38, 39, 43, 50, 51, 52 y 53 |
+| Spec | [spec.md](spec.md) v0.25: §3, §3 bis, §4, §4-E, §5; PA-09, 12, 26, 38, 39, 43, 50, 51, 52 y 53 |
 | Tareas | [tasks-entregas-2-y-5.md](tasks-entregas-2-y-5.md) (prefijos `COP-` y `COR-`) |
 | Criterios | Entrega 2: CA-05, 06, 08, 13 a 16, 54. Entrega 5: CA-17 a 20, 23 a 28, 51 a 53. Del corte: CA-47. CA-29 y CA-55 son de la entrega 4 |
 | Depende de | Entregas 1, 3 y 4 (orden de los PR: 1, PA-36, 3, 4, 2 y 5) |
@@ -116,21 +117,37 @@ Mantenimiento sin secreto y cron apagado en el VPS; conteos del origen; respaldo
 queda en el VPS; encender el puente; `migrate:status` en las dos bases;
 `php artisan datos:copiar copia --force`; «Todo coincide» o no se sigue; apagar el puente al abrir.
 
-**El corte copia la base real, ya migrada, con `main` desbloqueado** (Q5). Hoy producción tiene 65
-migraciones y el código de las entregas, 69, y `datos:copiar` se niega si difieren. El bloqueo de
-`main` (DOC-35 y DOC-37) sigue hasta que Edwar responda. Si llegan a producción migraciones que la
-imagen no tiene (p. ej. de DOC-37), la imagen se reconstruye antes de copiar.
+**El corte copia la base real, ya migrada, con `main` desbloqueado** (Q5). `datos:copiar` se niega si
+origen y destino no tienen las mismas migraciones; el 2026-12-28 producción tiene 65 y el código de las
+entregas, 69.
 
-**Cuántas migraciones pendientes se esperan en un clon** depende de si ya se desplegó `main` (el
-ensayo 2 **no espera** ese paso, que no tiene fecha):
+**Qué frena `main`.** Edwar respondió por escrito el 2026-12-28 (**F-16**, `../../fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md`;
+spec, «Nuevo en la 0.25: qué frena `main`»). Sigue bloqueado hasta que se cumplan **las dos**:
+
+| Condición | Qué falta (F-16) | Quién y cuándo (lo comunica José; no es texto de Edwar) |
+|---|---|---|
+| DOC-35 | **PWD-01, PWD-10 y PWD-12**, en ese orden | Las ejecuta Brandon; José carga las llaves en cada `.env`. Previsto del 28 al 30 de diciembre |
+| DOC-37 (no se publica como está) | **CLI-06, CLI-07, los textos, la revisión de `qa` y la verificación en MariaDB y en Pruebas.** Lo demás va en su siguiente versión | Sin fecha |
+
+**Cuántas migraciones pendientes se esperan en un clon se calcula antes de cada ensayo; no es un número
+fijo:** migraciones de la imagen que se va a usar menos filas de `migrations` en el origen. Cambia con
+lo que publiquen DOC-35 y DOC-37. El 2026-12-28 dan 4 con producción sin desplegar:
+`2026_12_07_000001_debe_cambiar_password_en_users` (DOC-35, PWD-02),
+`2026_12_16_000001_componentes_creado_por_y_borrado` (DOC-37, CLI-02) y las dos del 2026-12-26
+(DOC-39). DOC-37 tiene además `2026_12_17_000001_componente_en_documentos` (en un commit de su rama) y
+`2026_12_22_000001_componente_obligatorio_en_documentos` (sin commit): el 2026-12-28 ninguna está en
+`develop` ni en `main`. **Si DOC-37 (o cualquier otra spec) publica migraciones que la imagen no tiene,
+la imagen se reconstruye antes de copiar.**
+
+El cálculo depende de si ya se desplegó `main` (el ensayo 2 **no espera** ese paso, que no tiene fecha):
 
 | El clon sale de | `migrate:status --database=copia` | Qué prueba |
 |---|---|---|
-| Producción **antes** de desplegar `main` | Pendientes, solo las que trae la imagen y producción no tiene (**hoy 4**) | La migración se prueba en el clon |
+| Producción **antes** de desplegar `main` | Pendientes, solo las que trae la imagen y producción no tiene (el número calculado) | La migración se prueba en el clon |
 | Producción **ya migrada** por el despliegue | **Ninguna** pendiente | Además, la base que dejó el despliegue: la que se copia en el corte |
 
-En los dos casos se anota el número esperado **antes** de mirar (migraciones de la imagen menos las de
-la base de origen). Si sale otro, o sale una que el origen tiene y la imagen no, parar.
+En los dos casos se anota el número esperado **antes** de mirar (migraciones de la imagen menos filas de
+`migrations` en el origen). Si sale otro, o sale una que el origen tiene y la imagen no, parar.
 
 ## 3. El clon (PA-49)
 
@@ -148,7 +165,7 @@ VPS:** el clon se migra desde la tarea de AWS. Lo hace José (Q6). **Cuenta como
 | 5 | Quien administra AWS, a orden de José y con el cambio revisado, copia las fotos al `<bucket_pruebas>` (unos 50 GB) | Q9 y Q26 |
 | 6 | Crear el usuario del clon; pedir el puente; abrir el túnel | |
 | 7 | En la tarea de AWS: destino `<base_ensayo>` vacía y migrada | La imagen del ensayo 3 lo hace al arrancar |
-| 8 | `php artisan migrate:status --database=copia` | **Pendientes, las esperadas según §2.5**: hoy 4 si `main` no se ha desplegado, 0 si ya. Si sale otra cosa, parar |
+| 8 | `php artisan migrate:status --database=copia` | **Pendientes, las calculadas antes de este ensayo según §2.5** (imagen menos origen; 0 si producción ya recibió todo lo que trae la imagen). Si sale otra cosa, parar |
 | 9 | `php artisan migrate --database=copia --force` | Las dos de PostgreSQL no hacen nada en MariaDB, pero quedan anotadas: es lo que pide la copia. Sin pendientes, no hace nada |
 | 10 | `php artisan datos:copiar copia --force` | Cronometrar. En el ensayo 2, con el usuario de solo lectura |
 | 11 | Verificaciones de §2.4 y rapidez (§4.1 bis) | |
@@ -251,8 +268,8 @@ datos personales.
 
 Queda sin ensayar: apuntar el `.env` del VPS a `documenta_vuelta`, igualar el código y reabrir.
 
-**La marca de COR-01 se prueba en el servidor de pruebas, nunca en producción** (J25-14): con las entregas
-ya en `develop`, se pone la marca, se corre `bin/deploy.sh`, se ve que se detiene sin tocar nada y se
+**La marca de COR-01 (`/etc/documenta/no-desplegar`) se prueba en el servidor de pruebas, nunca en
+producción** (J25-14): con las entregas ya en `develop`, se pone la marca, se corre `bin/deploy.sh`, se ve que se detiene sin tocar nada y se
 quita. Si la comprobación fallara, lo que corre es un despliegue de pruebas; en producción sería un
 despliegue completo, con `migrate`. En producción, la noche del corte solo se comprueba que el archivo
 de marca está (`ls`), sin llamar al guion.
@@ -291,7 +308,7 @@ ensayo, hay que cambiar CA-53 y la bajada queda sin ensayar contra S3.
 | Antes del primer ensayo con datos reales | **PA-51** (DOC-32 PA-18): a nombre de quién está la cuenta y con qué presupuesto (J25-8). **Propuesta, pendiente de José:** también **PA-54** (los registros de la base en RDS frente a §10 de la spec; ver `plan-entrega-4.md` §11) |
 | **Noche del paso a `main`** (J25-16), antes de fusionar | **PA-52 decidida. José saca a mano un snapshot del VPS y comprueba que aparece** en la lista del proveedor (J25-15). Sin verlo, no se fusiona |
 | Al fijar la fecha (J25-20) | **PA-26 resuelta** para el corte; `main` desbloqueado y la base real migrada (Q5); los dos ensayos hechos y la vuelta ensayada (CA-19); PA-12 (conexiones), PA-09 y CA-26 escritos; CA-27; **PA-43 decidida** (J25-18); PA-52 decidida |
-| Una semana antes | José baja el tiempo de vida del DNS en Hostinger (**falta saber el valor actual**) y anota el registro actual; certificado de `<dominio>` emitido en el balanceador; `<base_prod>` creada, migrada y vacía; `APP_KEY` cargada; usuario de solo lectura; identidad de subida ampliada a `usuarios-hc/*` y `cierres/*` (P-1 del plan de la entrega 3); `<base_prod_2>` lista; `bin/deploy.sh` con la comprobación de la marca ya en el VPS (**la marca todavía no se pone**); fecha de vencimiento del certificado del VPS; quitar del rol de despliegue la rama de ensayo |
+| Una semana antes | José baja el tiempo de vida del DNS en Hostinger (**falta saber el valor actual**) y anota el registro actual; certificado de `<dominio>` emitido en el balanceador; `<base_prod>` creada, migrada y vacía; `APP_KEY` cargada; usuario de solo lectura; identidad de subida ampliada a `usuarios-hc/*` y `cierres/*` (P-1 del plan de la entrega 3); `<base_prod_2>` lista; `bin/deploy.sh` con la comprobación de la marca ya en el VPS (**`/etc/documenta/no-desplegar` todavía no se crea**); fecha de vencimiento del certificado del VPS; quitar del rol de despliegue la rama de ensayo |
 | La semana antes | Pasadas de archivos (a mano, o cada noche según se resuelva PA-43), para que la última sea corta |
 | A más tardar el día anterior | **Desplegar en AWS el commit de `main`** (constitución VIII): José corre `aws.yml` a mano sobre `main`, con `AWS_ANUNCIAR_VERSION` sin poner. Se comprueba que el servicio corre ese commit |
 | El día antes | Aviso por la campana (CA-17). Coordinación confirma que en la ventana nadie marca |
@@ -316,7 +333,7 @@ reemplazan por los del segundo ensayo.** Todas las horas son de Colombia; el VPS
 | 22:15 | AWS (quien administra, a orden de José) | **Pasar el servicio de ensayo a producción:** `<base_prod>`, bucket real, `APP_URL=https://<dominio>`, secretos de producción, balanceador con `/up`, programador en cero. La imagen ya es la del commit de `main`. En la ventana no se corre el flujo | No se empieza |
 | 22:30 | AWS (quien administra, con José) | `php artisan down --secret=<palabra>`, **antes de que nadie pueda entrar** | No se empieza |
 | 22:45 | José y AWS | Lista previa: sin despliegues ni pasada en marcha, puente listo y **destino vacío** (`avisos` incluida); `AWS_ANUNCIAR_VERSION` sin poner; nadie ha entrado ni corrido comandos que escriban (J4-9); en AWS corre el commit de `main` | Destino con datos: `<base_prod_2>`; si no, no se empieza |
-| 23:00 | VPS (José) | `php artisan down --retry=60`, sin `--secret`. **Ya en mantenimiento, poner la marca.** Apagar el cron de la pasada, si está instalado, y confirmar que el de Documenta sigue apagado. Esperar a que terminen las peticiones abiertas | §5.1 |
+| 23:00 | VPS (José) | `php artisan down --retry=60`, sin `--secret`. **Ya en mantenimiento, poner la marca** (`/etc/documenta/no-desplegar`). Apagar el cron de la pasada, si está instalado, y confirmar que el de Documenta sigue apagado. Esperar a que terminen las peticiones abiertas | §5.1 |
 | 23:02 | VPS (José) | Conteos y últimas fechas del origen (CA-18) y respaldo (§5.3) | §5.1 |
 | 23:03 | VPS (José) | **Última pasada** de archivos (como se resuelva PA-43), en paralelo con la copia | Repetir; si no termina, §5.1 |
 | 23:05 | AWS y José | Encender el puente, abrir el túnel, `migrate:status` en las dos bases | §5.1 |
@@ -379,7 +396,7 @@ Además, antes de llamar al guion, `deploy.yml` ya hizo `git reset --hard` y `rs
 
 | Cambio | Cuándo se fusiona | Cuándo actúa |
 |---|---|---|
-| `bin/deploy.sh` se detiene si existe la **marca** (un archivo de `root` fuera del repositorio), antes de su `trap` y de tocar nada (COR-01) | Antes del corte, con las entregas. Sin marca no hace nada | Desde que se pone la marca |
+| `bin/deploy.sh` se detiene si existe la **marca**, `/etc/documenta/no-desplegar` (un archivo de `root` fuera del repositorio), antes de su `trap` y de tocar nada (COR-01) | Antes del corte, con las entregas. Sin marca no hace nada | Desde que se pone la marca |
 | **En un solo PR:** `aws.yml` gana el disparo por `push` a `main` y `deploy.yml` deja de publicar `main` en el VPS; `develop` sigue igual (COR-08) | **Después de abrir**, confirmado que se sigue. **Se construye antes, pero no se fusiona** | Desde esa fusión |
 
 **El camino de COR-08 frente a la constitución VIII** (`main` se ve antes en pruebas). COR-08 **no entra a
@@ -392,6 +409,11 @@ COR-08. Si trae algo más, no se fusiona y lo deciden José y Edwar. **Choque qu
 puede ver funcionando en pruebas antes de usarlo; se cubre con `FlujoAwsTest` y con `aws.yml` corrido a
 mano sobre `main` antes del corte (§4.2). Si Edwar o José prefieren el PR directo a `main`, es apartarse
 de VIII y se anota.
+
+**La marca no evita el `git reset --hard` ni el `rsync` de `deploy.yml`:** ocurren antes de llamar al
+guion, así que con la marca puesta el código y `public/build/` del VPS igual cambian; lo que no corre es
+`composer`, `migrate`, las cachés ni el `up`. La variable `DOCUMENTA_MARCA` cambia la ruta y la usan las
+pruebas; en los servidores no se define.
 
 **La marca solo se pone con el VPS ya en mantenimiento.** Puesta con el sitio abierto, un despliegue
 dejaría producción sirviendo código nuevo sin `composer install`, sin `migrate` y con la caché vieja.
@@ -409,7 +431,7 @@ original** (CA-18) y sin `up` hasta que se decida reabrir.
 
 1. AWS en mantenimiento; devolver el DNS si se cambió; `DocumentaFotosReales` de nuevo en «no»; quitar
    `AWS_ANUNCIAR_VERSION` si se puso; apagar el puente.
-2. En el VPS, **quitar la marca**. Si hubo una fusión a `main` mientras estaba puesta, volver a correr
+2. En el VPS, **quitar la marca** (`/etc/documenta/no-desplegar`). Si hubo una fusión a `main` mientras estaba puesta, volver a correr
    «Desplegar» (o §4.7) antes de abrir.
 3. `php artisan up`, comprobar que funciona y volver a las pasadas.
 4. Si el respaldo de las 23:02 se va a borrar al día siguiente (§5.3) y ese día es jueves, borrarlo antes
@@ -483,6 +505,7 @@ vuelta atrás, lo que se publique funciona en los dos motores (CA-28).
 |---|---|---|
 | `docs/MUDANZA-AWS.md` (nuevo) y `tests/Feature/Mudanza/GuionTest.php` | Guion de la copia, el corte y la vuelta | COP-01, COR-05 |
 | `tests/Feature/Compatibilidad/HorasTest.php` (nuevo) | CA-05 | COP-02 |
+| `tests/Feature/Compatibilidad/CopiarDatosTest.php` | CA-27: los componentes eliminados siguen eliminados tras la copia | COR-06b |
 | `bin/deploy.sh` y su prueba | La marca (CA-53) | COR-01 |
 | `bin/bajar-archivos-s3.sh` (nuevo), `docs/ARCHIVOS-S3.md` (con la consulta de la lista) y su prueba | Traer y comprobar los archivos | COR-02 |
 | `docs/INICIO.md`, `.env.example` | CA-23 | COR-03 |
@@ -498,7 +521,7 @@ de la entrega 4; COR-08 aparte, en `feature/doc39-cor08-main-aws`, que **no se f
 | Riesgo | Qué se hace |
 |---|---|
 | PA-26 sin resolver al acercarse el corte | Los ensayos siguen; la fecha no se fija. Si el corte pasa de febrero, se revisa «En turno» |
-| `main` sigue bloqueado | No hay corte (Q5) ni fusión de COR-08 |
+| `main` sigue bloqueado (F-16: DOC-35 y DOC-37, §2.5) | No hay corte (Q5) ni fusión de COR-08 |
 | `migrate` apuntando a la base real por un nombre mal puesto | Usuarios separados; `migrate:status` antes |
 | `mysqldump` del clon escribe sobre la real | Sin `--databases`; revisar la orden antes |
 | Trabajo en el MariaDB compartido (se reinició solo el 24-dic) | Fuera de horas de uso; no cambiar su configuración; no reiniciarlo |
@@ -526,7 +549,7 @@ de la entrega 4; COR-08 aparte, en `feature/doc39-cor08-main-aws`, que **no se f
 | Fechas de las bases temporales respecto al jueves al mediodía (§3.1) y en qué zona horaria es | José |
 | Medir MariaDB por consulta y no por pantalla (§4.1 bis) | José |
 | Tiempo de vida actual del registro DNS | José |
-| Desbloqueo de `main` (DOC-35 y DOC-37) | Edwar |
+| Desbloqueo de `main`: las dos condiciones de F-16 (§2.5). DOC-35: PWD-01, PWD-10 y PWD-12. DOC-37: CLI-06, CLI-07, textos, `qa` y verificación en MariaDB y en Pruebas | DOC-35: Brandon y José (28 al 30 de diciembre). DOC-37: sin fecha |
 | COR-04 (suite en GitHub) | Edwar |
 | PA-12: zona horaria de la aplicación (antes del primer ensayo) y pico de conexiones (antes de fijar fecha); PA-09 y CA-26 | José y Edwar |
 | Enmienda de la constitución (§11) | Edwar |
