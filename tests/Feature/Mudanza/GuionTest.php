@@ -56,6 +56,223 @@ class GuionTest extends TestCase
         'php artisan tinker --execute=\'$t=[]; foreach (range(1,5) as $i) { $a=hrtime(true); DB::select(getenv("CONSULTA")); $t[]=(hrtime(true)-$a)/1e6; } sort($t); echo round($t[2]), " ms", PHP_EOL;\'',
         'php artisan tinker --execute=\'echo DB::selectOne("show jit")->jit, PHP_EOL;\'',
         'rm -rf /root/documenta-medicion',
+        // §1.5: mirar el servicio de AWS (solo lectura)
+        'aws ecs describe-services --cluster <cluster> --services <servicio-web> --query "services[0].{deseadas:desiredCount,corriendo:runningCount,pendientes:pendingCount,definicion:taskDefinition,despliegues:deployments[].[status,taskDefinition]}"',
+        'aws ecs list-tasks --cluster <cluster> --service-name <servicio-web>',
+        'aws ecs describe-tasks --cluster <cluster> --tasks <tarea> --query "tasks[].[taskDefinitionArn,lastStatus]"',
+        // §1.6: la base de la conexión `copia`
+        'php artisan config:show database.connections.copia.database',
+    ];
+
+    /**
+     * La parte 2, paso por paso: las líneas de sus bloques, todas y en su orden. Una orden que se
+     * mueve, sobra o cambia de paso falla aquí, aunque sea válida en otro.
+     */
+    private const PARTE_2 = [
+        '2.2' => [
+            'mariadb -e "SHOW COLUMNS FROM documentos LIKE \'uuid\'" repository_medellin',
+        ],
+        'a)' => [
+            'pgrep -af bin/deploy.sh',
+            'cd <ruta>',
+            'sudo -u www-data php artisan down',
+            'sudo -u www-data php artisan up',
+        ],
+        'b)' => [
+            'hostname',
+            'cd <ruta_pruebas> && grep -c no-desplegar bin/deploy.sh',
+            'pgrep -af bin/deploy.sh',
+            'install -d -m 755 /etc/documenta',
+            'touch /etc/documenta/no-desplegar',
+            'cd <ruta_pruebas> && bash bin/deploy.sh; echo $?',
+            'rm /etc/documenta/no-desplegar',
+            'ls /etc/documenta/no-desplegar',
+        ],
+        'd)' => [
+            'install -d -o root -g www-data -m 750 /opt/documenta-vuelta',
+            'install -d -o www-data -g www-data -m 700 /opt/documenta-vuelta/archivos',
+            'export AWS_BUCKET=<bucket_pruebas> AWS_DEFAULT_REGION=us-east-2',
+            'echo "$AWS_BUCKET"',
+            'rm -rf /opt/documenta-vuelta',
+            'cd <ruta>',
+            'sudo -u www-data php artisan db:show',
+            'DROP DATABASE IF EXISTS documenta_vuelta;',
+        ],
+        'aws.yml' => [
+            'aws ecs describe-services --cluster <cluster> --services <servicio-web> <servicio-programador> --query "services[].{servicio:serviceName,deseadas:desiredCount,despliegues:deployments[].[status,taskDefinition]}"',
+            'aws ecs describe-task-definition --task-definition <revision> --query "taskDefinition.containerDefinitions[].image" --output text',
+            'git fetch origin',
+            'git rev-parse origin/main',
+        ],
+        '22:15' => [
+            'COPIA_DB_CONNECTION=mariadb',
+            'COPIA_DB_HOST=<puente>',
+            'COPIA_DB_PORT=<puerto>',
+            'COPIA_DB_DATABASE=repository_medellin',
+            'COPIA_DB_USERNAME=<usuario_copia>',
+        ],
+        '22:30' => [
+            'php artisan down --secret=<palabra>',
+        ],
+        '22:45' => [
+            'git fetch origin',
+            'git rev-parse origin/main',
+            'pgrep -af subir-archivos-s3',
+            'grep -c no-desplegar <ruta>/bin/deploy.sh',
+            'ls -l /etc/documenta/no-desplegar',
+        ],
+        '23:00' => [
+            'pgrep -af bin/deploy.sh',
+            'cd <ruta>',
+            'sudo -u www-data php artisan down --retry=60',
+            'install -d -m 755 /etc/documenta',
+            'touch /etc/documenta/no-desplegar',
+            'ls -l /etc/documenta/no-desplegar',
+            'pgrep -af bin/deploy.sh',
+            'crontab -l',
+            'crontab -u www-data -l',
+        ],
+        '23:02' => [
+            'mv /root/conteos-cierre.txt /root/conteos-cierre-<fecha>.txt',
+            'install -d -m 700 /root/documenta-respaldos',
+            'umask 077',
+            'set -o noclobber',
+            'set -o pipefail',
+            'mysqldump --single-transaction --default-character-set=utf8mb4 repository_medellin | gzip > /root/documenta-respaldos/corte-<fecha>.sql.gz',
+            'echo $?',
+            'set +o noclobber',
+            'gzip -t /root/documenta-respaldos/corte-<fecha>.sql.gz; echo $?',
+            'zcat /root/documenta-respaldos/corte-<fecha>.sql.gz | tail -n 1',
+            'ls -l /root/documenta-respaldos/',
+        ],
+        '23:03' => [
+            'sudo -H env DOCUMENTA_DIR="<ruta>" AWS_BUCKET=<bucket> AWS_DEFAULT_REGION=us-east-2 bash -c \'bash /usr/local/sbin/subir-archivos-s3.sh >> /var/log/documenta/subir-archivos-s3.log 2>&1\'',
+            'sudo tail -n 20 /var/log/documenta/subir-archivos-s3.log',
+        ],
+        '23:05' => [
+            'php artisan config:show database.connections.copia.database',
+            'php artisan migrate:status --database=copia',
+            'php artisan migrate:status',
+        ],
+        '23:07' => [
+            'php artisan datos:copiar copia',
+            'php artisan datos:copiar copia --force',
+        ],
+        '23:20' => [
+            'php artisan archivos:verificar',
+            'find <ruta>/storage/app/private -type f \\( -path \'*/private/documentos/*\' -o -path \'*/private/usuarios-hc/*\' -o -path \'*/private/cierres/*\' \\) | wc -l',
+            'aws s3 ls s3://<bucket>/documentos/ --recursive --summarize',
+            'aws s3 ls s3://<bucket>/usuarios-hc/ --recursive --summarize',
+            'aws s3 ls s3://<bucket>/cierres/ --recursive --summarize',
+        ],
+        '23:25' => [
+            '<ip_aws> <dominio>',
+        ],
+        '23:55' => [
+            'php artisan up',
+        ],
+        '00:00' => [
+            'umask 077',
+            'set -o noclobber',
+            'mariadb -t repository_medellin < /root/conteos.sql > /root/conteos-apertura.txt',
+            'test -s /root/conteos-apertura.txt; echo $?',
+            'set +o noclobber',
+            'diff /root/conteos-cierre.txt /root/conteos-apertura.txt',
+            'php artisan miniaturas:generar',
+        ],
+        '2.7' => [
+            'php artisan down',
+            'rm /etc/documenta/no-desplegar',
+            'cd <ruta>',
+            'sudo -u www-data php artisan up',
+            'rm /root/documenta-respaldos/corte-<fecha>.sql.gz',
+        ],
+        '2.8 Paso 1.' => [
+            'php artisan down',
+        ],
+        '2.8 Paso 2.' => [
+            'mariadb -e "CREATE DATABASE documenta_vuelta CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"',
+            'GRANT ALL PRIVILEGES ON `documenta\\_vuelta`.* TO \'<usuario_app>\'@\'<origen_app>\';',
+        ],
+        '2.8 Paso 3.' => [
+            'COPIA_DB_DATABASE=documenta_vuelta',
+            'COPIA_DB_USERNAME=<usuario_vuelta>',
+            'COPIA_DB_CONNECTION=mysql',
+            'COPIA_DB_DATABASE=documenta_vuelta',
+            'COPIA_DB_USERNAME=<usuario_vuelta>',
+            'COPIA_DB_CONNECTION=mariadb',
+            'php artisan config:show database.connections.copia.database',
+            'php artisan migrate --database=copia --force',
+            'mariadb -e "SHOW COLUMNS FROM documentos LIKE \'uuid\'" documenta_vuelta',
+        ],
+        '2.8 Paso 4.' => [
+            'php artisan datos:copiar pgsql --hacia=copia',
+            'php artisan datos:copiar pgsql --hacia=copia --force',
+            'php artisan datos:copiar pgsql --hacia=copia --solo-verificar',
+        ],
+        '2.8 Paso 6.' => [
+            'install -d -o root -g www-data -m 750 /opt/documenta-vuelta',
+            'nano /opt/documenta-vuelta/consulta.sql',
+            'mariadb --batch --skip-column-names documenta_vuelta < /opt/documenta-vuelta/consulta.sql > /opt/documenta-vuelta/lista.tsv',
+            'chmod 644 /opt/documenta-vuelta/consulta.sql /opt/documenta-vuelta/lista.tsv /opt/documenta-vuelta/bajar-archivos-s3.sh',
+        ],
+        '2.8 Paso 7.' => [
+            'DB_DATABASE=documenta_vuelta',
+            'pgrep -af bin/deploy.sh',
+            'cd <ruta>',
+            'sudo -u www-data php artisan down --secret=<palabra>',
+            'sudo -u www-data php artisan config:cache',
+            'sudo -u www-data php artisan db:show',
+            '<ip_vps> <dominio>',
+        ],
+        '2.8 Paso 8.' => [
+            'sudo -u www-data php artisan up',
+            'rm /etc/documenta/no-desplegar',
+        ],
+        '2.8 Paso 10.' => [
+            'DROP USER IF EXISTS \'<usuario_vuelta>\'@\'<origen>\';',
+            'DROP USER IF EXISTS \'<usuario_copia>\'@\'<origen>\';',
+            'DROP USER IF EXISTS \'<usuario_clon>\'@\'<origen>\';',
+            'rm -rf /opt/documenta-vuelta',
+        ],
+        '2.9' => [
+            'git status --short',
+            'git fetch origin',
+            'git checkout <commit>',
+            'composer install',
+            'npm ci',
+            'npm run build',
+            'rsync -avz --delete public/build/ root@<servidor>:<ruta>/public/build/',
+            'cd <ruta>',
+            'git fetch origin',
+            'git reset --hard <commit>',
+            'composer install --no-dev --optimize-autoloader',
+            'chown -R www-data:www-data .',
+            'chmod -R ug+rwX storage bootstrap/cache',
+            'sudo -u www-data php artisan optimize:clear',
+            'sudo -u www-data php artisan config:cache',
+            'sudo -u www-data php artisan route:cache',
+            'sudo -u www-data php artisan view:cache',
+            'systemctl reload apache2',
+        ],
+        '2.10' => [
+            'git fetch origin',
+            'git diff --name-status origin/main...origin/develop',
+            'php artisan programador:pendientes',
+            'diff /root/conteos-cierre.txt /root/conteos-semana.txt',
+        ],
+        '2.12' => [
+            'install -d -m 700 /root/documenta-respaldos',
+            'umask 077',
+            'set -o noclobber',
+            'set -o pipefail',
+            'mysqldump --single-transaction --default-character-set=utf8mb4 repository_medellin | gzip > /root/documenta-respaldos/final-<fecha>.sql.gz',
+            'echo $?',
+            'set +o noclobber',
+            'gzip -t /root/documenta-respaldos/final-<fecha>.sql.gz; echo $?',
+            'zcat /root/documenta-respaldos/final-<fecha>.sql.gz | tail -n 1',
+            'rm /root/documenta-respaldos/corte-<fecha>.sql.gz',
+        ],
     ];
 
     /**
@@ -72,15 +289,21 @@ class GuionTest extends TestCase
         "/^GRANT ALL PRIVILEGES ON `documenta\\\\_clon`\.\* TO '<usuario_clon>'@'<origen>'$/",
         "/^GRANT SELECT ON `(documenta\\\\_clon|repository\\\\_medellin)`\.\* TO '<usuario_copia>'@'<origen>'$/",
         "/^GRANT ALL PRIVILEGES ON `documenta\\\\_vuelta`\.\* TO '<usuario_vuelta>'@'<origen>'$/",
+        "/^GRANT ALL PRIVILEGES ON `documenta\\\\_vuelta`\.\* TO '<usuario_app>'@'<origen_app>'$/",
     ];
 
     public function test_ca18_el_guion_no_escribe_en_la_base_real(): void
     {
-        // Un bloque escrito de otra forma no se revisaría: solo ``` y ```sql, sin sangría.
+        // Un bloque escrito de otra forma no se revisaría: solo ``` y ```sql, sin sangría y cerrados.
         preg_match_all('/^[ \t>]*(?:```|~~~).*$/m', $this->guion(), $cercas);
+        $abierto = false;
         foreach ($cercas[0] as $cerca) {
             $this->assertMatchesRegularExpression('/^```(sql)?$/', $cerca, 'Bloque que la prueba no sabe leer.');
+            $this->assertFalse($abierto && $cerca !== '```', 'Hay un bloque sin cerrar.');
+            $abierto = ! $abierto;
         }
+        $this->assertFalse($abierto, 'Hay un bloque sin cerrar.');
+        $this->assertDoesNotMatchRegularExpression('/<\/?(pre|code)\b/i', $this->guion(), 'Un bloque en HTML no se revisa.');
         $this->assertDoesNotMatchRegularExpression(
             '/^(?: {4}|\t)/m',
             preg_replace('/^```[a-z]*\n.*?^```$/ms', '', $this->guion()),
@@ -88,6 +311,7 @@ class GuionTest extends TestCase
         );
 
         $ordenes = [];
+        $previstas = [...self::ORDENES, ...array_merge(...array_values(self::PARTE_2))];
 
         preg_match_all('/^```(sql)?\n(.*?)^```$/ms', $this->guion(), $bloques, PREG_SET_ORDER);
         foreach ($bloques as [, $lenguaje, $contenido]) {
@@ -102,13 +326,22 @@ class GuionTest extends TestCase
 
                 foreach (preg_split('/\n/', $contenido, -1, PREG_SPLIT_NO_EMPTY) as $linea) {
                     $orden = $this->normalizar($linea);
-                    $this->assertContains($orden, self::ORDENES, "Orden no prevista: {$linea}");
+                    $this->assertContains($orden, $previstas, "Orden no prevista: {$linea}");
                     $ordenes[] = $orden;
                 }
             }
 
             foreach (explode(';', preg_replace('/^\s*--.*$/m', '', $sql)) as $sentencia) {
                 if (($sentencia = trim($sentencia)) !== '') {
+                    // La barra invertida manda órdenes al cliente (`\!`, `\.`): solo vale dentro de un texto
+                    // entre comillas y en el `\_` de un GRANT.
+                    $sinTextos = preg_replace("/'(?:[^'\\\\]|\\\\.)*'/", "''", $sentencia);
+                    if (str_starts_with($sentencia, 'GRANT ')) {
+                        $sinTextos = str_replace('\_', '_', $sinTextos);
+                    }
+                    $this->assertStringNotContainsString('\\', $sinTextos, "Sentencia con barra invertida: {$sentencia}");
+                    // Un `select` también escribe: solo se admite `INTO @variable`.
+                    $this->assertDoesNotMatchRegularExpression('/\binto\b(?!\s+@)/i', $sentencia, "Sentencia que escribe: {$sentencia}");
                     $this->assertTrue(
                         (bool) array_filter(self::SENTENCIAS, fn ($patron) => preg_match($patron, $sentencia)),
                         "Sentencia no prevista: {$sentencia}",
@@ -119,6 +352,15 @@ class GuionTest extends TestCase
 
         $this->assertContains('php artisan migrate --database=copia --force', $ordenes, 'El guion no dice cómo migrar el clon.');
         $this->assertStringContainsString("GRANT SELECT ON `repository\_medellin`.* TO '<usuario_copia>'@'<origen>';", $this->guion());
+
+        // A la base real solo se entra con el usuario que no puede escribir, y la aplicación nunca.
+        foreach ($this->bloques() as $bloque) {
+            if (str_contains($bloque, 'COPIA_DB_DATABASE=repository_medellin')) {
+                $this->assertStringContainsString('COPIA_DB_USERNAME=<usuario_copia>', $bloque);
+            }
+            $this->assertDoesNotMatchRegularExpression('/^DB_DATABASE=repository_medellin/m', $bloque);
+        }
+        $this->assertNotContains('php artisan migrate --database=copia --force', $this->lineas('### 2.6 '), 'En el corte no se migra el origen.');
     }
 
     public function test_ca18_un_volcado_cortado_no_pasa_inadvertido(): void
@@ -129,7 +371,7 @@ class GuionTest extends TestCase
 
         foreach ($volcados as $bloque) {
             $this->assertMatchesRegularExpression(
-                '/\Aset -o pipefail\nmysqldump [^\n]*\| mysql documenta_clon\necho \$\?\z/',
+                '#\Aset -o pipefail\nmysqldump [^\n]*\| (mysql documenta_clon|gzip > /root/documenta-respaldos/(corte|final)-<fecha>\.sql\.gz)\necho \$\?\z#',
                 $bloque,
                 'El volcado va con pipefail y se mira su resultado justo después.',
             );
@@ -163,6 +405,7 @@ class GuionTest extends TestCase
 
     public function test_ca18_repetir_el_conteo_no_pisa_el_del_cierre(): void
     {
+        $this->assertStringContainsString('**Si sale «cannot overwrite existing file», no se corrió nada, aunque después salga `0`:**', $this->seccion('### 1.9 '));
         $this->assertStringContainsString(
             "set -o noclobber\nmariadb -t repository_medellin < /root/conteos.sql > /root/conteos-<momento>.txt\ntest -s /root/conteos-<momento>.txt; echo \$?\n",
             implode("\n", array_map($this->normalizar(...), explode("\n", $this->seccion('### 1.9 ')))),
@@ -259,6 +502,335 @@ class GuionTest extends TestCase
 
                 $this->assertStringNotContainsString('?', $m[1], "{$pantalla} ({$motor}): quedó un parámetro sin poner.");
             }
+        }
+    }
+
+    public function test_ca17_el_guion_tiene_aviso_franja_y_hora_limite(): void
+    {
+        $antes = $this->seccion('### 2.5 ');
+        $this->assertMatchesRegularExpression('/^\| El día antes \| José \| Aviso por la campana .*todos vuelven a iniciar sesión.*nadie marca/m', $antes);
+
+        $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.6 '));
+        $this->assertStringContainsString('Todas las horas son de **Colombia**', $this->seccion('## Parte 2.'));
+        $this->assertStringContainsString('**Franja: de 23:00 a 03:00**', $noche);
+        $this->assertStringContainsString('**La decisión de abrir o volver se toma a más tardar a la 1:00 a. m. (hora de Colombia)**, las 06:00 UTC.', $noche);
+        $this->assertStringContainsString('**Quién:** José. **A más tardar a la 1:00 a. m. (hora de Colombia).**', $noche);
+
+        // Los pasos van en el orden de la noche, y la tabla de arriba dice las mismas horas.
+        $horas = ['Antes de las 22:15', '22:15', '22:30', '22:45', '23:00', '23:02', '23:03', '23:05', '23:07', '23:17', '23:18', '23:20', '23:25', '23:45', '23:47', '23:50', '23:55', '00:00'];
+        preg_match_all('/^#### (Antes de las \d\d:\d\d|\d\d:\d\d):/m', $this->seccion('### 2.6 '), $pasos);
+        preg_match_all('/^\| (Antes de las \d\d:\d\d|\d\d:\d\d) \|/m', $this->seccion('### 2.6 '), $tabla);
+        $this->assertSame($horas, $pasos[1]);
+        $this->assertSame($horas, $tabla[1]);
+    }
+
+    public function test_ca19_el_guion_tiene_las_dos_vueltas_y_prueba_la_marca_solo_en_pruebas(): void
+    {
+        // Antes de abrir: se quita la marca y se abre el VPS.
+        $antes = $this->lineas('### 2.7 ');
+        $this->assertContains('rm /etc/documenta/no-desplegar', $antes);
+        $this->assertContains('sudo -u www-data php artisan up', $antes);
+
+        // Después de abrir: la base aparte, los datos, los archivos y reabrir, en ese orden.
+        $this->assertEnOrden($this->lineas('### 2.8 '), [
+            'php artisan down',
+            'mariadb -e "CREATE DATABASE documenta_vuelta CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"',
+            'php artisan migrate --database=copia --force',
+            'mariadb -e "SHOW COLUMNS FROM documentos LIKE \'uuid\'" documenta_vuelta',
+            'php artisan datos:copiar pgsql --hacia=copia',
+            'php artisan datos:copiar pgsql --hacia=copia --force',
+            'mariadb --batch --skip-column-names documenta_vuelta < /opt/documenta-vuelta/consulta.sql > /opt/documenta-vuelta/lista.tsv',
+            'DB_DATABASE=documenta_vuelta',
+            'sudo -u www-data php artisan up',
+            'rm /etc/documenta/no-desplegar',
+        ]);
+        $this->assertStringContainsString('**temporal y de solo lectura**', $this->seccion('### 2.8 '));
+        $this->assertCount(1, array_keys($this->lineas('### 2.8 '), 'sudo -u www-data php artisan up', true), 'El VPS se reabre una sola vez, al final.');
+
+        // La conexión de la vuelta sale de lo que tenga producción: los dos casos, y el dato sin decidir.
+        $conexion = $this->seccion('### 2.2 ');
+        $this->assertContains('mariadb -e "SHOW COLUMNS FROM documentos LIKE \'uuid\'" repository_medellin', $this->lineas('### 2.2 '));
+        $this->assertStringContainsString("| `char(36)` | `COPIA_DB_CONNECTION=mysql` |\n| `uuid` | `COPIA_DB_CONNECTION=mariadb` |", $conexion);
+        $this->assertStringContainsString('**Pendiente de José:** el resultado.', $conexion);
+
+        $ensayos = $this->seccion('### 2.3 ');
+        foreach (['#### a) Vuelta de antes de abrir', '#### c) Vuelta de los datos', '#### d) Vuelta de los archivos'] as $ensayo) {
+            $this->assertStringContainsString($ensayo, $ensayos);
+        }
+
+        // El guion de despliegue solo se llama en el ensayo de la marca, en el servidor de pruebas.
+        $marca = $this->seccion('#### b) ');
+        $this->assertStringContainsString('**Nunca en producción.**', $marca);
+        $this->assertStringContainsString('en el **servidor de pruebas**', $marca);
+        $llamadas = fn (array $lineas) => array_values(preg_grep('/\b(bash|sh|\.\/)\s*\S*deploy\.sh/', $lineas));
+        $this->assertSame(['cd <ruta_pruebas> && bash bin/deploy.sh; echo $?'], $llamadas($this->lineas('#### b) ')));
+        $this->assertSame($llamadas($this->lineas('#### b) ')), $llamadas(explode("\n", implode("\n", $this->bloques()))));
+    }
+
+    public function test_ca47_el_guion_hace_la_ultima_pasada_y_verifica_antes_de_abrir(): void
+    {
+        $this->assertEnOrden($this->lineas('### 2.6 '), [
+            'sudo -u www-data php artisan down --retry=60',
+            'touch /etc/documenta/no-desplegar',
+            'sudo -H env DOCUMENTA_DIR="<ruta>" AWS_BUCKET=<bucket> AWS_DEFAULT_REGION=us-east-2 bash -c \'bash /usr/local/sbin/subir-archivos-s3.sh >> /var/log/documenta/subir-archivos-s3.log 2>&1\'',
+            'php artisan datos:copiar copia',
+            'php artisan datos:copiar copia --force',
+            'php artisan archivos:verificar',
+            'aws s3 ls s3://<bucket>/documentos/ --recursive --summarize',
+            'php artisan up',
+        ]);
+
+        $this->assertCount(1, array_keys($this->lineas('### 2.6 '), 'php artisan up', true), 'Se abre una sola vez.');
+
+        $verificar = preg_replace('/\s+/', ' ', $this->seccion('#### 23:20'));
+        $this->assertStringContainsString('La última pasada tiene que haber terminado.', $verificar);
+        $this->assertStringContainsString('«Faltan: 0. Con otro tamaño: 0.», sin «Sin ruta válida», y código 0.', $verificar);
+        $this->assertStringContainsString('si sigue, §2.7', $verificar);
+    }
+
+    public function test_ca54_el_guion_enciende_el_servicio_sin_dejar_que_migre_la_version_vieja(): void
+    {
+        $plano = fn (string $titulo) => preg_replace('/\s+/', ' ', $this->seccion($titulo));
+
+        $reglas = $plano('#### Encender o cambiar el servicio');
+        foreach ([
+            '1. **Nunca cambiar de versión y subir de 0 en el mismo paso.**',
+            '**Si** ya se hizo junto: poner el servicio en 0',
+            '2. **Antes de subir:** el servicio tiene **un solo despliegue** y **apunta a la revisión nueva**',
+            '**Si no:** no se sube',
+            '3. **Al encender desde 0, vigilar que no aparezca una segunda tarea.** **Si aparece:** detener todo',
+            '**Con el servicio ya encendido, dos tareas a la vez son lo normal**',
+            '**no se sigue sobre esa base.** Se recrea (en el corte, `<base_prod_2>`) y se repite',
+            '**para volver a subir en una vuelta atrás**',
+            '**Estas órdenes no se han probado**',
+        ] as $regla) {
+            $this->assertStringContainsString($regla, $reglas);
+        }
+
+        // Lo que el guion manda a AWS sobre ECS solo mira.
+        foreach (preg_grep('/\baws ecs\b/', explode("\n", implode("\n", $this->bloques()))) as $orden) {
+            $this->assertMatchesRegularExpression('/^aws ecs (describe|list)-/', $orden);
+        }
+
+        // En el corte, en pasos separados y en este orden: en 0, revisión, mantenimiento y subir.
+        $paso = $plano('#### 22:15').$plano('#### 22:30');
+        $antes = -1;
+        foreach (['El servicio web en **0**', 'Cambiar la revisión, **todavía en 0**', '**un solo despliegue**, con la **revisión nueva**', '**Todavía no se sube:**', 'php artisan down --secret=<palabra>', '**en otro paso, subir a una tarea**', '**Si aparece una segunda tarea:** detener todo'] as $parte) {
+            $donde = strpos($paso, $parte);
+            $this->assertNotFalse($donde, "Falta entre las 22:15 y las 22:30: {$parte}");
+            $this->assertGreaterThan($antes, $donde, "Fuera de orden: {$parte}");
+            $antes = $donde;
+        }
+
+        // Si hay que repetir sobre la segunda base, lo mismo: el mantenimiento antes de subir.
+        $repetir = $plano('#### 23:17');
+        $this->assertMatchesRegularExpression('/web en 0; .*`down --secret`.*un solo despliegue; y \*\*después\*\* subir/', $repetir);
+
+        // Donde se vuelve a encender o a cambiar el servicio, las reglas se nombran.
+        foreach (['#### 22:45', '#### 23:17', '### 2.7 ', '### 2.8 ', '### 2.10 '] as $titulo) {
+            $this->assertStringContainsString('tres reglas', $plano($titulo), "{$titulo}: faltan las tres reglas de §1.5.");
+        }
+        $this->assertStringContainsString('las tres reglas de §1.5', $plano('### 1.6 '));
+    }
+
+    public function test_ca18_cada_paso_del_corte_y_de_la_vuelta_trae_solo_sus_ordenes(): void
+    {
+        $guion = $this->guion();
+        $pasos = [];
+        $titulo = '';
+        $dentro = false;
+
+        foreach (explode("\n", substr($guion, strpos($guion, "\n## Parte 2.") + 1)) as $linea) {
+            if (str_starts_with($linea, '```')) {
+                $dentro = ! $dentro;
+            } elseif ($dentro) {
+                if ($linea !== '') {
+                    $pasos[$titulo][] = $this->normalizar($linea);
+                }
+            } elseif (preg_match('/^\*\*(Paso \d+\.)/', $linea, $m)) {
+                $titulo = "2.8 {$m[1]}";
+            } elseif (preg_match('/^#{2,4} (.+)$/', $linea, $m)) {
+                $titulo = preg_match('/^(Antes de las \d\d:\d\d|\d\d:\d\d|2\.\d+|[a-d]\)|`aws\.yml`)/', $m[1], $n) ? str_replace('`', '', $n[1]) : $m[1];
+            }
+        }
+
+        $this->assertSame(array_keys(self::PARTE_2), array_keys($pasos));
+        foreach (self::PARTE_2 as $paso => $ordenes) {
+            $this->assertSame($ordenes, $pasos[$paso], "Las órdenes de «{$paso}» no son las previstas.");
+        }
+    }
+
+    public function test_ca18_nada_corre_contra_la_copia_sin_ver_antes_que_base_es(): void
+    {
+        $conCopia = preg_grep('/--database=copia/', $this->bloques());
+        $this->assertNotEmpty($conCopia);
+
+        foreach ($conCopia as $bloque) {
+            $this->assertMatchesRegularExpression('/\A(entrypoint\.sh )?php artisan config:show database\.connections\.copia\.database\n/', $bloque);
+        }
+
+        foreach (['### 1.6 ' => 'documenta_clon', '#### 23:05' => 'repository_medellin', '### 2.8 ' => 'documenta_vuelta'] as $titulo => $base) {
+            $this->assertMatchesRegularExpression("/(tiene que decir|primero) \*{0,2}`{$base}`/", $this->seccion($titulo));
+        }
+    }
+
+    public function test_ca19_volver_no_deja_a_nadie_escribiendo_en_aws_ni_nada_abierto(): void
+    {
+        $plano = fn (string $titulo) => preg_replace('/\s+/', ' ', $this->seccion($titulo));
+
+        foreach ([
+            // Antes de abrir: la palabra deja de servir y ningún equipo sigue apuntando a AWS.
+            '### 2.7 ' => ['sin `--secret`, para que la palabra deje de servir', '**En cada equipo** que puso `<ip_aws> <dominio>`: quitarla', '**Pasadas las 23:47**, con el DNS ya cambiado', '**Si salió bien, el paso 5 no va**', '**volver a poner la marca** (`touch /etc/documenta/no-desplegar`), §2.9 y después el paso 5', 'borrar las cookies', '**ya no** muestra `<ip_aws>`', '**Migra la base real y abre el sitio él solo**', '**también si falla**'],
+            // Después de una vuelta de verdad, lo que el guion nombra quedó viejo y no se borra la base en uso.
+            '### 2.8 ' => ['**Desde aquí, producción es `documenta_vuelta`.** La parte 2 **no se reutiliza sin reescribirla**', '**No se corre ningún `DROP DATABASE` de este guion.**', 'AWS apaga el puente y José cierra el túnel.', '`DocumentaFotosReales` en «no»', 'quita la variable `AWS_ANUNCIAR_VERSION`', 'sus secretos `COPIA_DB_*`', '**`<usuario_app>` no:**', 'borra la carpeta de trabajo'],
+            '#### d) ' => ['**Si dice `documenta_vuelta`, o no se ve claro, no se borra.**'],
+        ] as $titulo => $frases) {
+            foreach ($frases as $frase) {
+                $this->assertStringContainsString($frase, $plano($titulo), $titulo);
+            }
+        }
+    }
+
+    public function test_ca49_no_se_abre_con_vulnerabilidades_sin_atender(): void
+    {
+        foreach (['### 2.1 ', '#### 22:45', '#### 23:45'] as $titulo) {
+            $seccion = preg_replace('/\s+/', ' ', $this->seccion($titulo));
+            $this->assertStringContainsString('CA-49', $seccion, $titulo);
+            $this->assertMatchesRegularExpression('/ninguna (vulnerabilidad )?alta o crítica sin atender o sin aceptar por escrito/', $seccion, $titulo);
+            $this->assertStringContainsString('PA-37', $seccion, $titulo);
+        }
+    }
+
+    public function test_ca18_se_comprueba_el_origen_al_abrir_y_a_la_semana(): void
+    {
+        $this->assertStringContainsString('**Primero: el origen sigue igual, «al abrir» (CA-18).**', $this->seccion('#### 00:00'));
+        $this->assertContains('diff /root/conteos-cierre.txt /root/conteos-apertura.txt', $this->lineas('#### 00:00'));
+        $this->assertMatchesRegularExpression('/^\| A la semana \| José \|.*`semana`.*CA-18/m', $this->seccion('### 2.10 '));
+    }
+
+    public function test_ca49_aws_yml_a_mano_dice_que_sale_y_como_se_ve_el_commit(): void
+    {
+        $seccion = preg_replace('/\s+/', ' ', $this->seccion('#### `aws.yml` a mano'));
+
+        foreach ([
+            '| **0** | «Migrar» y «Actualizar los servicios» en verde, y **rojo solo en «Esperar y comprobar la version en servicio»**, con «El balanceador no ve sanas las tareas.».',
+            '| **1 o más** | Termina en verde.',
+            'la **última revisión registrada**',
+            'es **`<base_prod>`**, nunca la de un ensayo',
+            'El flujo **no migra `<base_prod_2>`**',
+            'Un rojo en otro paso o con otro mensaje no vale',
+            '**un solo despliegue**',
+            '**el mismo commit**, completo',
+        ] as $frase) {
+            $this->assertStringContainsString($frase, $seccion);
+        }
+
+        // Lo que dice del flujo, contra el flujo.
+        $flujo = file_get_contents(base_path('.github/workflows/aws.yml'));
+        $this->assertStringContainsString('Esperar y comprobar la version en servicio', $flujo);
+        $this->assertStringContainsString('El balanceador no ve sanas las tareas.', $flujo);
+        $this->assertStringContainsString('--task-definition "$familia"', $flujo);
+        $this->assertStringNotContainsString('--desired-count', $flujo);
+    }
+
+    public function test_ca05_en_el_corte_las_horas_se_comparan_a_ojo_antes_de_abrir(): void
+    {
+        $antes = $this->normalizar($this->seccion('### 2.5 '));
+        foreach ([
+            'antes de las 23:00',
+            'Escoger **una marcación y un registro de auditoría**',
+            '**la hora que muestra el VPS** (CA-05)',
+            '**El papel no lleva nombres ni cédulas**',
+        ] as $frase) {
+            $this->assertStringContainsString($frase, $antes);
+        }
+
+        // La comparación va en la lista de las 23:25, antes de la decisión de abrir.
+        $this->assertStringContainsString(
+            'comparar la hora. **Las dos tienen que coincidir. Si no coincide una, no se abre:** §2.7.',
+            $this->normalizar($this->seccion('#### 23:25')),
+        );
+        $this->assertStringContainsString('(CA-05)', $this->seccion('#### 23:45'));
+    }
+
+    public function test_ca49_la_noche_del_corte_solo_se_acepta_lo_que_jose_dijo(): void
+    {
+        $seccion = preg_replace('/\s+/', ' ', $this->seccion('#### 22:45'));
+        foreach ([
+            '**No se abre sin aceptación escrita.**',
+            'esa noche no se reconstruye',
+            '| Alta nueva del sistema base y sin arreglo publicado | José puede aceptarla por escrito esa noche |',
+            '**antes de las 23:00**, con el VPS todavía abierto, **no se empieza**; **después de las 23:00**, **se vuelve atrás (§2.7)**',
+            '| De un paquete de la aplicación y con arreglo publicado | **No se abre** |',
+            '| Crítica | **No se acepta esa noche: no se abre** |',
+            '| Alta de la aplicación sin arreglo, o del sistema base con arreglo | **PA-55, abierta. Mientras tanto, no se abre** |',
+            '| Cualquier otro caso | **No se abre** |',
+        ] as $frase) {
+            $this->assertStringContainsString($frase, $seccion);
+        }
+
+        $pendientes = $this->seccion('### 2.1 ');
+        $this->assertMatchesRegularExpression('/\| \*\*PA-55\*\*:[^\n]*\*\*Mientras esté abierta, si esa noche sale una alta nueva de ese tipo, no se abre\*\*/u', $pendientes);
+        $this->assertMatchesRegularExpression('/\| \*\*PA-56\*\*:[^\n]*componentes eliminados[^\n]*\*\*Condición para fijar la fecha del corte\*\*/u', $pendientes);
+    }
+
+    public function test_ca56_cada_encendido_desde_cero_se_anota(): void
+    {
+        $this->assertStringContainsString(
+            '**Cada encendido desde 0 se anota** (CA-56), con la **hora** y el **resultado** (cuántas tareas aparecieron, de qué revisión y si quedó estable): en cada ensayo, en el corte a las 22:30 y al volver a subir en una vuelta.',
+            preg_replace('/\s+/', ' ', $this->seccion('#### Encender o cambiar el servicio')),
+        );
+
+        foreach (['#### 22:30', '### 2.7 ', '### 2.8 '] as $titulo) {
+            $this->assertMatchesRegularExpression(
+                '/[Aa]not[^.]*hora y el resultado[^.]*\(CA-56\)/u',
+                preg_replace('/\s+/', ' ', $this->seccion($titulo)),
+                $titulo,
+            );
+        }
+    }
+
+    public function test_ca53_no_se_cierra_ni_se_marca_con_un_despliegue_en_curso(): void
+    {
+        $mirar = 'pgrep -af bin/deploy.sh';
+
+        $this->assertEnOrden($this->lineas('#### a) '), [$mirar, 'sudo -u www-data php artisan down']);
+        $this->assertEnOrden($this->lineas('#### b) '), [$mirar, 'touch /etc/documenta/no-desplegar']);
+        // Antes de cerrar y otra vez con la marca puesta: uno que arrancó entre las dos reabriría.
+        $this->assertEnOrden($this->lineas('#### 23:00'), [$mirar, 'sudo -u www-data php artisan down --retry=60', 'touch /etc/documenta/no-desplegar', $mirar]);
+        $this->assertEnOrden($this->lineas('### 2.8 '), [$mirar, 'sudo -u www-data php artisan down --secret=<palabra>']);
+
+        $seccion = preg_replace('/\s+/', ' ', $this->seccion('#### 23:00'));
+        foreach (['En GitHub, ningún «Desplegar» corriendo ni en cola', 'esperar a que termine y mirar otra vez', '**repetir el `down`**'] as $frase) {
+            $this->assertStringContainsString($frase, $seccion);
+        }
+    }
+
+    public function test_ca18_la_aplicacion_del_vps_no_apunta_a_la_vuelta_antes_de_copiar(): void
+    {
+        // Ni en un bloque ni en el texto: antes de «Todo coincide» el VPS no usa la base nueva.
+        $vuelta = $this->seccion('### 2.8 ');
+        $this->assertSame(1, preg_match('/(?<!COPIA_)DB_DATABASE=documenta_vuelta/', $vuelta, $m, PREG_OFFSET_CAPTURE));
+        $copia = strpos($vuelta, 'php artisan datos:copiar pgsql --hacia=copia --force');
+        $this->assertNotFalse($copia);
+        $this->assertGreaterThan($copia, $m[0][1]);
+    }
+
+    /** @return list<string> las líneas de orden de una sección, sin lo que se puede añadir a una orden */
+    private function lineas(string $titulo): array
+    {
+        preg_match_all('/^```[a-z]*\n(.*?)^```$/ms', $this->seccion($titulo), $m);
+
+        return array_map($this->normalizar(...), preg_split('/\n/', implode('', $m[1]), -1, PREG_SPLIT_NO_EMPTY));
+    }
+
+    private function assertEnOrden(array $lineas, array $ordenes): void
+    {
+        $desde = 0;
+        foreach ($ordenes as $orden) {
+            $donde = array_search($orden, array_slice($lineas, $desde), true);
+            $this->assertNotFalse($donde, "Falta, o está antes de tiempo: {$orden}");
+            $desde += $donde + 1;
         }
     }
 
