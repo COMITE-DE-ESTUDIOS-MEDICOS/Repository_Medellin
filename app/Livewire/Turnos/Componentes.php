@@ -232,9 +232,14 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                 ->options(array_map(fn (array $m) => $m[0], Componente::MODULOS))
                 ->default([])
                 ->columns(2)
-                ->rule(fn () => fn (string $attribute, mixed $value, Closure $fail) => array_diff((array) $value, array_keys(Componente::MODULOS)) === []
+                ->live()
+                ->rule(fn () => fn (string $attribute, mixed $value, Closure $fail) => collect((array) $value)->every(fn ($m) => is_string($m) && isset(Componente::MODULOS[$m]))
                     ?: $fail('Ese módulo no existe.'))
                 ->rule(fn (?Componente $record) => self::documentosEnUno($record)),
+            // CA-04: avisa y deja guardar (PA-01).
+            Text::make('Sin Turnos, las personas de campo no podrán atender desde su enlace: tienen que estar en turno.')
+                ->color('warning')
+                ->visible(fn ($get) => Componente::faltaTurnos((array) $get('modulos'))),
         ]);
     }
 
@@ -374,14 +379,24 @@ class Componentes extends Component implements HasActions, HasSchemas, HasTable
                 ]),
 
             Section::make('Nodos')
-                ->description('Arrástralos para ordenarlos. No se borran: se desactivan.')
+                ->description('Opcionales: sin nodos activos, las pantallas no piden nodo. Arrástralos para ordenarlos. Los guardados no se borran: se desactivan.')
                 ->schema([
                     Repeater::make('nodos')
                         ->relationship()
+                        ->defaultItems(0)
                         ->hiddenLabel()
                         ->orderColumn('orden')
                         ->reorderableWithDragAndDrop()
-                        ->deletable(false)
+                        // Solo se quita una fila que aún no se guarda. La de un nodo guardado llega con la
+                        // clave «record-…»: ese se desactiva (y Nodo rechaza el borrado, venga de donde venga).
+                        ->deleteAction(fn (Action $action) => $action
+                            ->label('Quitar')
+                            ->visible(fn (array $arguments) => ! str_starts_with((string) ($arguments['item'] ?? 'record-'), 'record-'))
+                            ->requiresConfirmation()
+                            ->modalHeading('¿Estás seguro de quitar este nodo?')
+                            ->modalDescription('Todavía no se ha guardado: se pierde lo que escribiste en él.')
+                            ->modalSubmitActionLabel('Sí, quitar')
+                            ->modalCancelActionLabel('Cancelar'))
                         ->collapsible()
                         ->itemLabel(fn (array $state) => ($state['nombre'] ?? 'Nodo nuevo').(($state['activo'] ?? true) ? '' : ' (inactivo)'))
                         ->addActionLabel('Agregar nodo')

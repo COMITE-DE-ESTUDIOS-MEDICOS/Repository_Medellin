@@ -92,6 +92,12 @@ class Componente extends Model
         'ingresos_egresos' => ['Ingresos y egresos', 'ingresos-egresos.index'], // DOC-27 (plan D2)
     ];
 
+    /**
+     * DOC-37 (CA-04): módulos cuyas personas de campo atienden desde su enlace, y para eso
+     * tienen que estar en turno. Sin 'turnos' solo se avisa: la oficina sí puede registrar.
+     */
+    public const NECESITAN_TURNOS = ['derivaciones', 'seguridad_cctv', 'supervisiones'];
+
     // 'modulos' no va aquí a propósito: solo lo cambia el superadministrador (DOC-25, D9).
     protected $fillable = ['dependencia_id', 'nombre', 'slug', 'activo', 'config'];
 
@@ -113,6 +119,12 @@ class Componente extends Model
     public function tieneModulo(string $modulo): bool
     {
         return in_array($modulo, $this->modulos ?? [], true);
+    }
+
+    /** DOC-37 (CA-04): ¿esa lista de módulos trae alguno que necesita Turnos, sin Turnos? */
+    public static function faltaTurnos(array $modulos): bool
+    {
+        return ! in_array('turnos', $modulos, true) && array_intersect(self::NECESITAN_TURNOS, array_filter($modulos, 'is_string')) !== [];
     }
 
     /** Valor de una regla de este componente, o su defecto de REGLAS. */
