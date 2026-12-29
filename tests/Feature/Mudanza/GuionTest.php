@@ -713,12 +713,17 @@ class GuionTest extends TestCase
         $seccion = preg_replace('/\s+/', ' ', $this->seccion('#### `aws.yml` a mano'));
 
         foreach ([
-            '| **0** | «Migrar» y «Actualizar los servicios» en verde, y **rojo solo en «Esperar y comprobar la version en servicio»**, con «El balanceador no ve sanas las tareas.».',
+            '| **0** | Termina en verde, con el aviso «El servicio web pide 0 tareas»',
+            '**Verde no prueba que la tarea arranque**',
+            '**Si el `main` que se corre todavía no tiene COR-09**',
+            '**rojo en «Esperar y comprobar la version en servicio»**, con «El balanceador no ve sanas las tareas.».',
             '| **1 o más** | Termina en verde.',
             'la **última revisión registrada**',
             'es **`<base_prod>`**, nunca la de un ensayo',
             'El flujo **no migra `<base_prod_2>`**',
-            'Un rojo en otro paso o con otro mensaje no vale',
+            'Cualquier otro rojo no se da por bueno',
+            'puede salir con él ya desplegado',
+            'escribe en `avisos`, y `datos:copiar` se negaría',
             '**un solo despliegue**',
             '**el mismo commit**, completo',
         ] as $frase) {
@@ -729,6 +734,7 @@ class GuionTest extends TestCase
         $flujo = file_get_contents(base_path('.github/workflows/aws.yml'));
         $this->assertStringContainsString('Esperar y comprobar la version en servicio', $flujo);
         $this->assertStringContainsString('El balanceador no ve sanas las tareas.', $flujo);
+        $this->assertStringContainsString('El servicio web pide 0 tareas', $flujo);
         $this->assertStringContainsString('--task-definition "$familia"', $flujo);
         $this->assertStringNotContainsString('--desired-count', $flujo);
     }

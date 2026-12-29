@@ -26,6 +26,12 @@ class FlujoAwsTest extends TestCase
         $this->falso('aws', <<<'SH'
             echo "aws $1 $2" >> "$REGISTRO"
             [ "$1 $2" = "$FALLA" ] && exit 255
+            case "$*" in
+              *desiredCount*"--services web "*|*"--services web "*desiredCount*)
+                if ! grep -q "aws ecs wait" "$REGISTRO"; then
+                  PEDIDAS_WEB="${PEDIDAS_ANTES-$PEDIDAS_WEB}"; SALIDA_PEDIDAS="${SALIDA_ANTES-$SALIDA_PEDIDAS}"
+                fi ;;
+            esac
             case "$1 $2" in
               "ecr describe-repositories") echo "registro.test/documenta" ;;
               "ecr describe-images")
@@ -39,6 +45,8 @@ class FlujoAwsTest extends TestCase
                 esac ;;
               "ecs describe-services")
                 case "$*" in
+                  *desiredCount*"--services web "*|*"--services web "*desiredCount*) echo "$PEDIDAS_WEB"; exit "$SALIDA_PEDIDAS" ;;
+                  *desiredCount*) echo "$PEDIDAS_PROGRAMADOR"; exit "$SALIDA_PEDIDAS" ;;
                   *"--services web "*) echo "$EN_WEB" ;;
                   *) echo "$EN_PROGRAMADOR" ;;
                 esac
@@ -308,6 +316,108 @@ class FlujoAwsTest extends TestCase
         $this->assertNotSame(0, $this->correr('Actualizar los servicios', ['FALLA' => 'ecs update-service'])->getExitCode());
     }
 
+    public function test_ca57_con_el_servicio_en_cero_termina_bien_y_comprueba_la_version(): void
+    {
+        $paso = 'Esperar y comprobar la version en servicio';
+        $enCero = ['PEDIDAS_WEB' => '0', 'PEDIDAS_PROGRAMADOR' => '1', 'SALUD' => ''];
+
+        $bien = $this->correr($paso, $enCero);
+        $this->assertSame(0, $bien->getExitCode(), $bien->getErrorOutput().$bien->getOutput());
+        $this->assertStringContainsString('::warning::El servicio web pide 0 tareas', $bien->getOutput());
+        $this->assertContains('aws ecs wait', $this->registro());
+        $this->assertNotContains('aws elbv2 describe-target-health', $this->registro());
+
+        foreach ([
+            'web revertido' => ['EN_WEB' => 'anterior'],
+            'programador revertido' => ['EN_PROGRAMADOR' => 'anterior'],
+            'sin quedar estable' => ['FALLA' => 'ecs wait'],
+        ] as $caso => $variables) {
+            $this->assertNotSame(0, $this->correr($paso, $variables + $enCero)->getExitCode(), $caso);
+        }
+
+        // El flujo entero, con la entrada pública: no pide /health y llega al aviso de versión, que
+        // sigue gobernado por su variable.
+        foreach (['si' => 2, '' => 1] as $anunciar => $sueltas) {
+            [$fallo, $llamadas] = $this->correrFlujo($enCero + ['AWS_ANUNCIAR_VERSION' => $anunciar]);
+
+            $this->assertNull($fallo);
+            $this->assertNotContains('aws elbv2 describe-target-health', $llamadas);
+            $this->assertNotContains('curl', $llamadas);
+            $this->assertCount($sueltas, array_keys($llamadas, 'aws ecs run-task', true));
+        }
+
+        // La guía no puede volver a decir que sin tarea la comprobación falla.
+        $guia = preg_replace('/\s+/', ' ', File::get(base_path('docs/DESPLIEGUE-AWS.md')));
+        $this->assertDoesNotMatchRegularExpression('/al menos una tarea|la última comprobación falla/u', $guia);
+        $this->assertStringContainsString('sin tarea el flujo termina en verde', $guia);
+    }
+
+    public function test_ca57_con_el_servicio_encendido_comprueba_como_hoy(): void
+    {
+        $paso = 'Esperar y comprobar la version en servicio';
+
+        foreach (['1', '2', '10'] as $pedidas) {
+            // El programador en 0 no cuenta: lo que manda es el web.
+            $encendido = ['PEDIDAS_WEB' => $pedidas, 'PEDIDAS_PROGRAMADOR' => '0'];
+
+            $this->assertSame(0, $this->correr($paso, $encendido)->getExitCode(), $pedidas);
+            $this->assertContains('aws elbv2 describe-target-health', $this->registro(), $pedidas);
+            $this->assertSame([], $this->entorno(), $pedidas);
+
+            foreach (['unhealthy', "healthy\tunhealthy", 'initial', ''] as $salud) {
+                $this->assertNotSame(0, $this->correr($paso, $encendido + ['SALUD' => $salud])->getExitCode(), $pedidas.' '.$salud);
+            }
+
+            [$fallo, $llamadas] = $this->correrFlujo($encendido);
+            $this->assertNull($fallo, $pedidas);
+            $this->assertContains('curl', $llamadas, $pedidas);
+        }
+    }
+
+    public function test_ca57_si_cambia_durante_la_espera_mira_el_balanceador(): void
+    {
+        $paso = 'Esperar y comprobar la version en servicio';
+
+        foreach (['de 1 a 0' => ['1', '0'], 'de 0 a 1' => ['0', '1']] as $caso => [$antes, $despues]) {
+            $cambio = ['PEDIDAS_ANTES' => $antes, 'PEDIDAS_WEB' => $despues];
+
+            $mala = $this->correr($paso, $cambio + ['SALUD' => '']);
+            $this->assertSame(1, $mala->getExitCode(), $caso);
+            $this->assertStringContainsString('El balanceador no ve sanas las tareas.', $mala->getOutput(), $caso);
+            $this->assertContains('aws elbv2 describe-target-health', $this->registro(), $caso);
+
+            $this->assertSame(0, $this->correr($paso, $cambio)->getExitCode(), $caso);
+            $this->assertContains('aws elbv2 describe-target-health', $this->registro(), $caso);
+            $this->assertSame([], $this->entorno(), $caso);
+        }
+    }
+
+    public function test_ca57_sin_saber_cuantas_tareas_hay_falla(): void
+    {
+        $paso = 'Esperar y comprobar la version en servicio';
+
+        foreach ([
+            'vacía' => ['PEDIDAS_WEB' => ''],
+            'None' => ['PEDIDAS_WEB' => 'None'],
+            'no es un número' => ['PEDIDAS_WEB' => 'dos'],
+            'negativo' => ['PEDIDAS_WEB' => '-1'],
+            'la consulta falla' => ['PEDIDAS_WEB' => '', 'SALIDA_PEDIDAS' => '255'],
+            'falla y responde 0' => ['PEDIDAS_WEB' => '0', 'SALIDA_PEDIDAS' => '255'],
+            'falla y responde 1' => ['PEDIDAS_WEB' => '1', 'SALIDA_PEDIDAS' => '255'],
+            'solo la de antes, vacía' => ['PEDIDAS_ANTES' => '', 'PEDIDAS_WEB' => '0'],
+            'solo la de antes, falla' => ['PEDIDAS_ANTES' => '0', 'PEDIDAS_WEB' => '0', 'SALIDA_ANTES' => '255', 'SALIDA_PEDIDAS' => '0'],
+            'solo la de después, vacía' => ['PEDIDAS_ANTES' => '0', 'PEDIDAS_WEB' => ''],
+            'solo la de después, falla' => ['PEDIDAS_ANTES' => '0', 'PEDIDAS_WEB' => '0', 'SALIDA_ANTES' => '0', 'SALIDA_PEDIDAS' => '255'],
+        ] as $caso => $variables) {
+            $proceso = $this->correr($paso, $variables);
+
+            $this->assertNotSame(0, $proceso->getExitCode(), $caso);
+            $this->assertStringContainsString('::error::No se pudo saber cuántas tareas', $proceso->getOutput(), $caso);
+            $this->assertNotContains('aws elbv2 describe-target-health', $this->registro(), $caso);
+            $this->assertSame([], $this->entorno(), $caso);
+        }
+    }
+
     public function test_ca49_renueva_la_sesion_antes_de_migrar_y_le_alcanza_el_tiempo(): void
     {
         $this->assertEnOrden(['Decidir sobre las vulnerabilidades', 'Renovar la sesion de AWS', 'Migrar']);
@@ -463,6 +573,7 @@ class FlujoAwsTest extends TestCase
                 'EN_PROGRAMADOR' => 'nueva', 'REVISION_NUEVA' => 'nueva', 'IMAGEN_EN_REGISTRO' => 'si',
                 'INSPECTOR' => "ACTIVE\t2026-12-28T10:00:00", 'REVISION' => '0', 'CODIGO' => '0',
                 'SALUD' => "healthy\thealthy", 'FALLA' => '', 'JQ' => '', 'SALIDA_SERVICIOS' => '0',
+                'PEDIDAS_WEB' => '1', 'PEDIDAS_PROGRAMADOR' => '0', 'SALIDA_PEDIDAS' => '0',
                 'SALIDA_COMPOSER' => 'Composer version 2.10.3 2026-08-27 13:34:23',
             ], $variables),
         );

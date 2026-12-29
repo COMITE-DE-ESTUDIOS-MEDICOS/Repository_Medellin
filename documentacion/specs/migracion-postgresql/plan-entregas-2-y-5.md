@@ -380,14 +380,15 @@ base de esa revisión** y actualiza los dos servicios sin tocar cuántas tareas 
 - **Antes:** AWS dice a qué base apunta la última revisión del web. Tiene que existir: **`<base_prod>`**,
   que además necesita las migraciones de ese commit. El flujo no migra `<base_prod_2>`: AWS corre en ella
   el mismo `migrate --force` como tarea suelta. Nunca la de un ensayo ya borrada.
-- **Con COR-09 en `main`** (CA-57): con el web en 0 termina **en verde**, sin mirar el balanceador ni pedir
-  `/health`, y comprueba que el servicio quedó apuntando a la versión nueva. Con el web encendido, como
+- **Con COR-09 en `main`** (CA-57): con el web en 0 **antes y después de esperar** termina **en verde**, sin mirar el
+  balanceador ni pedir `/health`, y comprueba que el servicio quedó apuntando a la versión nueva. Con el web encendido, como
   hoy. Si no puede saber cuántas tareas hay, falla. **Verde con 0 tareas no prueba que la tarea arranque.**
 - **Si COR-09 todavía no está** en el `main` que se corre: con el web en 0, `Migrar` y `Actualizar los
   servicios` pasan y el flujo **termina en rojo** en «Esperar y comprobar la version en servicio», con «El
   balanceador no ve sanas las tareas.».
-- **Cualquier otro rojo no vale:** el commit no quedó desplegado. Con una alta sin aceptar se detiene antes
-  de migrar.
+- **Cualquier otro rojo no se da por bueno:** se comprueba el commit, como abajo. «No se pudo saber cuántas
+  tareas pide el servicio web» puede salir con el commit ya desplegado; con una alta sin aceptar, el flujo se
+  detiene antes de migrar.
 - **Comprobar el commit** (AWS, solo lectura; las respuestas traen identificadores de la cuenta y no se
   copian a informes): `aws ecs describe-services` da, para el web y el programador, **un solo despliegue**
   y su revisión; `aws ecs describe-task-definition` de esa revisión da la imagen, cuya etiqueta es **el

@@ -1883,8 +1883,8 @@ DROP DATABASE IF EXISTS documenta_vuelta;
 
 Lo que hace, leído del flujo: de cada servicio toma la **última revisión registrada** de su familia (no
 necesariamente la que está en servicio), cambia solo la imagen y registra otra; corre `migrate` en una tarea
-suelta; actualiza el web y el programador **sin cambiar cuántas tareas tienen**; espera, y exige que el
-balanceador vea tareas sanas.
+suelta; actualiza el web y el programador **sin cambiar cuántas tareas tienen**; espera, comprueba que los
+dos quedaron en la revisión nueva y, si el web pide alguna tarea, exige que el balanceador las vea sanas.
 
 **Antes:**
 
@@ -1897,16 +1897,18 @@ balanceador vea tareas sanas.
 
 | Tareas del web antes de correrlo | Qué sale |
 |---|---|
-| **0** | «Migrar» y «Actualizar los servicios» en verde, y **rojo solo en «Esperar y comprobar la version en servicio»**, con «El balanceador no ve sanas las tareas.». Se saltan `/health` y el aviso de versión. No prueba que la tarea arranque |
+| **0** | Termina en verde, con el aviso «El servicio web pide 0 tareas» en «Esperar y comprobar la version en servicio»: comprueba que los dos servicios apuntan a la revisión nueva, sin mirar el balanceador ni pedir `/health`. **Verde no prueba que la tarea arranque**. Si `AWS_ANUNCIAR_VERSION` está puesta, aun así llega a anunciar y escribe en `avisos`, y `datos:copiar` se negaría: por eso va sin poner |
 | **1 o más** | Termina en verde. Durante el relevo hay dos tareas, la anterior y la nueva: es lo normal, no el caso de la regla 3 de §1.5. Con la imagen del ensayo 3, que migra al arrancar, el flujo no se usa |
 
-**Esto es lo que pasa hoy.** José aprobó **COR-09** (2026-12-28), que **todavía no está construida**: con el
-servicio en 0 el flujo dejará de salir en rojo y comprobará que quedó apuntando a la versión nueva. Cuando
-COR-09 esté en `main`, este apartado cambia.
+**Si el `main` que se corre todavía no tiene COR-09** (CA-57), con el web en 0 sale otra cosa: «Migrar» y
+«Actualizar los servicios» en verde y **rojo en «Esperar y comprobar la version en servicio»**, con «El
+balanceador no ve sanas las tareas.». Se saltan `/health` y el aviso de versión. Ahí ese rojo no indica que
+el despliegue fallara: se comprueba el commit, como abajo.
 
-**Un rojo en otro paso o con otro mensaje no vale:** el commit no quedó desplegado; con una alta sin aceptar
-se detiene antes de migrar. Con 0 tareas, la comprobación antes de subir (§1.5) la sigue haciendo AWS. En
-local no se puede saber cuántas tareas habrá ni cómo responde AWS.
+**Cualquier otro rojo no se da por bueno**, y el color no dice si el commit quedó desplegado: el de «No se
+pudo saber cuántas tareas pide el servicio web» puede salir con él ya desplegado. Se comprueba el commit, como
+abajo. Con una alta sin aceptar se detiene antes de migrar. Con 0 tareas, la comprobación antes de subir (§1.5)
+la sigue haciendo AWS. En local no se puede saber cuántas tareas habrá ni cómo responde AWS.
 
 **Qué commit quedó en AWS** (verde o rojo, el color no lo dice). Solo lectura, sin probar; las respuestas
 traen identificadores de la cuenta y no se copian a informes. La primera tiene que dar, para los dos

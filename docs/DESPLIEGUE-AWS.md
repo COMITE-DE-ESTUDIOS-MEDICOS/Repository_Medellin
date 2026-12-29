@@ -117,6 +117,13 @@ Edwar; la fecha de cada firma es la de hoy en Bogotá o una anterior, y una fech
 escrita detienen el despliegue); migra; actualiza los dos servicios sin cambiar cuántas tareas tiene cada
 uno; y comprueba que quedaron en la versión nueva y que el balanceador ve sanas las tareas.
 
+**Con el web en 0 tareas** (CA-57) no mira el balanceador ni pide `/health`: comprueba que los dos servicios
+quedaron en la versión nueva, lo avisa en la salida y termina en verde. **Ese verde no prueba que la tarea
+arranque.** Lee cuántas tareas pide el web antes de esperar y después: solo se salta eso si las dos veces son
+0, y si alguna no se puede saber, falla. Un `main` que todavía no tenga este cambio
+(COR-09) termina en rojo con el web en 0, en «Esperar y comprobar la version en servicio», con «El balanceador
+no ve sanas las tareas.».
+
 **También detiene que la lista `filter` de Composer (paquetes maliciosos) no se pueda revisar:**
 
 - el flujo exige **Composer 2.10 o posterior** antes del `audit`, porque sin eso esa lista no existe; si no
@@ -126,8 +133,9 @@ uno; y comprueba que quedaron en la versión nueva y que el balanceador ve sanas
 - se detiene también si una entrada de `repositories` trae **`"filter": false`**, que apaga esa lista sin
   pasar por `config.policy`.
 
-Para la primera corrida, los dos servicios ya tienen que existir, cada uno con su definición de tarea, y el
-web con al menos una tarea: sin ella la última comprobación falla.
+Para la primera corrida, los dos servicios ya tienen que existir, cada uno con su definición de tarea.
+Conviene que el web tenga una tarea: sin tarea el flujo termina en verde, sin probar que la aplicación
+arranque.
 
 ## 4. Permisos
 

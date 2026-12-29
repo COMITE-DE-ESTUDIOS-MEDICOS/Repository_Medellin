@@ -276,6 +276,18 @@ jobs:
       - name: Esperar y comprobar la version en servicio
         if: vars.AWS_SOLO_CONSTRUIR != 'si'
         run: |
+          # CA-57: cuántas tareas pide el web. Sin saberlo, no se da nada por bueno.
+          leer_pedidas() {
+            pedidas=$(aws ecs describe-services --cluster "$AWS_CLUSTER" --services "$AWS_SERVICIO_WEB" \
+              --query 'services[0].desiredCount' --output text) || pedidas=""
+            if ! [[ "$pedidas" =~ ^[0-9]+$ ]]; then
+              echo "::error::No se pudo saber cuántas tareas pide el servicio web."
+              exit 1
+            fi
+          }
+          # Antes de esperar: si alguien lo baja a 0 durante la espera, el balanceador se mira igual.
+          leer_pedidas
+          antes=$pedidas
           aws ecs wait services-stable --cluster "$AWS_CLUSTER" \
             --services "$AWS_SERVICIO_WEB" "$AWS_SERVICIO_PROGRAMADOR"
           # Si AWS revirtió un despliegue fallido, el servicio también queda «estable», con la anterior.
@@ -289,6 +301,13 @@ jobs:
           }
           comprobar "$AWS_SERVICIO_WEB" "$DEFINICION_WEB"
           comprobar "$AWS_SERVICIO_PROGRAMADOR" "$DEFINICION_PROGRAMADOR"
+          # Con el web en 0 antes y después no hay tareas que mirar.
+          leer_pedidas
+          if [ "$antes" = "0" ] && [ "$pedidas" = "0" ]; then
+            echo "::warning::El servicio web pide 0 tareas: no se mira el balanceador ni se pide /health. Quedó apuntando a la versión nueva, pero esto no prueba que la tarea arranque."
+            echo "WEB_EN_CERO=si" >> "$GITHUB_ENV"
+            exit 0
+          fi
           salud=$(aws elbv2 describe-target-health --target-group-arn "$AWS_GRUPO_DESTINO" \
             --query 'TargetHealthDescriptions[].TargetHealth.State' --output text)
           echo "Balanceador: $salud"
@@ -299,7 +318,7 @@ jobs:
 
       # Solo donde la entrada es pública: en el ensayo la variable se deja sin poner.
       - name: Pedir /health desde fuera
-        if: env.AWS_URL_PUBLICA != '' && vars.AWS_SOLO_CONSTRUIR != 'si'
+        if: env.AWS_URL_PUBLICA != '' && env.WEB_EN_CERO != 'si' && vars.AWS_SOLO_CONSTRUIR != 'si'
         run: curl --fail --silent --show-error --max-time 30 --retry 3 "$AWS_URL_PUBLICA/health"
 
       # Apagado hasta que la copia del corte esté verificada: la fila que crea en `avisos` haría que
