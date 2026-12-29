@@ -250,3 +250,109 @@ Los pone quien administra AWS, no el guion.
 - Hoy solo alcanza `documentos/*`. La ampliación a `usuarios-hc/*` y `cierres/*` se hace en AWS con
   la **entrega 4**. Antes de eso, si aparece un archivo en esas carpetas, la pasada sube
   `documentos/`, falla en la otra y lo deja anotado.
+
+## Traer los archivos de vuelta (solo en una vuelta atrás)
+
+Si después de abrir en AWS hay que volver al VPS, los archivos creados allá solo están en el bucket.
+`bin/bajar-archivos-s3.sh` baja a una carpeta lo escrito en `documentos/`, `usuarios-hc/` y `cierres/`
+**desde un instante** y comprueba que no falte nada de lo que nombra la base (CA-53).
+
+- Solo lee del bucket. En el destino no borra ni reemplaza: si un archivo ya está con el mismo tamaño,
+  lo deja; si está con otro, lo anota como error y no lo toca.
+- No sigue enlaces, ni en la carpeta de destino ni dentro de ella, y rechaza las rutas con `..`.
+- No baja `miniaturas/`: se regeneran.
+- Sale con error si algo falla. Se puede volver a correr: lo que ya bajó no se baja otra vez.
+
+### Antes: el instante, la identidad y el guion
+
+1. **El instante**, anotado **una sola vez, en UTC**: la hora en que se abrió en AWS (en el ensayo, el
+   momento en que terminó la copia de fotos al bucket de pruebas). Se escribe así:
+   `2026-12-30T04:00:00Z`.
+2. **La identidad:** quien administra AWS crea, **con José presente**, una identidad **temporal y de
+   solo lectura** sobre el bucket (listar, leer y descifrar) y la retira al terminar.
+3. **El guion:** José lo copia desde su equipo a una carpeta temporal de `root`, fuera de la web, que
+   `www-data` pueda leer. No depende de dónde esté ni del código de la aplicación. `aws` tiene que estar
+   instalado.
+
+### La lista de la base
+
+Sale de `documenta_vuelta`, la copia de los datos de AWS (en el ensayo, la del ensayo).
+
+El bucket fecha en UTC y **la base guarda la hora de Bogotá** (UTC menos 5, todo el año). Convierta el
+instante:
+
+```
+TZ=COT5 date -d '2026-12-30T04:00:00Z' '+%F %T'
+```
+
+En el ejemplo da `2026-12-29 23:00:00`. Ese resultado reemplaza a `<desde_bogota>` en la consulta. Si
+`APP_TIMEZONE` en producción no fuera `America/Bogota` (PA-12), va en la hora de esa zona.
+
+<!-- consulta-de-la-lista -->
+
+```sql
+SELECT ruta, tamano FROM documento_versiones WHERE created_at >= '<desde_bogota>'
+UNION
+SELECT ruta, tamano FROM recepciones WHERE created_at >= '<desde_bogota>'
+UNION
+SELECT ruta, tamano FROM usuario_hc_fotos WHERE created_at >= '<desde_bogota>'
+UNION
+SELECT ruta, tamano FROM cierres WHERE created_at >= '<desde_bogota>'
+ORDER BY ruta
+```
+
+Guarde la consulta en `consulta.sql` y sáquela con el cliente de MariaDB, una línea por archivo (ruta,
+tabulador, tamaño), sin encabezado:
+
+```
+mariadb --batch --skip-column-names documenta_vuelta < consulta.sql > lista.tsv
+```
+
+`UNION` cuenta una sola vez el archivo que comparten una recepción y su versión. Basta con la fecha de
+creación porque **ninguna fila cambia de archivo después de creada**: subir otra versión, copiar un
+documento o cambiar una foto crea una fila nueva con un archivo nuevo, y reabrir un cierre no toca su
+archivo. Hoy la aplicación no genera cierres (`cierres/` está vacía); la consulta los incluye para
+cuando lo haga. Si eso cambiara (una fila que pasa a apuntar a otro archivo), la lista ya no estaría
+completa.
+
+### Correrlo
+
+Como **`www-data`** (el guion se niega a correr como `root`), para que los archivos queden a su nombre.
+Las credenciales se ponen en el ambiente de esa consola, **sin escribirlas en ningún archivo ni en la
+línea de órdenes**: `read -rsp` las pide por su nombre, sin mostrarlas y sin dejarlas en el historial.
+
+```
+sudo -u www-data bash
+cd /tmp
+read -rsp 'Llave de acceso: ' AWS_ACCESS_KEY_ID; echo; export AWS_ACCESS_KEY_ID
+read -rsp 'Llave secreta: ' AWS_SECRET_ACCESS_KEY; echo; export AWS_SECRET_ACCESS_KEY
+read -rsp 'Token: ' AWS_SESSION_TOKEN; echo; export AWS_SESSION_TOKEN   # solo si la identidad trae token
+export AWS_BUCKET=<bucket> AWS_DEFAULT_REGION=us-east-2
+bash <carpeta_del_guion>/bajar-archivos-s3.sh 2026-12-30T04:00:00Z <destino> <carpeta_de_la_lista>/lista.tsv
+exit
+```
+
+| | `<destino>` |
+|---|---|
+| Ensayo | Una carpeta aparte, vacía y **fuera de la web**, que se borra al terminar junto con la lista |
+| Vuelta real | `<ruta>/storage/app/private` (la ruta completa) |
+
+El `exit` cierra la consola y con ella se van las credenciales. Antes de correrlo, mire que haya espacio
+en el disco.
+
+**Cuánto tarda.** La bajada abre 8 procesos a la vez (`EN_PARALELO` lo cambia), y cada archivo es una
+ejecución de `aws`. Con muchos archivos tarda: en una prueba, en un equipo cargado, 1210 archivos
+diminutos tomaron 14 minutos. **Medirlo en el ensayo** antes de calcular cuánto dura una vuelta.
+
+### Cómo leer el resultado
+
+- La segunda línea dice cuántos archivos hay en S3 desde el instante y sus bytes.
+- `fin: bien; …`: todo lo de la lista está en el destino con su tamaño.
+- Compare las dos cuentas: los archivos en S3 desde el instante y los de la lista deben ser los mismos.
+  Si la lista trae **menos**, el guion no lo marca: revise la hora puesta en la consulta.
+- `fin: CON ERRORES`: arriba dice qué archivo y por qué. `falta:` es un archivo que la base nombra y que
+  no está ni en el destino ni en el bucket desde ese instante; revise el instante antes que nada.
+- `la lista de la base está vacía`: casi siempre es la consulta o el instante. Solo si de verdad no se
+  creó nada no hay archivos que traer.
+- Si se corta a la mitad pueden quedar temporales `.bajando-…` en el destino: no son archivos de
+  Documenta.

@@ -67,3 +67,18 @@ No frena la construcción; se necesita para VER-05, antes del PR del sábado.
 | P | Pregunta | Recomendación |
 |---|---|---|
 | 1 | ¿Qué viñetas pasan a la sección «v2.7»? La duda son las seis de **contraseña** (DOC-35): su tarea PWD-12 (la llave de Producción) está pendiente y dice «no se fusiona a `main` sin esto» | Terminar PWD-10 y PWD-12 antes del lunes y pasarlas. Sin eso, `eduDev` no debería llegar a `main`, con o sin viñetas. Pasan también la de este cambio y las de la entrega 1 de DOC-37. Usuarios HC e Ingresos y egresos se quedan |
+
+## Verificación en PostgreSQL 18 (COR-06 de DOC-39, 2026-12-28)
+
+Informe de `qa` sobre el árbol de `feature/doc39-entregas-2-y-5` (`3d8e891` más cambios sin commit), en
+una base local de usar y tirar (`documenta_cor06`, ya borrada). Sin datos reales. Comprobaciones comunes:
+las 69 migraciones suben de cero, se revierten todas y vuelven a subir sin errores; los cuatro seeders de
+demostración corren en PostgreSQL; las pantallas por GET como superadministrador dan 200 (solo se miró el
+código de respuesta). **No es una verificación contra MySQL.** El estado de las tareas no cambia. Resumen en
+la fila COR-06 de [tasks-entregas-2-y-5.md](../migracion-postgresql/tasks-entregas-2-y-5.md).
+
+**DOC-38 no está construido en esta rama:** VER-01 a VER-05 siguen «Pendiente», no existe `versionDe` ni hay
+pruebas `test_doc38_`. Solo se corrió lo anterior que DOC-38 toca: `AvisosTest` y `ManualTest`, 8 de 8.
+
+**Queda pendiente:** correr las pruebas de DOC-38 en PostgreSQL cuando esté construido (lo que pide CA-27 de
+DOC-39). DOC-38 no cambia la base.

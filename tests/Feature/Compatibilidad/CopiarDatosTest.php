@@ -6,6 +6,7 @@ use App\Models\Carpeta;
 use App\Models\Colaborador;
 use App\Models\Componente;
 use App\Models\Dependencia;
+use App\Models\Derivacion;
 use App\Models\EnlaceCarga;
 use App\Models\EnlaceTurno;
 use App\Models\Marcacion;
@@ -330,6 +331,30 @@ class CopiarDatosTest extends TestCase
             DB::purge('vuelta');
             @unlink($vuelta);
         }
+    }
+
+    /** DOC-39 (CA-27): el borrado lógico viaja con la copia. */
+    public function test_ca27_los_registros_eliminados_siguen_eliminados_despues_de_la_copia(): void
+    {
+        $this->sembrarOrigen();
+        $viva = $eliminada = null;
+        $this->enOrigen(function () use (&$viva, &$eliminada) {
+            $de = (array) DB::connection('copia')->table('colaboradores')->first(['dependencia_id', 'componente_id']);
+            // Sin el modelo: en SQLite guardaría la fecha con hora y la copia vería una diferencia que con MySQL no existe.
+            $crear = fn () => DB::connection('copia')->table('derivaciones')->insertGetId($de + [
+                'fecha_requerimiento' => '2026-05-06', 'hora_requerimiento' => '07:00:00', 'entidad' => 'Entidad de prueba',
+                'descripcion' => 'Caso de prueba', 'ubicacion' => 'Sitio de prueba', 'estado' => Derivacion::PENDIENTE,
+            ]);
+            $viva = $crear();
+            $eliminada = $crear();
+            DB::connection('copia')->table('derivaciones')->where('id', $eliminada)->update(['deleted_at' => '2026-05-06 07:08:09']);
+        });
+
+        $this->artisan('datos:copiar', ['origen' => 'copia'])->assertExitCode(0)->run();
+
+        $this->assertEquals([$viva], Derivacion::pluck('id')->all());
+        $this->assertEqualsCanonicalizing([$viva, $eliminada], Derivacion::withTrashed()->pluck('id')->all());
+        $this->assertSame('2026-05-06 07:08:09', Derivacion::withTrashed()->findOrFail($eliminada)->deleted_at?->format('Y-m-d H:i:s'));
     }
 
     /** @return array<string, list<string>> el texto cifrado tal como está en la base */

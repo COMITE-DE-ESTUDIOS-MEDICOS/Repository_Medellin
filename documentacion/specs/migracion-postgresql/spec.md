@@ -1,5 +1,12 @@
 # Spec: Mudanza de Documenta a AWS, con PostgreSQL y los archivos en S3
 
+> **Cómo leer la versión 0.26** (lo comunica José, 2026-12-28, con la aprobación de Edwar; no está en
+> `fuentes/`). Tres **reglas para encender el servicio en AWS**, salidas del primer intento del ensayo 3
+> (§4; CA-56); qué se compara en el corte para las horas (CA-05); qué vulnerabilidad se puede aceptar la
+> noche del corte (CA-49); **COR-09** (CA-57) y dos condiciones para el guion que despliega el servidor
+> viejo (CA-53). Datos de AWS del mismo día. CA-27 queda **parcial**. Preguntas nuevas: **PA-55** y
+> **PA-56**.
+>
 > **Cómo leer la versión 0.25** (2026-12-28). Edwar respondió **por escrito** sobre lo que frena `main`
 > (**F-16**): faltan **PWD-01, PWD-10 y PWD-12** de DOC-35, en ese orden, y **DOC-37 no se publica como
 > está**. **`main` sigue bloqueado hasta que se cumplan las dos** (ver «Contradicciones y riesgos»,
@@ -42,7 +49,8 @@
 | Historia | DOC-39 (hasta la v0.3 se numeró DOC-35, que ya es «Contraseña personalizada») |
 | Tipo | Mejora técnica · no cambia reglas de negocio `RN-NN`; **propone una enmienda a la constitución** (tabla «Stack aprobado» y principio VII) y **cambios a DOC-32** (motor de la base de datos en AWS). **Se migra** (PA-01, resuelta en la 0.22; lo comunica José, no está en `fuentes/`); la fecha del corte la fija el ensayo (PA-38). La enmienda a la constitución y los cambios a DOC-32 siguen sin aplicarse |
 | Estado | **Entregas 1 a 5: Aprobadas** (la 4, la 2 y la 5 desde la 0.24, con preguntas abiertas). La enmienda a la constitución y los cambios a DOC-32: **propuestos, sin aplicar** |
-| Versión | 0.25 |
+| Versión | 0.26 |
+| Fuentes (0.26) | **Lo comunica José** (2026-12-28): decisiones con la aprobación de Edwar, lo que pasó en el ensayo 3 y datos de AWS. No está en `fuentes/`. Para CA-27: la tarea COR-06 (`tasks-entregas-2-y-5.md`) |
 | Fuentes (0.25) | **F-16**, respuesta escrita de Edwar del 2026-12-28 sobre DOC-35 y DOC-37 (`fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md`). Los avances de la entrega 3 y de la imagen del ensayo 3 los comunica José |
 | Fuentes (0.10) | **F-15**, «Mudanza de Documenta a AWS: esquema con réplica continua» (Ricardo Matheus, 2026-12-23): es una propuesta técnica, no una decisión. **Lo que comunica José** (2026-12-23 a 2026-12-25): mediciones de producción, lo ya hecho y decisiones de Edwar **que aún no están en `fuentes/`**. De la rama `ensayo/postgresql`: `despliegue-paso-a-paso.md` (§2.2; su parte 2 es un borrador no aprobado) y `ensayo-cambios.md`. De la rama `ensayo/aws`: `ensayo-cambios.md` («Ensayo en AWS») y DOC-40 (`specs/ensayo-archivos-s3/`; commit local `ef76bff`, sin push) |
 | Fuentes | **Edwar, 2026-12-17, por escrito:** «Piloto local: Documenta en PostgreSQL 18» (`piloto-local.md`, en la rama `eduDev`, commit `26aa203`; no se copia a esta rama). Dice: «Queremos saber qué pasaría si migramos, incluso en los peores casos. Este piloto no aprueba la migración ni su fecha». En AWS ya hay un RDS PostgreSQL. El orden de la mudanza (motor primero en pruebas, o junto con AWS) lo decide Edwar con el resultado del piloto. **Comunicado de palabra por Brandon** el mismo día: la intención de migrar a PostgreSQL con AWS «de inmediato» y la versión 18 (PA-13); prevalece lo escrito. Diagnóstico del 2026-12-17 ([`diagnostico-2026-12-17.md`](diagnostico-2026-12-17.md)). Lectura del código: `config/database.php`, `config/app.php`, `config/repositorio.php`, `.env.example`, `phpunit.xml`, `.github/workflows/deploy.yml`, `bin/deploy.sh`, las 65 migraciones de `database/migrations/`, las consultas de `app/` y las pruebas de `tests/`. De otras ramas (leídas en copia, sin traerlas): el flujo «Pruebas» de `chore/ci-runner-propio` y las dos migraciones que llegaron a `develop` el 2026-12-17. Del piloto, en la rama `ensayo/postgresql` (leídas, sin traerlas): la bitácora de arreglos `ensayo-cambios.md` (A a J) y la guía `despliegue-paso-a-paso.md`. **Revisión del resultado del piloto, 2026-12-18** (texto que recibió Brandon). **Edwar, 2026-12-18, por escrito:** las decisiones de la sección «Decisiones» (autorización de los arreglos, PA-03, PA-10 y fecha de revisión de PA-01) |
@@ -228,6 +236,27 @@ fusionadas, **se borraron**. La rama de la entrega 3 se borró en GitHub; **la l
 
 **Imagen del ensayo 3** (0.25; lo comunica José, 2026-12-28): **AWS la está construyendo** con el zip.
 Todavía no se informa que esté lista.
+
+**Ensayo 3 en AWS, primer intento** (0.26; lo comunica José, 2026-12-28). **No arrancó.** AWS cambió la
+imagen y subió el servicio de 0 a 1 en el mismo paso, y se encendió también una tarea de la versión
+anterior (la del ensayo 2). Esa llegó primero a la base vacía, corrió sus migraciones y sembró los datos
+de demostración. La del ensayo 3 falló después en
+`2026_12_26_000001_numeros_sin_signo_en_postgresql` (`SQLSTATE[42710]`: la restricción ya existía).
+**No fue el código:** la base ya no estaba vacía. AWS dejó el servicio en 0 y reintenta con la base
+recreada y una sola versión; **todavía no se informa el resultado**. De ahí salen las reglas de §4 para
+encender el servicio.
+
+**Datos de AWS del 2026-12-28** (0.26; lo comunica José):
+
+| Qué | Dato |
+|---|---|
+| Respaldos de la base de producción en RDS | Automáticos, **14 días**. La base es Multi-AZ y tiene protección contra borrado. Hay **1 copia manual** (según el plan, no vence sola). Contesta lo pedido a AWS para la pregunta Q7 del plan |
+| Archivos del ensayo de DOC-40 | Los **203** se borraron del bucket de pruebas el 2026-12-28 a las **18:23:52 UTC**. Es la constancia de la **PA-04 de DOC-40** (no la PA-04 de esta spec). Ese bucket **nunca tuvo el versionado activo** |
+| Cargas por partes a medias | Se borran solas: al día en el bucket de pruebas y a los 7 días en el definitivo |
+| Permisos de la tarea del ensayo | Ya sin `GetObjectAcl`. **Conserva `PutObjectAcl` hasta probar una subida sin él** (pendiente) |
+| Inspector, imagen del ensayo 3 | **0 críticas y 20 altas**, todas de paquetes de Debian sin arreglo publicado: `krb5` 11, `sqlite3` 6, `git` 2 y `liberror-perl` 1. `git` y `liberror-perl` solo hacen falta para construir, y **la imagen de producción construida en local no los trae** |
+| Espera del balanceador | **120 s** desde el 18 de diciembre |
+| Tamaño de la tarea del ensayo | 1 vCPU y 8 GB |
 
 **Entrega 1, en pruebas** (0.22; lo comunica José, 2026-12-26; no está en `fuentes/`). El **PR 120 se
 fusionó en `develop` (`fa1debe`)** y está desplegado en el servidor de pruebas, con GitHub Actions en
@@ -574,6 +603,32 @@ Cada vuelta atrás queda anotada (fecha, motivo, quién) en el historial de esta
   verificación de contenido, sin una segunda instalación**. Cómo se ensaya la vuelta de los archivos:
   PA-50.
 
+**Encender el servicio en AWS** (0.26; lo comunica José, 2026-12-28, con la aprobación de Edwar). Valen
+en el ensayo, en el corte y en las dos vueltas atrás:
+
+1. **Nunca se cambia de versión y se sube de 0 en el mismo paso.**
+2. **Antes de subir**, se comprueba que el servicio tiene **un solo despliegue** y que apunta a la
+   **versión nueva**.
+3. **Si aparece una segunda tarea, se detiene todo.** Esta regla vale **solo al encender desde 0:** con
+   el servicio ya encendido, dos tareas a la vez son lo normal de un relevo.
+
+**Las horas en el corte** (0.26): antes del corte se escogen una marcación y un registro de auditoría y
+se anota la hora que muestra el VPS; antes de abrir se mira la misma pantalla en AWS (CA-05).
+
+**Vulnerabilidades la noche del corte** (0.26): la imagen del corte se construye y se revisa **el día
+anterior**, y esa noche **no se reconstruye**. No se abre sin aceptación escrita. Esa noche José solo
+acepta una alta nueva si es **del sistema base y no tiene arreglo publicado**. Si es de un paquete de la
+aplicación y tiene arreglo, **no se abre y se vuelve atrás**. Una crítica no se acepta esa noche. Los
+casos que esto no nombra, PA-55 (CA-49).
+
+**El flujo que despliega a AWS, con el servicio en 0** (0.26; COR-09, aprobada): no termina en rojo por
+eso, y comprueba que el servicio quedó apuntando a la versión nueva (CA-57).
+
+**El guion que despliega el servidor viejo** (0.26): sin la marca que impide desplegar, se comporta
+exactamente igual que hoy; con la marca, no hace ningún cambio (CA-53). Va en la rama de las entregas 2
+y 5, junto con los cambios de `docs/INICIO.md` y `.env.example` (ninguno de los tres lo tocan DOC-35 ni
+DOC-37), y `qa` revisa ese guion **aparte**, no dentro de una pasada grande.
+
 ### 4-A. Archivos en S3 (entrega 3)
 
 Es el candidato C-06 de DOC-32, con lo aprendido en DOC-40 (rama `ensayo/aws`). **El código del
@@ -587,7 +642,7 @@ en `fuentes/`), con las respuestas P-1 a P-5 del plan (ver «Preguntas del plan 
 | Todo lo que hoy se sube, se abre, se copia y se descarga sigue funcionando, con el mismo contenido. Nada queda en el disco de la tarea, que se pierde al reiniciar | DOC-40 §2 |
 | Toda descarga pasa por Documenta, con los permisos de hoy. Nunca se entrega una dirección del bucket, ni temporal. Las direcciones de los QR y de la vía pública no cambian | DOC-40 §3; constitución V; RN-06 |
 | Si el archivo no se puede guardar, la pantalla dice que se intente de nuevo y no queda un registro sin archivo. Si no se puede leer, un aviso en español, no un error del servidor. **Una imagen que va dentro de una página** (soportes de la vía pública, vista previa de un documento que es imagen, fotos de Usuarios HC) y no se puede leer **se ve rota: es lo esperable ahí** (0.23; José, 2026-12-27) | DOC-40 PA-03 y C-10 |
-| **ZIP grandes:** la descarga más grande que hoy se pide en producción, medida en el ensayo, no se corta. Los ZIP de carpeta y de derivaciones no tienen tope; si hace falta ponerlo, primero entra a esta spec (P-2). Medido: entre 59 y 92 ms por archivo antes de que empiece a bajar; el balanceador espera 60 s por defecto, así que se corta entre unos 650 y 1 000 archivos. El ZIP de Seguridad CCTV admite hoy hasta 3 000 (PA-30) | DOC-40 C-01 |
+| **ZIP grandes:** la descarga más grande que hoy se pide en producción, medida en el ensayo, no se corta. Los ZIP de carpeta y de derivaciones no tienen tope; si hace falta ponerlo, primero entra a esta spec (P-2). Medido: entre 59 y 92 ms por archivo antes de que empiece a bajar; el balanceador espera 60 s por defecto, así que se corta entre unos 650 y 1 000 archivos. El ZIP de Seguridad CCTV admite hoy hasta 3 000 (PA-30). **0.26:** la espera del balanceador es de **120 s** desde el 18 de diciembre (lo comunica José); las cifras de archivos de arriba son las de 60 s y el corte con 120 s no se ha medido | DOC-40 C-01 |
 | Un ZIP o Excel que falla no queda a medias ni deja temporales con nombres y cédulas | DOC-40 C-11 |
 | **Miniaturas:** se generan las que faltan **sin volver a bajar las ya hechas**. La copia a S3 no las incluye: habrá que hacerlas para los archivos existentes, sin frenar el sitio | DOC-40 C-08 |
 | La descarga se audita cuando de verdad se entrega (PA-31). «Entregado» quiere decir que el archivo se pudo abrir: un corte de red a mitad del envío no se detecta (P-3) | DOC-40 C-06 y C-09 |
@@ -644,7 +699,9 @@ del ensayo tiene 24 hallazgos altos en Inspector (la revisión de vulnerabilidad
 desplegar, **un rol de AWS que GitHub asume, sin llaves guardadas**, si la cuenta lo permite (lo
 pregunta José). El servidor web es **Apache, como hoy**. La revisión de vulnerabilidades es la de
 **Inspector**; una alta sin arreglo la acepta José por escrito, con razón y fecha, y una crítica,
-además Edwar. El ensayo usa el dominio real por el archivo `hosts`, y un **subdominio solo para probar
+además Edwar. **0.26 (lo comunica José, 2026-12-28):** las altas de `krb5` y `sqlite3` las aceptará
+por escrito cuando salga la lista de la imagen de producción; **todavía no están aceptadas**. La noche
+del corte, la regla de §4. El ensayo usa el dominio real por el archivo `hosts`, y un **subdominio solo para probar
 con celular**.
 
 ### 4-D. Lo compartido con PQRSD (entrega 4)
@@ -701,7 +758,9 @@ La copia de producción lleva cédulas, nombres, marcaciones con ubicación, cas
   (base, clon, base de vuelta, fotos del bucket de pruebas y sus versiones, y la `APP_KEY` del ensayo)
   y queda constancia (fecha y quién) en el historial;
 - los respaldos automáticos del RDS conservan la base borrada hasta que vencen: **basta borrarla y
-  anotar en la constancia cuántos días son** (el dato se le pide a AWS);
+  anotar en la constancia cuántos días son**. **0.26:** son **14 días** (dato de AWS; lo comunica José).
+  Hay además **1 copia manual**, que según el plan no vence sola: la constancia anota su fecha y si
+  contiene la base borrada;
 - **los respaldos semanales del VPS** (0.24; lo comunica José, 2026-12-28) son del servidor completo,
   están en Estados Unidos y se conservan unas dos semanas. **Si una base temporal del VPS (la
   inventada, el clon o `documenta_vuelta`) existió un jueves al mediodía, queda en el respaldo del
@@ -1110,6 +1169,8 @@ concepto jurídico). **«E1» a «E5» son las entregas.**
 | PA-51 | **¿Los ensayos con datos reales esperan DOC-32 PA-18?** (nueva en la 0.24) Edwar escribió el 2026-12-18 que se hacen en la cuenta de AWS aprobada «después del concepto legal de DOC-32 PA-16 **y de PA-18**» (a nombre de quién está la cuenta de AWS y con qué presupuesto). José levantó solo el concepto: **PA-18 sigue en pie**, y en DOC-32 sigue abierta | José dice, antes del primer ensayo con datos reales, a nombre de quién está la cuenta y con qué presupuesto, o si también se ensaya sin esperarlo (sería otro cambio a lo escrito por Edwar y se anotaría en «Contradicciones y riesgos»). Mientras no responda, PA-18 se trata como condición del ensayo | **El primer ensayo con datos reales** |
 | PA-52 | **¿Se puede sacar el snapshot manual del VPS mientras exista una base temporal con datos reales?** (nueva en la 0.24) José saca uno antes de cada noche que toque producción; no dijo nada sobre las bases temporales. El snapshot copia el servidor completo, con ellas | **Propuesta del arquitecto:** no sacarlo mientras exista una; se borran antes. Si aun así se saca, la constancia lo anota (§5). Decide José | La noche del paso a `main` y la del corte |
 | PA-53 | **¿La noche del `down` y `up` cuenta como «noche que toca producción» y lleva snapshot manual?** (nueva en la 0.24) José pidió ensayar la vuelta de antes de abrir con «un down y up de un minuto, de noche», y saca un snapshot «antes de cada noche que toque producción (el paso a main y el corte)»: no nombró esta | **El plan propone que sí:** en una noche propia, sin bases temporales creadas y con snapshot antes. Decide José | La noche de ese ensayo (CA-19) |
+| PA-55 | **¿Qué se hace la noche del corte con una alta nueva de la aplicación sin arreglo, o del sistema base con arreglo?** (nueva en la 0.26) José dijo que esa noche «solo» acepta una alta del sistema base sin arreglo, y que se vuelve atrás con una de la aplicación que tiene arreglo. No nombró estos dos casos | Leyendo ese «solo», **tampoco se aceptan: no se abre y se vuelve atrás**. Para la del sistema con arreglo, además, la imagen no se reconstruye esa noche: el arreglo entra en una imagen nueva, revisada el día anterior a otra fecha. Lo confirma José | **La noche del corte** (CA-49) |
+| PA-56 | **¿Quién comprueba antes del corte lo que CA-27 pide sobre componentes?** (nueva en la 0.26) Falta probar que los componentes eliminados siguen eliminados después de la copia (también lo pide CA-13) y lo de DOC-37 que no está en la rama de la mudanza. La prueba que se hizo usa derivaciones, por orden de José | **Decide José.** Propuesta: quien ejecuta DOC-37, con sus resultados en el `tasks.md` de DOC-37, antes de fijar la fecha del corte | **La fecha del corte** (CA-27) |
 | PA-54 | **¿Qué se hace con los registros de la base en RDS para cumplir §10?** (nueva en la 0.24; la señaló la revisión de `qa` de AWS-08) §10 dice que los registros de errores y de consultas lentas de la base pueden traer cédulas y textos de los casos, y que salen del servidor solo enmascarados y con plazo. La excepción de la 0.24 cubre **solo los errores de la aplicación**, no los de la base. Ni `docs/DESPLIEGUE-AWS.md` ni `plan-entrega-4.md` dicen cuánto se guardan, quién los lee ni si se copian a CloudWatch. La instancia **se comparte con PQRSD**: cambiar un parámetro de la instancia puede afectarlo, y falta saber quién de PQRSD puede leer esos registros. **Por lo que se sabe de PostgreSQL, sin verificar en este RDS:** por defecto un error queda con su detalle (un repetido escribe la cédula: «Key (cedula)=(…) already exists») y con el texto de la sentencia; las consultas lentas solo se registran si alguien las activa, y entonces salen también los valores; RDS guarda los registros unos días en la instancia y solo los manda a CloudWatch si se activa la exportación | **Responde José, con quien administra AWS.** Antes, mirar en la consola qué está puesto hoy: parámetros, plazo, exportación y quién tiene acceso. **Opciones, sin elegir ninguna:** **(a)** No exportar a CloudWatch, dejar el plazo de la instancia en el mínimo y dar acceso solo a quien administra AWS. No toca los parámetros de PQRSD; bajar el plazo o cerrar el acceso sí le quitaría historia o acceso a PQRSD. Se pierde diagnóstico de días atrás. Los registros siguen **sin enmascarar**: habría que decir que así se cumple §10 o ampliar la excepción. **(b)** Cambiar parámetros: registrar los errores sin detalle (`log_error_verbosity = TERSE`), sin el texto de la sentencia (`log_min_error_statement`) y no activar las consultas lentas. Se pierde diagnóstico, y en toda la instancia también PQRSD; queda por verificar si se puede limitar a la cuenta o la base de Documenta. No garantiza que ningún mensaje traiga datos, y no fija plazo ni lectores. **(c)** Una mezcla: no exportar, plazo corto, acceso restringido y el ajuste de parámetros que se pueda limitar a Documenta. Pierde lo de ambas en lo que se aplique | **Propuesta, pendiente de José:** el primer ensayo con copia real, como PA-51. Los ensayos con datos inventados no traen cédulas reales |
 
 ### Preguntas del plan de la entrega 3, resueltas (0.22)
@@ -1219,7 +1280,7 @@ el crecimiento de `documentos` hasta el corte, ver «Contradicciones y riesgos»
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-05 | Las fechas y horas copiadas se ven iguales que en MariaDB (muestra de marcaciones, casos de derivación y de Seguridad CCTV, supervisiones, estadías y auditoría, comparada una a una en el ensayo); lo guardado después se ve en hora de Bogotá, en 12 h en pantalla y 24 h en los Excel de Nómina; «desde / hasta» incluye todo el día | Por construir (verificación en el ensayo + `test_ca05_las_horas_se_guardan_y_se_ven_en_hora_de_bogota`) |
+| CA-05 | Las fechas y horas copiadas se ven iguales que en MariaDB (muestra de marcaciones, casos de derivación y de Seguridad CCTV, supervisiones, estadías y auditoría, comparada una a una en el ensayo); lo guardado después se ve en hora de Bogotá, en 12 h en pantalla y 24 h en los Excel de Nómina; «desde / hasta» incluye todo el día. **En el corte** (0.26): una marcación y un registro de auditoría escogidos antes, con la hora que muestra el VPS anotada, muestran **la misma hora** en la misma pantalla de AWS antes de abrir | Por construir (verificación en el ensayo y en el corte + `test_ca05_las_horas_se_guardan_y_se_ven_en_hora_de_bogota`) |
 | CA-06 | Documentos, carpetas y recepciones abren por la misma dirección que antes; los enlaces `/t/…`, `/d/…` y el de Seguridad CCTV, un QR impreso de los que están en la calle y un enlace de carga vigente funcionan igual | Por construir (verificación en el ensayo y después del corte, con direcciones tomadas de producción) |
 | CA-08 | Con los mismos filtros, en MariaDB y en PostgreSQL dan las mismas cifras: reporte de turnos para Nómina del último mes cerrado, indicadores y Excel de derivaciones, analítica de supervisión (con casos escalados), reporte y Excel de Seguridad CCTV, numerito de cada pestaña de la campana y lista de quién está en turno | Por construir (verificación en el ensayo, lado a lado) |
 | ~~CA-45~~ | **Retirado en la 0.11:** validaba la réplica con DMS, que no va (PA-24) | — |
@@ -1256,9 +1317,10 @@ el crecimiento de `documentos` hasta el corte, ver «Contradicciones y riesgos»
 |---|---|---|
 | CA-12 | Cierre de turnos sin salida, «no registró entrada», aviso de derivación vencida y miniaturas: sus pruebas pasan en PostgreSQL y en AWS corren a su hora, una sola vez, nunca a la vez que en el VPS; si una deja de correr, sale una alerta. Se encienden a más tardar la primera semana después del corte; antes, cada una se ve correr en el ensayo, sin la copia real cargada. Se cierra al encenderlas y **no frena la apertura** | Por construir (pruebas existentes en PostgreSQL + verificación en el ensayo y en AWS) |
 | CA-48 | La versión de producción no usa el servidor de desarrollo de PHP (es Apache), está en `APP_ENV=production` sin detalle de errores, recibe **300 archivos en varias tandas** (cada una de hasta 50 archivos o 150 MB) y avisa si no llega a la base o al bucket. Puede hablar con los **dos motores** (`pdo_pgsql` y `pdo_mysql`, para la copia y la vuelta). Producción usa la **misma `APP_KEY` de hoy**, puesta a mano, sin pasar por el repositorio ni por una IA | Por construir (verificación en AWS) |
-| CA-49 | Se despliega como diga PA-35, sin sembrar datos; antes de abrir no quedan vulnerabilidades altas o críticas sin atender o sin aceptar por escrito (revisión de Inspector; las altas las acepta José, con razón y fecha; las críticas, además Edwar) | Por construir (verificación) |
+| CA-49 | Se despliega como diga PA-35, sin sembrar datos; antes de abrir no quedan vulnerabilidades altas o críticas sin atender o sin aceptar por escrito (revisión de Inspector; las altas las acepta José, con razón y fecha; las críticas, además Edwar). **La imagen del corte** (0.26) se construye y se revisa el día anterior y esa noche no se reconstruye. Esa noche no se abre sin aceptación escrita; una alta nueva solo se acepta si es del sistema base y no tiene arreglo publicado; si es de un paquete de la aplicación y tiene arreglo, no se abre y se vuelve atrás; una crítica no se acepta esa noche. Lo no nombrado, PA-55 | Por construir (verificación) |
 | CA-50 | El usuario de Documenta no puede leer las bases de PQRSD ni al revés; una base de Documenta se restaura sin tocar la de PQRSD; hay alerta de gasto | Por construir (verificación) |
 | CA-55 | Mientras la pasada nocturna de archivos esté instalada, si pasan **26 horas sin una pasada correcta**, sale una alerta (0.24; PA-41). La alerta se apaga después de la última pasada, en la ventana del corte | Por construir (`test_ca55_la_pasada_avisa_solo_si_todo_subio` y verificación en AWS) |
+| CA-57 | (0.26; COR-09) Con el servicio de AWS en 0, el flujo que despliega **no termina en rojo** por no haber tareas, y **comprueba que el servicio quedó apuntando a la versión nueva**; si no quedó, o falla otro paso, termina en rojo. Con el servicio encendido sigue comprobando lo de hoy. La comprobación antes de subir (CA-56) se sigue haciendo | Por construir (prueba automática del flujo y verificación en AWS) |
 
 ### Entrega 5. Ensayo, corte y vuelta atrás
 
@@ -1266,7 +1328,8 @@ el crecimiento de `documentos` hasta el corte, ver «Contradicciones y riesgos»
 |---|---|---|
 | CA-51 | En el clon no corre el cron, no sale ningún correo, no se escribe en Authentik, solo entran las direcciones de quienes prueban y no usa la base ni el bucket definitivos; al terminar **cada ensayo**, y a más tardar 48 horas después de cargarlos, se borran sus datos y sus fotos y se retira la `APP_KEY` de producción. **Única excepción al cron:** las tareas programadas, un rato y vigiladas, sin la copia real cargada (CA-12) | Por construir (verificación en el ensayo) |
 | CA-52 | Antes del corte se marcó un turno con un celular y un QR contra AWS | Por construir (verificación en el ensayo) |
-| CA-53 | Durante la vuelta atrás ningún despliegue reabre el servidor viejo y no entran migraciones a `main`; la vuelta se ensayó con datos **y archivos** creados después del corte, y no se pierde ninguno (los datos, contra `documenta_vuelta` con la verificación de contenido; los archivos, PA-50). La marca que impide desplegar (COR-01) se prueba **en el servidor de pruebas, nunca en producción** (paso J25-14 del plan de las entregas 2 y 5; es una precaución que **propone el plan, no una decisión de José**) | Por construir (verificación en el ensayo y en el servidor de pruebas) |
+| CA-53 | Durante la vuelta atrás ningún despliegue reabre el servidor viejo y no entran migraciones a `main`; la vuelta se ensayó con datos **y archivos** creados después del corte, y no se pierde ninguno (los datos, contra `documenta_vuelta` con la verificación de contenido; los archivos, PA-50). La marca que impide desplegar (COR-01) se prueba **en el servidor de pruebas, nunca en producción** (paso J25-14 del plan de las entregas 2 y 5; es una precaución que **propone el plan, no una decisión de José**). **0.26 (José):** **sin la marca**, el guion que despliega el servidor viejo se comporta **exactamente igual que hoy**; **con la marca**, no hace **ningún cambio**; hay una prueba de cada cosa y `qa` revisa ese guion aparte | Por construir (`test_ca53_sin_la_marca_el_despliegue_sigue_igual`, `test_ca53_con_la_marca_el_despliegue_no_toca_nada`, informe propio de `qa` y verificación en el ensayo y en el servidor de pruebas) |
+| CA-56 | (0.26) En el ensayo, en el corte y en las dos vueltas: el cambio de versión y la subida desde 0 van en **pasos separados**; antes de subir hay **un solo despliegue**, que apunta a la versión nueva; y si al encender desde 0 aparece una segunda tarea, **se detiene todo**. Con el servicio ya encendido, dos tareas a la vez no detienen nada | Por construir (verificación en el ensayo y en el corte, anotada con hora y resultado) |
 
 Acompañan además el corte (entrega 5) los criterios CA-17 a CA-20, de la tabla de la entrega 2, y
 CA-23 a CA-29, de las tablas de abajo. CA-16 y CA-21 empiezan en la entrega 1.
@@ -1284,7 +1347,7 @@ CA-23 a CA-29, de las tablas de abajo. CA-16 y CA-21 empiezan en la entrega 1.
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-27 | Antes del corte, las verificaciones contra MySQL de DOC-26 (UHC-17), DOC-27, DOC-33 (CCTV-10, CCTV-11), DOC-34 y DOC-37 (CA-14, CA-23 y CA-25, y revertir cada migración nueva, CA-26) se repitieron en PostgreSQL, con su resultado en el `tasks.md` de cada una; las migraciones de DOC-37 corren de cero en PostgreSQL y los componentes eliminados siguen eliminados después de la copia. DOC-38, que no cambia la base, pasa sus pruebas en PostgreSQL | Por construir (verificación) |
+| CA-27 | Antes del corte, las verificaciones contra MySQL de DOC-26 (UHC-17), DOC-27, DOC-33 (CCTV-10, CCTV-11), DOC-34 y DOC-37 (CA-14, CA-23 y CA-25, y revertir cada migración nueva, CA-26) se repitieron en PostgreSQL, con su resultado en el `tasks.md` de cada una; las migraciones de DOC-37 corren de cero en PostgreSQL y los componentes eliminados siguen eliminados después de la copia. DOC-38, que no cambia la base, pasa sus pruebas en PostgreSQL | **Parcial** (0.26; COR-06, 2026-12-28): ningún fallo propio de PostgreSQL en lo construido de DOC-26, 27, 33 y 34, ni en lo de DOC-37 que hay en la rama; los registros eliminados (derivaciones) siguen eliminados tras la copia (`test_ca27_los_registros_eliminados_siguen_eliminados_despues_de_la_copia`). **Falta:** DOC-38 (no construido en esa rama), lo manual y lo de DOC-37, incluidos los componentes eliminados (quién, PA-56) |
 | CA-28 | Hasta el corte, lo que se publica en producción sigue funcionando en MySQL: la suite en MySQL de CA-21 pasa en cada PR a `main` | Por construir (verificación) |
 
 ### Monitoreo
@@ -1328,6 +1391,20 @@ CA-23 a CA-29, de las tablas de abajo. CA-16 y CA-21 empiezan en la entrega 1.
 
 ## Contradicciones y riesgos
 
+### Nuevo en la 0.26 (2026-12-28)
+
+- **DOC-40 PA-04** (aprobada por Edwar el 2026-12-24, lo comunica José) dice «**Vaciarlo y borrarlo**, y
+  anotarlo en `ensayo-cambios.md`». Los 203 archivos se borraron, pero **no se informa que el bucket de
+  pruebas se haya borrado**, y esta spec lo sigue usando para los ensayos (§4-E; se borra al cerrar la
+  vuelta atrás, C-10). Se anota; DOC-40 no se cambió.
+- **La marca no frena todo el despliegue.** La condición «con la marca, ningún cambio» es del guion que
+  despliega. Según la tarea COR-01, el flujo de GitHub **actualiza el código del servidor viejo antes de
+  llamarlo**, y la marca no lo evita. Así, con la marca el guion no reabre el sitio ni migra, pero una
+  fusión a `main` durante la vuelta atrás **sí cambiaría el código** del servidor viejo. La marca sola no
+  lo impide. Para que el plan lo tenga presente.
+- **Permisos de la tarea:** `PutObjectAcl` no está entre los que pide §4-A. Se conserva en el ensayo
+  hasta probar una subida sin él.
+
 ### Nuevo en la 0.25 (2026-12-28): qué frena `main`
 
 Edwar respondió por escrito (**F-16**). Quién ejecuta, los pasos de servidor y las fechas **no son texto
@@ -1354,9 +1431,6 @@ de Edwar**: lo comunica José.
     `2026_12_22_000001_componente_obligatorio_en_documentos`, que no están entre las 4. F-16 no dice
     cuál es «la siguiente versión» ni las nombra. Si alguna llega a producción antes del corte, la
     imagen se reconstruye antes de copiar (plan §2.5).
-- **Para el arquitecto:** el plan de las entregas 2 y 5 (§2.5) todavía dice que el bloqueo «sigue hasta
-  que Edwar responda»; ya respondió y el bloqueo depende ahora de esas dos condiciones. Antes de cada
-  ensayo, el número esperado se calcula como dice §2.5, no se da por hecho que es 4.
 
 ### Nuevo en la 0.24 (lo comunica José, 2026-12-28)
 
@@ -1961,6 +2035,20 @@ está en `fuentes/`):
 - **DOC-37:** no se publica como está; espera CLI-06, CLI-07, los textos, la revisión de `qa` y la
   verificación en MariaDB y en Pruebas. Lo demás, en la siguiente versión.
 
+**José, 2026-12-28** (0.26; con la aprobación de Edwar; lo comunica José; no está en `fuentes/`):
+
+- **Ensayo 3:** aprueba los cambios del plan con las tres reglas para encender el servicio, en el
+  ensayo, el corte y las dos vueltas; «detener todo si aparece una segunda tarea» vale solo al encender
+  desde 0 (§4; CA-56).
+- **Horas en el corte:** una marcación y una auditoría escogidas antes (CA-05).
+- **Vulnerabilidades la noche del corte:** la regla de §4 (CA-49). Casos sin nombrar, PA-55.
+- **COR-09:** aprobada (CA-57).
+- **`krb5` y `sqlite3`:** aceptará las altas por escrito cuando salga la lista de la imagen de
+  producción; **aún no están aceptadas**.
+- **`docs/INICIO.md`, `.env.example` y `bin/deploy.sh`:** en la rama de las entregas 2 y 5. Para el
+  guion, sin la marca igual que hoy y con la marca ningún cambio, con prueba de las dos cosas y revisión
+  de `qa` aparte (CA-53).
+
 **Comunicado por José, pendiente de quedar escrito en `fuentes/`** (no son decisiones mientras
 tanto; lo de la 0.22 y las tandas anteriores se trata como decisión porque José tiene la aprobación
 completa):
@@ -2192,6 +2280,7 @@ pruebas en PostgreSQL de los PR a `main` las pide CA-21.
 | 0.23 | 2026-12-27 | **Decisiones de José** (con la aprobación completa de Edwar; lo comunica José; no está en `fuentes/`). PA-36, opción 1 (en curso). **PA-40** (al menos una semana en el ensayo de AWS, dos ensayos completos con datos reales, pruebas en MariaDB hasta el corte) y **PA-41** resueltas; **CA-24** cambia, y §3, §4-E, §8 y CA-13 con él. **CA-44** precisado (imagen rota). **Pasada nocturna como `root`** con copia del guion fuera de la web (§4-A, CA-47). «En turno» aceptado; CMP-16 cerrada; C-28, primera mejora tras el corte; C-30 y C-31 nuevos. Insumos, sin aprobar, para las entregas 4, 2 y 5. Estado: entrega 3 construida (`3f5f472` a `0a8bb61`, sin push). Apache, UTC y `us-east-2` confirmados. **PA-42 a PA-49** nuevas. Sin cambios en las reglas `RN`. **Puesta al día el mismo día, por la revisión de `qa` (pasada 4 de la entrega 3):** ARC-13 construida; PA-36 hecha (`c18af35`); PA-42 y PA-43 según lo construido, con PA-43 abierta y un riesgo nuevo de la pasada como `root` a la espera de José. Sin cambios en los criterios, las decisiones ni el estado de las entregas. Redactó el especificador |
 | 0.24 | 2026-12-28 | **Lo comunica José, con la aprobación completa de Edwar** (no está en `fuentes/`). **Las entregas 4, 2 y 5 quedan aprobadas.** Ensayos con datos reales por José, sin esperar el concepto jurídico, con borrado al terminar cada uno y hasta 48 horas cargados (§3, §4-E, §5). **PA-10, PA-29, PA-34, PA-35, PA-42 y PA-44 a PA-49** resueltas; **PA-26** solo en parte (el corte sigue abierto); **PA-43** abierta (la pasada no se instala); **PA-50** nueva (ensayo de la vuelta de los archivos). Criterios: cambian CA-12, 13, 19, 20, 24, 29, 48, 49, 51 y 53; **CA-55** nuevo (alerta de la pasada). Vuelta atrás, monitoreo y registros ajustados (§4, §10); enmienda propuesta a la fila «Ambiente». **Contradicciones con lo escrito por Edwar y choques con la constitución, a la vista.** Sin cambios en las reglas `RN`. **Datos que faltaban, el mismo día y sin cambiar de versión** (lo comunica José): el DNS lo administra él desde Hostinger (Q12 y la parte de DNS de P4-18); el VPS tiene respaldos semanales del proveedor, del servidor completo y en Estados Unidos, por unas dos semanas (Q22), que no son la vuelta atrás. La constancia de borrado anota los respaldos del RDS y los del VPS (§5, CA-20); el choque de esos respaldos con §5 y con el concepto jurídico queda anotado, sin resolver. **Ajustes tras los planes, el mismo día y sin cambiar de versión** (los pidió el arquitecto): la imagen del ensayo 3 del 2026-12-28 (`ensayo/aws-3`) trae las dos extensiones, no siembra por defecto y fuerza el detalle de errores apagado (nota para el arquitecto y C-13); José saca a mano un snapshot del VPS antes de cada noche que toque producción (lo comunica José; §4, §5, «Contradicciones y riesgos»); no sacarlo con una base temporal con datos reales creada es propuesta del arquitecto, pendiente de José (PA-52); §4 precisa que la copia inversa a MariaDB está probada solo con datos de demostración (CA-38). Antes de la revisión de `qa`: la misma precisión en «Contradicciones y riesgos» y una nota en la tabla de la decisión A/B (§3 bis), sin reescribirla; CA-20 nombra además los snapshots manuales, **por coherencia con §5, no es una regla nueva**. Sin otros cambios en criterios ni en reglas `RN`. **Correcciones tras `qa`, sin cambiar de versión:** la regla de no sacar snapshot con una base temporal con datos reales queda como propuesta del arquitecto, no como dicho de José (§5, «Medido en producción», «Contradicciones y riesgos»; **PA-52** nueva); **DOC-32 PA-18 sigue en pie** antes del primer ensayo con datos reales, porque José solo levantó el concepto (**PA-51** nueva); la frase de que ningún ensayo prueba la producción migrada por el despliegue queda condicionada al orden del ensayo 2 frente al paso a `main` (lo fija el plan); la 1:00 es hora de Colombia. **Ajustes para coincidir con los planes, sin cambiar de versión:** dos choques abiertos con el principio VIII (el disparo de `main` hacia AWS no se ve antes en pruebas, y publicar un arreglo a mano con la marca puesta; §4 y «Contradicciones y riesgos»); CA-53 dice que la marca se prueba en el servidor de pruebas; CA-24 señala como interpretación del plan, sin confirmar, que la semana cuenta desde el ensayo real 1 (Q16); PA-12 pide la zona horaria antes del primer ensayo; **PA-53** nueva (snapshot en la noche del `down` y `up`). **Observaciones de `qa`, sin cambiar de versión:** CA-53 dice que probar la marca solo en el servidor de pruebas lo propone el plan y no es decisión de José; §4-C aclara que sembrar a mano en la base propia del ensayo no contradice que la versión de producción nunca siembra sola. **Avance de PA-36, sin cambiar de versión** (lo comunica José, 2026-12-28): «el PR de PA-36 ya está fusionado en develop y desplegado en el servidor de pruebas. Probé el sitio a mano y todo sigue funcionando.» Se corrige el estado en la nota de la 0.23, «Ya hecho», la fila PA-36 y «Contradicciones y riesgos»; todavía no está en `main`, que sigue bloqueado. **Sin cambiar de versión:** PA-54 abierta: registros de RDS frente a §10 (señalado por qa de AWS-08, 2026-12-28). Sin cambios en los criterios ni en lo decidido |
 | 0.25 | 2026-12-28 | **Respuesta escrita de Edwar (F-16)** sobre lo que frena `main`: a DOC-35 le faltan **PWD-01, PWD-10 y PWD-12**, en ese orden (la spec decía solo PWD-10 y PWD-12), y **DOC-37 no se publica como está** (CLI-06, CLI-07, textos, `qa` y verificación en MariaDB y en Pruebas). `main` sigue bloqueado hasta que se cumplan las dos. Lo comunica José: Brandon ejecuta DOC-35, José hace los pasos de servidor, previsto del 28 al 30 de diciembre; la entrega 3 está en `develop` (PR #122) y en el servidor de pruebas, con las comprobaciones a mano pasadas; carpetas y ramas de la entrega 1 y PA-36 borradas, y la rama remota de la entrega 3; AWS construye la imagen del ensayo 3. Anotado que 2 de las 4 migraciones pendientes son de DOC-35 y DOC-37. Sin cambios en criterios, preguntas abiertas ni reglas `RN`. Redactó el especificador |
+| 0.26 | 2026-12-28 | **Lo comunica José, con la aprobación de Edwar** (no está en `fuentes/`). Tres reglas para encender el servicio en AWS, tras el primer intento fallido del ensayo 3 (§4; **CA-56** nuevo); comparación de una marcación y una auditoría en el corte (**CA-05**); regla de vulnerabilidades de la noche del corte (**CA-49**; **PA-55** nueva); COR-09 (**CA-57** nuevo); el guion del servidor viejo sin y con la marca (**CA-53**). **CA-27 pasa a parcial** (COR-06; **PA-56** nueva). Datos de AWS: respaldos del RDS (14 días, 1 copia manual), 203 archivos de DOC-40 borrados, cargas a medias, permisos del ensayo, Inspector del ensayo 3, balanceador a 120 s y tamaño de la tarea. Contradicciones a la vista (DOC-40 PA-04; alcance de la marca). Retirada la nota «Para el arquitecto» de la 0.25. Sin cambios en las reglas `RN`. Redactó el especificador |
 | 0.11 | 2026-12-25 | **Lo comunica José:** Edwar le dio aprobación completa de DOC-39 y las decisiones las toma él (no está en `fuentes/`). Decisiones de José: copia única en la ventana con `datos:copiar`, sin DMS (PA-24 resuelta, CA-45 retirado, CA-54 nuevo, corte de 30 a 60 minutos); el cron sigue apagado en el VPS (PA-32, sigue abierta); C-12 a C-14 pasan a criterio o PA al revisar las entregas 3 y 4; 150 MB por tanda (C-15). PA-39 nueva (binlog). Ajustadas PA-26, PA-27, PA-37 y PA-38. **Entrega 1, sus criterios y sus preguntas, sin cambios.** Redactó el especificador |
 | 0.10 | 2026-12-25 | **La spec cubre la mudanza completa y sale por entregas** (pedido de José). Entra F-15, lo medido en producción y lo ya hecho (lo comunica José). Entrega 1 (arreglos A a J sin F ni G) aprobable sola, con CA-32 a CA-40 y los CA-01 a 04, 07, 09 a 11, 22, 30 y 31. Dos caminos para los datos (DMS o `datos:copiar`), archivos en S3, tareas programadas, versión de producción, lo compartido, pruebas y corte. PA-20 a PA-38 (sin PA-33) y CA-41 a CA-53. Se deja a la vista la copia de producción hecha antes del concepto jurídico. **Nada queda aprobado.** Después, el mismo día, candidatos C-11 a C-16 con los insumos de José (algunos informados por AWS): no cambian el alcance, los criterios ni la entrega 1. Redactó el especificador |
 | 0.9 | 2026-12-18 | **Decisiones de Edwar, 2026-12-18, por escrito.** (1) Autoriza los arreglos A a J de la rama de ensayo, solo allí; ya no es un comunicado de palabra. (2) PA-03 resuelta: PostgreSQL 18 en todos los ambientes; la versión y la región del RDS las lee en la consola de AWS. (3) PA-10 resuelta como proponía la spec. (4) PA-01 sigue abierta; la decide la semana del 21 de diciembre con el piloto completo. (5) Lecturas de conexiones y regla (pico sobre 20: pico × 1,5) en la guía de despliegue. (6) Cuenta de demostración del seeder: pendiente de su confirmación; candidato C-06. **Sin cambios en los criterios de aceptación.** Edwar decide; redactó el especificador |

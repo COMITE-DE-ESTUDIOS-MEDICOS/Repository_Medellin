@@ -239,3 +239,25 @@ del 4/12 no llega. La fusión a `develop` y el despliegue del 4/12 tampoco está
 - **(v1.2)** En producción, al encender: Básica sin módulos; Estabilización, Resignificación y
   Atención y Cuidado con los dos módulos y sus sedes reales (como IYE-22).
 - `CHANGELOG.md` con la sección de la versión.
+
+## Verificación en PostgreSQL 18 (COR-06 de DOC-39, 2026-12-28)
+
+Informe de `qa` sobre el árbol de `feature/doc39-entregas-2-y-5` (`3d8e891` más cambios sin commit), en
+una base local de usar y tirar (`documenta_cor06`, ya borrada). Sin datos reales. Comprobaciones comunes:
+las 69 migraciones suben de cero, se revierten todas y vuelven a subir sin errores; los cuatro seeders de
+demostración corren en PostgreSQL; las pantallas por GET como superadministrador dan 200 (solo se miró el
+código de respuesta). **No es una verificación contra MySQL.** El estado de las tareas no cambia. Resumen en
+la fila COR-06 de [tasks-entregas-2-y-5.md](../migracion-postgresql/tasks-entregas-2-y-5.md).
+
+**Lo que pide IYE-11, en PostgreSQL:**
+
+- `php artisan test --filter=IngresosEgresos`: 149 de 149.
+- Con una sonda de dos procesos a la vez: dos ingresos dejan una sola estadía y el segundo recibe «ya tiene
+  un ingreso activo»; un nombre de sede repetido con otra mayúscula o tilde se rechaza en `nombre`; las
+  23:59 se guardan sin correrse.
+- La desactivación de una sede cruzada con un ingreso o un egreso la cubre `SedeSimultaneaTest`.
+
+**No se verificó:** la v1.2 (IYE-16 a IYE-23), que no está en esta rama.
+
+**Queda manual:** la zona horaria de cada servidor, encender los módulos en el servidor de pruebas y el
+recorrido por rol en celular.
