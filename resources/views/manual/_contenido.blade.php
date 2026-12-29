@@ -342,7 +342,7 @@
     <ol class="pasos">
         <li>La cédula: tiene que estar registrada y <strong>en turno</strong>, con su entrada marcada.</li>
         <li>El <strong>número del caso</strong>: solo los dígitos, porque el «DC-» ya está puesto. Aparece lo que subió la oficina: mensaje, quién lo envía, comuna, ubicación y soporte.</li>
-        <li>El <strong>nodo que atiende</strong> (sale su nodo habitual), la <strong>atención o gestión realizada</strong> (qué se hizo en el sitio, obligatoria), <strong>¿Se cumplió con el requerimiento?</strong> Sí o No (con No, la observación es obligatoria) y, si pasaron más de 3 horas, la justificación.</li>
+        <li>El <strong>nodo que atiende</strong> (sale su nodo habitual; si el componente no tiene nodos, no se pide), la <strong>atención o gestión realizada</strong> (qué se hizo en el sitio, obligatoria), <strong>¿Se cumplió con el requerimiento?</strong> Sí o No (con No, la observación es obligatoria) y, si pasaron más de 3 horas, la justificación.</li>
         <li>Las <strong>tres evidencias</strong>: una foto con la cámara, que lleva el sello de hora y lugar, o una imagen del celular.</li>
         <li><strong>Enviar atención.</strong> Ahí se detiene el tiempo.</li>
     </ol>
@@ -450,7 +450,21 @@
     <div class="roles">{!! $roles('Coordinación', 'Administración') !!}</div>
 
     <h3>Componentes y nodos</h3>
-    <p>Crear componentes (Calle, Básica…), sus nodos y la lista de cargos, y ajustar sus reglas: jornada, tolerancia, tolerancia de horas extra (40 a 60 min), duración máxima por cargo, descanso, foto u ubicación obligatoria, autorregistro, turnos por día y cuándo reconocer el turno o avisar «no registró entrada». Todo en un panel lateral: <strong>Nuevo componente</strong> o <strong>Editar</strong> en su fila. Los nodos se agregan, se ordenan arrastrando y se desactivan ahí mismo (no se borran). Coordinación ve solo su componente; Administración, el que tenga elegido en el menú. Crear un componente y marcar sus <strong>Módulos</strong> (las partes de Documenta que usa, como Documentos, Turnos o Derivaciones) lo hace solo el superadministrador; los demás roles no ven ese campo. Documentos solo puede estar en un componente (hoy, Calle).</p>
+    <p>Aquí se crean los componentes (Calle, Básica…) y se ajustan sus nodos, sus cargos y sus reglas: jornada, tolerancia, tolerancia de horas extra (40 a 60 min), duración máxima por cargo, descanso, foto u ubicación obligatoria, autorregistro, turnos por día y cuándo reconocer el turno o avisar «no registró entrada». Todo en un panel lateral.</p>
+    <p><strong>Qué ves en la lista:</strong> Coordinación, su componente y los que creó; Administración, todos los de la dependencia, activos e inactivos. Ver la fila de otro componente no abre sus datos.</p>
+    <h4>Crear un componente <span class="rol si">Coordinación</span> <span class="rol si">Administración</span></h4>
+    <ol class="pasos">
+        <li>Toca <strong>Nuevo componente</strong> y escribe el nombre. Es lo único obligatorio.</li>
+        <li>Si quieres, marca sus <strong>Módulos</strong>: las partes de Documenta que usa, como Turnos o Derivaciones. Después de crearlo, solo los cambia el superadministrador. Documentos solo puede estar en un componente (hoy, Calle).</li>
+        <li>Si marcas Derivaciones, Supervisión o Seguridad CCTV sin Turnos, sale un aviso: las personas de campo no podrán atender desde su enlace, porque tienen que estar en turno. Puedes guardar igual.</li>
+        <li>Guarda. Sale «Componente «…» creado.» y aparece en la lista. En el menú lo ves al abrir la siguiente página.</li>
+    </ol>
+    <p>Crear un componente no te da acceso a él: lo asigna Administración, en <strong>Usuarios</strong>.</p>
+    <h4>Reglas y nodos <span class="rol si">Coordinación</span> <span class="rol si">Administración</span></h4>
+    <p>Con <strong>Reglas y nodos</strong>, en la fila del componente en el que estás. Para cambiar las de otro, Administración lo elige primero en el menú.</p>
+    <p><strong>Los nodos son opcionales.</strong> Si el componente no tiene nodos activos, Documenta no pide nodo en derivaciones, supervisión, Seguridad CCTV ni personas de campo. Se agregan y se ordenan arrastrando. Uno que acabas de agregar se puede <strong>Quitar</strong> antes de guardar; uno ya guardado no se borra: se desactiva con su interruptor <strong>Activo</strong>.</p>
+    <p><strong>Solo el superadministrador</strong> cambia el nombre y los módulos (<strong>Nombre y módulos</strong>), y activa o desactiva un componente. Al desactivarlo, Documenta pregunta «¿Estás seguro…?»: sus usuarios dejan de entrar a él, pero no se borra nada, y al activarlo vuelve con todos sus datos.</p>
+    <p>Las reglas, una por una:</p>
     <ul>
         <li><strong>Cargos que supervisan:</strong> los cargos que pueden registrar supervisiones (en Calle, «Apoyo al control territorial»). Tiene que estar escrito igual que en «Cargos».</li>
         <li><strong>Salida mínima (minutos):</strong> volver a marcar antes de esto, después de la última marca, es un reintento: no cambia de entrada a salida ni al revés (30 de fábrica).</li>
