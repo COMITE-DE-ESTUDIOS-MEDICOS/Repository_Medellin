@@ -2,6 +2,7 @@
 
 > **Estado: Aprobado por Edwar (2026-12-07)** con las respuestas por defecto de P-01 a P-04; P-04
 > ajustado: una llave para Local y Pruebas, de vencimiento corto, y otra para Producción.
+> **Desde la spec v1.2 (2026-12-29) las dos van sin vencimiento**, con renovación anotada a un año.
 > Lo construye Edwar en `eduDev`.
 >
 > **Avance (2026-12-11): construido** (PWD-02 a PWD-09) y documentado (PWD-11). Falta PWD-10 (verificación en Pruebas) y PWD-12 (PA-09 antes de Producción).
@@ -29,10 +30,10 @@ columna booleana en `users`; un middleware la hace cumplir en todas las rutas co
 | Entorno | `AUTHENTIK_PASSWORD_TOKEN` |
 |---|---|
 | Local | **Vacía.** Las pruebas automáticas simulan Authentik (`Http::fake`); en el navegador se ve «El cambio de contraseña no está disponible en este servidor…» (CA-02) |
-| Pruebas | Llave de `documenta-cambio-contrasena` **con vencimiento corto** |
-| Producción | Su propia llave, con vencimiento (1 año, spec §7) |
+| Pruebas | Llave de `documenta-cambio-contrasena-pruebas`, sin vencimiento (spec v1.2) |
+| Producción | Llave de `documenta-cambio-contrasena-prod`, sin vencimiento (spec v1.2) |
 
-Esto es más estricto que la spec §7 («una para Local y Pruebas», 1 año) y adelanta C-09. El código
+Dejar Local vacía es más estricto que la spec §7 («una para Local y Pruebas») y adelanta C-09. El código
 no cambia: sin llave la opción no se ofrece. Si Edwar lo confirma, se ajusta el texto de §7 y de
 CA-25 en la spec (PWD-11).
 
@@ -315,7 +316,7 @@ Pruebas en `tests/Feature/ContrasenaPersonalizadaTest.php` (personas, CA-01 a CA
 | R | Riesgo | Qué se hace |
 |---|---|---|
 | R1 | En Authentik, `set_password` **con la contraseña vacía deja la cuenta sin contraseña usable** (en todas las apps) | Las reglas (mínimo 10) salen antes; además el servicio no llama si llega vacía (D2). Una prueba lo cubre dentro de CA-07 |
-| R2 | La llave vence o se revoca: cada intento da `Fallo`, y **una persona con la marca queda atrapada** en la pantalla obligatoria (con llave configurada pero inválida, D5 sí bloquea). La spec §7 dice «deja de ofrecer el cambio en cuanto la llave deja de funcionar»; el código no lo puede saber sin llamar | Procedimiento en `docs/AUTHENTIK.md`: al revocar, **vaciar `AUTHENTIK_PASSWORD_TOKEN` y `php artisan config:clear`** hasta poner la nueva; así aplica CA-15 (entra con el aviso). Recordatorio de renovación: C-08. Ver P-01 |
+| R2 | La llave se revoca, o vence si alguien le pone vencimiento: cada intento da `Fallo`, y **una persona con la marca queda atrapada** en la pantalla obligatoria (con llave configurada pero inválida, D5 sí bloquea). La spec §7 dice «deja de ofrecer el cambio en cuanto la llave deja de funcionar»; el código no lo puede saber sin llamar | Procedimiento en `docs/AUTHENTIK.md`: al revocar, **vaciar `AUTHENTIK_PASSWORD_TOKEN` y `php artisan config:clear`** hasta poner la nueva; así aplica CA-15 (entra con el aviso). Recordatorio de renovación: C-08. Ver P-01 |
 | R3 | Authentik **no aplica su política de contraseñas** a `set_password` (lo más probable): CA-08 solo se ve con un 400 y «no la genérica ni la anterior» queda sin comprobar | Lo dice la spec (PA-04 → C-07). Se verifica en Pruebas (PWD-10); la tabla `MOTIVOS` se llena con lo que se vea |
 | R4 | `auth_time` no llega en el `id_token`, o Authentik **no obliga** a escribir la contraseña con `prompt=login` si hay sesión abierta allá (CA-28) | Sin `auth_time`: siempre se pide reautenticar (más seguro, un paso más). Si `prompt=login` no obliga, PA-11 se debilita a «basta la sesión»: **se detiene y se le reporta a Edwar** antes de Producción. Alternativa en Authentik: un flujo de autenticación con la etapa de contraseña siempre (sin código) |
 | R5 | Sacar la ruta de regreso de `guest` cambia un camino de ingreso | El controlador conserva lo de `guest` (con sesión y sin marca → `inicio`); las pruebas de `IngresoAuthentikTest` y `SesionIniciadaRedireccionTest` deben seguir pasando |
@@ -323,7 +324,7 @@ Pruebas en `tests/Feature/ContrasenaPersonalizadaTest.php` (personas, CA-01 a CA
 | R7 | El permiso exacto que pide `set_password` y el nombre del endpoint dependen de la versión de Authentik instalada | PWD-01 lo confirma antes de construir el servicio; si difiere, solo cambian la URL o el permiso, no el plan |
 | R8 | **Hallazgo:** hoy el formulario de emergencia usa `password_actual`, que **no** está en `dontFlash`: si la validación falla, la contraseña actual queda guardada en la sesión como entrada anterior | Se corrige en PWD-07 al renombrar a `current_password` |
 | R9 | MySQL vs SQLite | Sin `GROUP BY`, juntas nuevas ni JSON en base. La columna nueva es booleana. El `DELETE` de `sessions` es simple. Igual se corre `doc35` contra MySQL en PWD-10 |
-| R10 | Riesgo aceptado por Edwar (§7): la llave puede cambiar la contraseña de cualquier cuenta de cualquier app | Las mitigaciones de §7 están en D2 a D5; las de Authentik (permiso único, vencimiento) en PWD-01 y se verifican en CA-25 |
+| R10 | Riesgo aceptado por Edwar (§7): la llave puede cambiar la contraseña de cualquier cuenta de cualquier app | Las mitigaciones de §7 están en D2 a D5; las de Authentik (permiso único, renovación anual a mano) en PWD-01 y se verifican en CA-25 |
 
 ## Verificación a mano en Pruebas (PWD-10)
 
@@ -332,8 +333,8 @@ Con la llave de Pruebas en el `.env` del servidor de pruebas y una cuenta de pru
 
 1. **CA-25:** con la llave, `GET /api/v3/core/users/{pk}/` y `set_password` funcionan;
    `POST /api/v3/core/users/` (crear), `groups/{id}/add_user/` y `users/{pk}/recovery/` → 403. La
-   llave tiene «Expires» con fecha; la de Producción es otra; revocar la de Pruebas no afecta a la
-   de Producción (`GET users/me/` con cada una).
+   llave está sin vencimiento y con su fecha de renovación anotada (spec v1.2); la de Producción es
+   otra; revocar la de Pruebas no afecta a la de Producción (`GET users/me/` con cada una).
 2. **CA-26 (PA-09):** con `AUTHENTIK_API_TOKEN` de Pruebas, `set_password` → 403;
    `documenta-api-token` no existe en Directorio → Tokens.
 3. **CA-27:** cambiar desde Documenta; entrar a Documenta y a MedTech con la nueva; la anterior ya
@@ -353,7 +354,7 @@ Con la llave de Pruebas en el `.env` del servidor de pruebas y una cuenta de pru
 ## Documentación (PWD-11)
 
 - `docs/AUTHENTIK.md`: la cuenta `documenta-cambio-contrasena` (rol, permisos, llaves por
-  entorno, vencimiento, renovación y revocación con R2), el guion de verificación de arriba, y en
+  entorno, renovación y revocación con R2), el guion de verificación de arriba, y en
   «Operación diaria»: persona nueva → la marca queda sola; genérica → siempre con «Pedir cambio
   de contraseña», distinta por tanda, entregada en persona.
 - `CHANGELOG.md`: sección de la versión.

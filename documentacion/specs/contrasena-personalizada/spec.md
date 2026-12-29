@@ -4,12 +4,12 @@
 |---|---|
 | Historia | DOC-35 |
 | Tipo | Mejora de seguridad · ingreso y perfil · **cambia RN-03 y DOC-22** (ver «Reglas que cambian») |
-| Estado | **Aprobada y construida** (PWD-02 a PWD-09, PWD-11). Falta la verificación en Pruebas (PWD-10; CA-25 a CA-30 sin cumplir) y PWD-12 (PA-09 antes de Producción) |
-| Versión | 1.1 |
+| Estado | **Aprobada y construida** (PWD-02 a PWD-09, PWD-11). Falta la verificación en Pruebas (PWD-10; en Pruebas ya cumplen CA-27, CA-28 y CA-29) y PWD-12 (PA-09 antes de Producción). |
+| Versión | 1.2 |
 | Fuentes | D-34 (reunión con la PO de Inclusión Social, 4 de diciembre; confirmada por Edwar el 7 de diciembre): «Authentik entrega una contraseña inicial genérica; cada persona debe poder ponerse una propia desde Documenta para entrar. El inicio de sesión sigue con Authentik, sin Google». En la reunión quedó por decidir si se obliga a cambiarla al primer ingreso y se pidió «asegurar la API de cambio de contraseña». Decisión de Edwar del 7 de diciembre sobre PA-01 y aprobación del mismo día con las propuestas (D-35; ver «Decisiones») |
 | Base | DOC-22 (cuentas de Authentik compartidas entre las apps), RN-03, `docs/AUTHENTIK.md` |
 | Redactó | Claude |
-| Aprobó (Dueño de Producto) | Edwar, 2026-12-07 |
+| Aprobó (Dueño de Producto) | Edwar, 2026-12-07; v1.2, 2026-12-28 (confirmada el 2026-12-29) |
 
 ## Problema
 
@@ -174,11 +174,13 @@ obligatorio. Valores de PA-04:
 
 **La llave.** Edwar crea en Authentik:
 
-- una cuenta de servicio **`documenta-cambio-contrasena`**, solo para esto;
+- una cuenta de servicio **`documenta-cambio-contrasena`**, solo para esto, y una por llave
+  (v1.2): `documenta-cambio-contrasena-pruebas` y `documenta-cambio-contrasena-prod`;
 - un rol con **solo dos permisos**: cambiar la contraseña de una cuenta y ver cuentas (el
   segundo, para confirmar que la cuenta es de la persona antes de cambiar);
-- **dos llaves** (tokens) de esa cuenta, **con vencimiento** (1 año): **una para Local y
-  Pruebas**, y **otra distinta para Producción** (decisión de Edwar, 2026-12-07).
+- **dos llaves** (tokens): **una para Local y Pruebas**, y **otra distinta para Producción**
+  (decisión de Edwar, 2026-12-07). Van **sin vencimiento** en Authentik y se renuevan a mano una
+  vez al año, con la fecha anotada (v1.2; ver «Decisiones»).
 
 **Ojo con el alcance de la separación.** Authentik es uno solo para todos los entornos (los
 entornos solo se distinguen por su grupo, DOC-22, `docs/AUTHENTIK.md`), y las cuentas de las
@@ -200,7 +202,7 @@ estas mitigaciones, que son obligatorias:
 | Mitigación | Qué significa |
 |---|---|
 | Permiso único | La cuenta de servicio solo puede cambiar contraseñas y ver cuentas: no crea, no borra, no mueve grupos, no genera enlaces de recuperación |
-| Vencimiento | La llave vence (1 año) y se renueva a mano; una filtrada deja de servir sola |
+| Renovación anual a mano (v1.2) | La llave no vence en Authentik; se cambia por una nueva cada año, en la fecha anotada. **Una filtrada sigue sirviendo hasta que alguien la revoque:** se revoca apenas se sepa |
 | Llave aparte para Producción | Una para Local y Pruebas, otra para Producción: cada una se revoca sin tocar la otra. No limita su alcance (ver «Ojo con el alcance de la separación») |
 | Solo en el servidor | Nunca llega al navegador, a las pantallas, a los Excel ni al repositorio |
 | Nunca en registros ni errores | No aparece en el registro del servidor, en la auditoría, en los mensajes de error ni en las notificaciones |
@@ -324,12 +326,12 @@ con un guion en `docs/AUTHENTIK.md`, porque ocurren fuera de Documenta.
 
 | CA | Criterio | Prueba |
 |---|---|---|
-| CA-25 | La llave de `documenta-cambio-contrasena` puede cambiar una contraseña y ver una cuenta, pero Authentik le rechaza crear cuentas, mover grupos y generar enlaces de recuperación; tiene fecha de vencimiento; la de Producción es distinta de la de Local y Pruebas, y revocar una no afecta a la otra | Por construir (verificación en Pruebas) |
+| CA-25 | La llave de `documenta-cambio-contrasena` puede cambiar una contraseña y ver una cuenta, pero Authentik le rechaza crear cuentas, mover grupos y generar enlaces de recuperación; no vence en Authentik y tiene anotada su fecha de renovación, a un año (v1.2); la de Producción es distinta de la de Local y Pruebas, y revocar una no afecta a la otra | Por construir (verificación en Pruebas) |
 | CA-26 | La llave de aprovisionamiento (`AUTHENTIK_API_TOKEN`) de cada entorno ya no puede cambiar contraseñas y `documenta-api-token` está retirada (PA-09). **Condición antes de Producción** | Por construir (verificación en Pruebas y en Producción antes de fusionar a `main`) |
-| CA-27 | Una contraseña cambiada desde Documenta sirve para entrar a Documenta y a MedTech; la anterior ya no | Por construir (verificación en Pruebas) |
-| CA-28 | Pasados 10 minutos desde que la persona escribió su contraseña en Authentik, la comprobación de identidad (PA-11) hace que Authentik la pida de nuevo aunque haya sesión abierta allá | Por construir (verificación en Pruebas) |
-| CA-29 | Cada cambio queda también en los eventos de Authentik, sin la contraseña | Por construir (verificación en Pruebas) |
-| CA-30 | Un enlace de recuperación sirve una vez: el segundo uso y el uso después de vencido no dejan poner contraseña | Por construir (verificación en Pruebas) |
+| CA-27 | Una contraseña cambiada desde Documenta sirve para entrar a Documenta y a MedTech; la anterior ya no | **Cumple** (Pruebas, 2026-12-29) |
+| CA-28 | Pasados 10 minutos desde que la persona escribió su contraseña en Authentik, la comprobación de identidad (PA-11) hace que Authentik la pida de nuevo aunque haya sesión abierta allá | **Cumple** (Pruebas, 2026-12-29) |
+| CA-29 | Cada cambio queda también en los eventos de Authentik, sin la contraseña | **Cumple** (Pruebas, 2026-12-29) |
+| CA-30 | Un enlace de recuperación sirve una vez: el segundo uso y el uso después de vencido no dejan poner contraseña | **En parte** (Pruebas, 2026-12-29): el segundo uso se niega; falta el vencido |
 
 ## Reglas que cambian
 
@@ -397,6 +399,20 @@ historial que remita a DOC-35:
 - PA-03 a PA-07 con su propuesta; PA-08 no aplica.
 - Se aplican RN-03 y DOC-22 (v1.5).
 
+**Llaves sin vencimiento (v1.2).** Fuente: aprobación de Edwar del 2026-12-28, comunicada por José
+el 2026-12-29 y confirmada por Edwar a Brandon ese mismo día.
+
+- **Qué cambia:** las dos llaves van sin vencimiento en Authentik, con la renovación anotada a un
+  año. Reemplaza el «con vencimiento (1 año)» de PA-01.
+- **Por qué:** en Authentik, una llave de API que vence cambia de valor sola. Documenta se quedaría
+  con la vieja y nadie podría cambiar su contraseña (R2 del plan). Además, según José, en nuestro
+  Authentik una llave de API con vencimiento vuelve a 30 minutos en cada guardado: una «a 1 año»
+  no se puede crear.
+- **Qué se pierde:** una llave filtrada ya no deja de servir sola. Queda revocarla a mano y
+  renovarla cada año. El riesgo aceptado en el punto 7 es el mismo, pero sin ese límite de tiempo.
+- **Una cuenta por llave:** cada entorno tiene su cuenta, su rol y su grupo (`-pruebas` y `-prod`),
+  con los mismos dos permisos.
+
 ## Candidatos para la siguiente versión
 
 | C | Candidato |
@@ -408,7 +424,7 @@ historial que remita a DOC-35:
 | C-05 | Cerrar las demás sesiones de Documenta de una persona cuando cambia su contraseña o se le restablece |
 | C-06 | Cambio obligatorio también en el ingreso de Authentik, para que obligue en todas las apps (PA-03) |
 | C-07 | Comprobar «no la genérica ni la anterior» si Authentik no lo hace en el cambio por la API (PA-04) |
-| C-08 | Avisar a Administración cuando la llave de cambio esté por vencer |
+| C-08 | Avisar a Administración cuando se acerque la fecha de renovar la llave de cambio (no vence sola: hoy la fecha la lleva una persona) |
 | C-09 | No poner la llave real de cambio en Local (las pruebas automáticas ya simulan Authentik) y dejarla solo en el servidor de Pruebas, para que no viva en los computadores de desarrollo: como Authentik es uno solo, esa llave puede cambiar contraseñas de cuentas reales (punto 7) |
 
 ## Historial de cambios
@@ -419,3 +435,4 @@ historial que remita a DOC-35:
 | 0.2 | 2026-12-07 | Edwar decide PA-01 → (a). Se reescribe para el cambio por la API: llave exclusiva `documenta-cambio-contrasena` con riesgo aceptado y mitigaciones, solo la propia cuenta, cambio obligatorio con marca en Documenta, reglas comprobadas por Documenta, fallos de Authentik, aviso por la campana y auditoría. PA-08 deja de aplicar; nuevas PA-10 (quién marca) y PA-11 (cómo comprobar que es la persona); PA-03 y PA-05 dejan de bloquear. CA renumerados (CA-01 a CA-30). Redactado el cambio de RN-03 y de DOC-22 |
 | 1.0 | 2026-12-07 | **Aprobada por Edwar** con las propuestas de todas las PA (D-35). PA-02: la genérica la pone Edwar en Authentik, distinta por tanda y con cambio obligatorio. PA-10: las personas con acceso hoy no quedan marcadas; la marca la pone Documenta al crear la cuenta (también con «Sincronizar») y Coordinación con «Pedir cambio de contraseña». PA-11: reautenticación en Authentik, 10 minutos. Llaves: una para Local y Pruebas y otra para Producción; se aclara que, con un solo Authentik, separarlas permite revocarlas por separado pero no limita su alcance. PA-09 sigue como condición antes de Producción. Ajustados puntos 2, 3, 4, 6 y 7, CA-12, CA-16, CA-25, CA-26 y CA-28; nuevo C-09. Aplicados RN-03 y DOC-22 (v1.5) |
 | 1.1 | 2026-12-07 | Edwar, tras QA: si Authentik no responde al envío del cambio, mensaje «no sabemos si cambió» y auditoría «cambio sin confirmar» (punto 5), en vez de afirmar que sigue igual |
+| 1.2 | 2026-12-29 | Llaves de cambio **sin vencimiento** en Authentik, con renovación anotada a un año, y una cuenta de servicio por entorno (`-pruebas`, `-prod`). Cambian el punto 7, CA-25 y C-08. Fuente: aprobación de Edwar del 2026-12-28, comunicada por José y confirmada por Edwar a Brandon el 2026-12-29. Se anotan los resultados de PWD-10 en CA-27 a CA-30 |
