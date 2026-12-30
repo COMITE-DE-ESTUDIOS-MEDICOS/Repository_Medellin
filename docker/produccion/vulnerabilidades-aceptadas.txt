@@ -7,3 +7,51 @@
 # Las altas las firma José. Las críticas, José y además Edwar: dos líneas.
 # La fecha es la de la firma: una posterior a hoy no vale.
 # Solo escribe cada línea quien la firma, o con su respuesta escrita.
+
+# Para una alta o crítica nueva: una línea por identificador, copiado tal cual (mayúsculas y
+# minúsculas; si se pega, sin espacios antes ni después). En la razón van el paquete, qué falla,
+# por qué no alcanza a Documenta y si hay arreglo; con el hueco vacío el flujo se detiene. Con
+# arreglo publicado no se acepta: se actualiza (imagen con un commit nuevo, o composer.lock).
+# La noche del corte, mirar antes el plan de las entregas 2 y 5, §4.2 bis (PA-55).
+#
+# ID |  | QUIÉN | AAAA-MM-DD
+
+# Imagen de producción, 2026-12-30. Las dos críticas de perl (CVE-2026-151128 y CVE-2026-151129)
+# esperan la respuesta escrita de Edwar: sin sus dos líneas, el flujo se detiene.
+
+# --- perl
+CVE-2026-151128 | Perl, módulo Module::Load: exige pasarle nombres de módulo maliciosos. Documenta no ejecuta Perl; viene con Apache. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-151129 | Perl, módulo Module::Load: carga archivos fuera de su ruta. Documenta no ejecuta Perl; viene con Apache. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-148636 | Perl, lector de archivos de CPAN: se vuelve lento con un archivo preparado. Documenta no ejecuta Perl. Sin arreglo en Debian 12 | José | 2026-12-30
+
+# --- krb5 (Kerberos)
+CVE-2026-137717 | Kerberos, servidor KDC: la imagen no lo trae, solo la biblioteca que piden curl y PostgreSQL. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-144714 | Kerberos, servidor KDC: la imagen no lo trae. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-111423 | Kerberos, validación de tickets (PAC): Documenta no autentica con Kerberos. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-144713 | Kerberos, confianza entre dominios: Documenta no autentica con Kerberos. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-144715 | Kerberos, servidores KDC y kadmind: la imagen no los trae. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-112314 | Kerberos, cliente GSS-RPC: Documenta no lo usa. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-112320 | Kerberos, transporte GSS-RPC: Documenta no lo usa. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-112321 | Kerberos, servidor kadmind: la imagen no lo trae. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-112322 | Kerberos, servidor kadmind: la imagen no lo trae. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-112323 | Kerberos, servidor kadmind: la imagen no lo trae. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-119079 | Kerberos, servidor KDC: la imagen no lo trae. Sin arreglo en Debian 12 | José | 2026-12-30
+
+# --- sqlite3
+CVE-2026-119373 | SQLite (FTS5): exige una base SQLite manipulada. En AWS Documenta usa PostgreSQL. Tiene ataque publicado. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-119379 | SQLite (extensión de sesiones): exige aplicar cambios manipulados. En AWS Documenta usa PostgreSQL. Tiene ataque publicado. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-119586 | SQLite, programa de consola: la imagen no lo trae, solo la biblioteca. Tiene ataque publicado. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-154740 | SQLite (FTS5): exige una base SQLite manipulada. En AWS Documenta usa PostgreSQL. Tiene ataque publicado. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-154739 | SQLite (FTS5): exige ejecutar consultas en SQLite. En AWS Documenta usa PostgreSQL. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-159452 | SQLite (FTS5): exige una base SQLite manipulada. En AWS Documenta usa PostgreSQL. Sin arreglo en Debian 12 | José | 2026-12-30
+
+# --- openssl
+CVE-2026-107493 | OpenSSL: solo si un programa sigue usando una lista de certificados tras una lectura fallida. Documenta no lee certificados de quien visita. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-107496 | OpenSSL, cifrado CMS hacia un certificado ajeno: Documenta no lo usa. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-120664 | OpenSSL: exige que el programa dé por buenos los errores de certificado y siga revisando, y ni Documenta ni sus bibliotecas lo hacen (la conexión a la base no exige un certificado válido, pero tampoco sigue revisando tras un error). Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-84786 | OpenSSL, conexiones con DANE: Documenta no lo usa. Sin arreglo en Debian 12 | José | 2026-12-30
+
+# --- glibc
+CVE-2026-146838 | glibc, juego de caracteres CP1255 (configuración yi_US): la imagen no la usa. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-146837 | glibc, catopen: exige controlar la variable LANG del proceso, y quien visita no puede. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-84243 | glibc, gettext: exige controlar la variable LANGUAGE del proceso, y quien visita no puede. Sin arreglo en Debian 12 | José | 2026-12-30
