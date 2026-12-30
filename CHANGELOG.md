@@ -40,7 +40,7 @@ Ingresos y egresos (se publica cuando el superadministrador encienda el módulo,
 - **Corregir, reabrir y anular** (corregir: Edición en adelante; reabrir y anular: Coordinación en adelante): todo con motivo y sin borrar nada. Cada cambio queda en el historial de la estadía con el dato anterior, el nuevo, quién y cuándo. Una estadía anulada no cuenta y solo se ve con el filtro «Anuladas».
 - **Ver estadía** (Edición en adelante): muestra el ingreso, el egreso, quién los registró y el historial completo. Cada vez que se abre, queda registrado en la auditoría.
 
-## v2.36
+## v2.38
 
 - Cambiar mi contraseña: en «Mi perfil», sección «Contraseña», cada persona se pone una contraseña propia, sin salir de Documenta. Sirve para todas las aplicaciones del Comité. Por seguridad, si hace más de 10 minutos que escribiste tu contraseña, Authentik te la pide otra vez antes de dejarte cambiarla. Tiene mínimo 10 caracteres y no puede llevar tu cédula. Tras 5 intentos fallidos hay que esperar unos minutos.
 - Cambio obligatorio: quien entra por primera vez con una contraseña temporal tiene que ponerse una propia antes de seguir. Mientras no lo haga, solo ve esa pantalla y «Cerrar sesión».
