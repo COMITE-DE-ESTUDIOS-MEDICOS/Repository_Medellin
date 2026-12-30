@@ -1732,7 +1732,7 @@ sin `entrypoint.sh` y el resultado se lee en los registros de AWS.
 | **PA-12**: zona horaria de la aplicación (antes del primer ensayo) y pico de conexiones (antes de la fecha) | José y Edwar |
 | **PA-09** y CA-26: quién más lee la base de Documenta, escrito (las cuentas se listan con la orden de §1.6) | José y Edwar |
 | **PA-51**: a nombre de quién está la cuenta de AWS y con qué presupuesto. Antes del primer ensayo con datos reales | José |
-| **CA-49**: ninguna vulnerabilidad alta o crítica sin atender o sin aceptar por escrito (Inspector; las altas las acepta José, con razón y fecha; las críticas, además Edwar). El ensayo 3 dio 0 críticas y 20 altas, de Debian y sin arreglo publicado (2026-12-28); la imagen de producción también trae `krb5` y `sqlite3`, así que se espera que el flujo se detenga hasta que se acepten, una línea cada una en `docker/produccion/vulnerabilidades-aceptadas.txt`, **ya en `main`** antes del flujo del día anterior. **Sin esto no se abre** | José (y Edwar) |
+| **CA-49**: ninguna vulnerabilidad alta o crítica sin atender o sin aceptar por escrito (Inspector; las altas las acepta José, con razón y fecha; las críticas, además Edwar). El ensayo 3 dio 0 críticas y 20 altas, de Debian y sin arreglo publicado (2026-12-28); la imagen de producción también trae `krb5` y `sqlite3`, así que se espera que el flujo se detenga hasta que se acepten, una línea cada una en `docker/produccion/vulnerabilidades-aceptadas.txt`, **ya en `main`** antes del flujo del día anterior. La aceptación va **en su propia rama** (José, 2026-12-30): en `main` el **miércoles 30** y en `ensayo/aws-4` el **jueves 31**. **Sin esto no se abre** | José (y Edwar) |
 | **PA-37**: cuánto del presupuesto es de Documenta, con alerta de gasto, y lo acordado con PQRSD (mantenimientos, conexiones, restauración). La pide J25-10. **Sin esto no se fija la fecha ni se abre** | Edwar |
 | **PA-54**: los registros de la base en RDS. Antes del primer ensayo con copia real | José, con AWS |
 | **PA-50**, resuelta (José, 2026-12-29): identidad temporal de solo lectura sobre el bucket de pruebas, el sábado 2 (§2.3 d) | José y AWS |
@@ -1783,8 +1783,10 @@ sábado 2; b), sin día en el calendario (el plan la propone el jueves 31; CAL-2
 
 **Quién:** José, en el VPS, de noche (CA-19): el **miércoles 30, después de comprobar el despliegue a `main`**,
 con **el mismo snapshot de esa noche** (§2.4) y sin bases temporales (PA-53, José, 2026-12-29). **Si el
-despliegue da problemas,** este ensayo pasa a otra noche **con su propio snapshot**, sacado y visible en la lista
-antes del `down`. **No se corre `bin/deploy.sh` y no se pone la marca.**
+despliegue del miércoles falla,** pasa al **jueves 31 en la noche**; si no se puede, al **viernes 1** (José,
+2026-12-30). Cada noche **con su propio snapshot**, visible en la lista antes del `down`, y sin bases temporales.
+**Si tampoco se puede el viernes,** no hay otra noche decidida: decide José.
+**No se corre `bin/deploy.sh` y no se pone la marca.**
 
 Antes del `down`, que no haya un despliegue en curso (al terminar reabriría el sitio): en GitHub, ningún
 «Desplegar» corriendo ni en cola, y en el VPS no sale nada con:
@@ -1975,15 +1977,24 @@ DROP DATABASE IF EXISTS documenta_vuelta;
 **1. Las dos condiciones de F-16** ([respuesta de Edwar](../documentacion/fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md)):
 DOC-35, con sus llaves en el `.env` de producción, y DOC-37. Sin las dos no se fusiona.
 
-**2. Que `develop` no traiga más migraciones.** En el equipo de José, solo lee:
+**2. Lo que `develop` debe traer: la aceptación de las altas (CA-49), ninguna migración de más y la versión.** En
+el equipo de José, solo lee. Antes, el PR de `feature/doc39-vulnerabilidades-aceptadas`, con la firma de José,
+fusionado en `develop` (José, 2026-12-30: «tiene que estar en main esta noche»).
 
 ```
 git fetch origin
 git diff --name-only origin/main...origin/develop -- database/migrations
+git rev-list --count --merges origin/main origin/develop --not v2.0
+git show origin/develop:docker/produccion/vulnerabilidades-aceptadas.txt
 ```
 
-**Sale:** cuatro archivos, `2026_12_07_000001`, `2026_12_16_000001`, `2026_12_26_000001` y `2026_12_26_000002`.
+**Sale:** de la segunda, cuatro archivos, `2026_12_07_000001`, `2026_12_16_000001`, `2026_12_26_000001` y `2026_12_26_000002`.
 **Si sale alguno más,** lo de «las cuatro» de abajo ya no vale: **no se fusiona todavía** y decide José.
+De la tercera, un número: la versión será `v2.` y **ese número más 1** (el 30 daba 34; cada PR que entre antes
+suma uno).
+De la cuarta, las líneas que firmó José, **sin `#` delante** (las que empiezan por `#` son la explicación).
+**Si no están,** no se detiene el paso a `main`; pero el jueves el flujo de AWS se detiene, y la línea necesita
+otra fusión a `main` con su propio snapshot. Decide José si espera.
 
 **3. Que no quede ninguna base temporal.** En el VPS, como `root`:
 
@@ -2013,7 +2024,10 @@ de «Desplegar»** en GitHub (José, 2026-12-29). Esa noche corren cuatro migrac
 0,13 s): `2026_12_07_000001`, `2026_12_16_000001`, `2026_12_26_000001` y `2026_12_26_000002`.
 
 **Sale:** «Desplegar» en verde, el registro termina en «==> Despliegue completado», las cuatro migraciones en
-«DONE» y el sitio abre. Si falta una de las cuatro cosas, no se pasa al paso 7.
+«DONE» y el sitio abre. Si falta una de las cuatro cosas, no se pasa al paso 7. El menú muestra la versión del
+paso 2, **sin `-beta`**. **No será v2.8**, aunque el servidor de pruebas lo diga.
+**Si muestra otro número o sale con `-beta`:** no es motivo para cerrar el sitio. Se anota y se reporta, y no se
+empieza el corte sin aclararlo (§2.5).
 
 **Si el despliegue falla,** el sitio puede quedar **abierto a medias**: `bin/deploy.sh` hace `php artisan up` al
 salir aunque hayan fallado `composer` o `migrate`. **Primero cerrar, después mirar.**
@@ -2055,7 +2069,8 @@ quita, y volver a migrar falla con «Duplicate column name».
 - Deshace la base, no el código: **el sitio sigue cerrado** hasta que el código y la base correspondan.
 
 **7.** **Solo con el despliegue bien:** el `down` y `up` de §2.3 a), con ese mismo snapshot (PA-53). **Si el
-despliegue da problemas,** esa noche no se hace: pasa a otra noche con su propio snapshot.
+despliegue falla,** esa noche no se hace: pasa al **jueves 31 en la noche**, con su propio snapshot; si no
+se puede, al **viernes 1** (§2.3 a).
 
 ### 2.5 La semana y el día antes
 
@@ -2911,7 +2926,8 @@ la copia: `rm <carpeta_usuario>/build-<commit>.tar.gz`. **Sin `migrate`** contra
 
 #### Probarlo antes del corte
 
-**Con el corte el 3:** el viernes 1 o el sábado 2; a más tardar el domingo 3 antes de las 23:00.
+**Con el corte el 3:** el **viernes 1** (José, 2026-12-30), en el VPS, en la carpeta aparte. **No pasa por los
+`rm`** de la publicación ni cambia `public/build`: ese bloque sigue «sin probar» hasta que José diga otra cosa.
 
 **Quién:** José. Prueba la conexión y la copia **sin tocar el sitio**. En su equipo (el paquete queda fuera del
 repositorio, en `../`):
@@ -2940,7 +2956,7 @@ rm -rf /root/prueba-build <carpeta_usuario>/build-prueba.tar.gz
 
 | Cuándo | Quién | Qué | Si no |
 |---|---|---|---|
-| El día que José decida, confirmado que se sigue; **no la noche del corte** | José | **COR-08**: PR de su rama a `develop`, ver que el servidor de pruebas despliega, y PR de `develop` a `main`. Antes de abrirlo y de fusionarlo, la comprobación de abajo. Si lleva la línea de una vulnerabilidad aceptada, el diff trae además `docker/produccion/vulnerabilidades-aceptadas.txt` | No se fusiona; lo deciden José y Edwar |
+| El día que José decida, confirmado que se sigue, con la copia verificada y antes del primer cambio que se publique; **no antes del lunes 4** y **no la noche del corte** | José | **COR-08**: PR de su rama a `develop`, ver que el servidor de pruebas despliega, y PR de `develop` a `main`. Antes de abrirlo y de fusionarlo, la comprobación de abajo. Si lleva la línea de una vulnerabilidad aceptada, el diff trae además `docker/produccion/vulnerabilidades-aceptadas.txt` | No se fusiona; lo deciden José y Edwar |
 | A la semana | José | Los conteos de §1.9 con `semana`, comparados con los del cierre (CA-18; orden abajo) | Algo escribió en la base original: saber qué antes de cerrar |
 | Terminadas las miniaturas | AWS | `programador:pendientes` (solo lee) | No se enciende el programador |
 | Después | José o Edwar | Avisar a Coordinación con esas cifras y revisar turnos y novedades desde el 11 de noviembre | No se enciende |

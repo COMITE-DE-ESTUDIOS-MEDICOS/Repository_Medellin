@@ -111,6 +111,8 @@ class GuionTest extends TestCase
         '2.4' => [
             'git fetch origin',
             'git diff --name-only origin/main...origin/develop -- database/migrations',
+            'git rev-list --count --merges origin/main origin/develop --not v2.0',
+            'git show origin/develop:docker/produccion/vulnerabilidades-aceptadas.txt',
             'mariadb -e "SHOW DATABASES LIKE \'documenta%\'"',
             'pgrep -l \'mysqldump|mariadb-dump|mariadb-backup|mariabackup\'',
             'cd <ruta>',
@@ -1029,11 +1031,13 @@ class GuionTest extends TestCase
     {
         $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.4 '));
         $this->assertMatchesRegularExpression('/snapshot del VPS\*\*.*\*\*comprobar el despliegue\*\*.*\*\*Solo con el despliegue bien:\*\* el `down` y `up` de §2\.3 a\), con ese mismo snapshot/u', $noche);
-        $this->assertStringContainsString('pasa a otra noche con su propio snapshot', $noche);
+        $this->assertStringContainsString('**Si el despliegue falla,** esa noche no se hace: pasa al **jueves 31 en la noche**, con su propio snapshot; si no se puede, al **viernes 1**', $noche);
 
         $ensayo = preg_replace('/\s+/', ' ', $this->seccion('#### a) '));
         $this->assertStringContainsString('el **miércoles 30, después de comprobar el despliegue a `main`**', $ensayo);
-        $this->assertStringContainsString('**con su propio snapshot**', $ensayo);
+        $this->assertStringContainsString('pasa al **jueves 31 en la noche**; si no se puede, al **viernes 1**', $ensayo);
+        $this->assertStringContainsString('Cada noche **con su propio snapshot**, visible en la lista antes del `down`, y sin bases temporales.', $ensayo);
+        $this->assertStringContainsString('**Si tampoco se puede el viernes,** no hay otra noche decidida: decide José.', $ensayo);
         $this->assertStringContainsString('**Corte del 3 de enero:** a), el **miércoles 30**', $this->seccion('### 2.3 '));
     }
 
@@ -1106,6 +1110,10 @@ class GuionTest extends TestCase
     public function test_ca49_cor08_no_se_fusiona_la_noche_del_corte(): void
     {
         $this->assertStringContainsString('**no la noche del corte** | José | **COR-08**', $this->seccion('### 2.10 '));
+        $this->assertStringContainsString(
+            '| El día que José decida, confirmado que se sigue, con la copia verificada y antes del primer cambio que se publique; **no antes del lunes 4**',
+            $this->seccion('### 2.10 '),
+        );
         $this->assertStringContainsString('**Puede ir en el PR de COR-08**', $this->seccion('#### 22:45'));
     }
 
@@ -1172,6 +1180,58 @@ class GuionTest extends TestCase
             $this->assertCount(1, glob(base_path("database/migrations/{$migracion}_*.php")), $migracion);
         }
         $this->assertStringContainsString("trap 'php artisan up", file_get_contents(base_path('bin/deploy.sh')));
+    }
+
+    public function test_ca19_el_miercoles_se_sabe_antes_que_version_va_a_salir(): void
+    {
+        $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.4 '));
+        $antes = strpos($noche, 'Fusionar `develop` a `main`');
+
+        foreach ([
+            'git fetch origin git diff --name-only origin/main...origin/develop -- database/migrations git rev-list --count --merges origin/main origin/develop --not v2.0',
+            'la versión será `v2.` y **ese número más 1**',
+        ] as $frase) {
+            $donde = strpos($noche, $frase);
+            $this->assertNotFalse($donde, $frase);
+            $this->assertLessThan($antes, $donde, $frase);
+        }
+        $this->assertStringContainsString('El menú muestra la versión del paso 2, **sin `-beta`**. **No será v2.8**', $noche);
+        // La cuenta es la de bin/deploy.sh: fusiones desde v2.0, más la de esta noche.
+        $this->assertStringContainsString('git rev-list --count --merges v2.0..origin/main', file_get_contents(base_path('bin/deploy.sh')));
+    }
+
+    public function test_ca49_el_miercoles_se_mira_la_aceptacion_firmada_antes_de_fusionar(): void
+    {
+        $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.4 '));
+        $antes = strpos($noche, 'Fusionar `develop` a `main`');
+
+        foreach ([
+            'el PR de `feature/doc39-vulnerabilidades-aceptadas`, con la firma de José, fusionado en `develop`',
+            'git show origin/develop:docker/produccion/vulnerabilidades-aceptadas.txt',
+            'las líneas que firmó José, **sin `#` delante**',
+            '**Si no están,** no se detiene el paso a `main`; pero el jueves el flujo de AWS se detiene, y la línea necesita otra fusión a `main` con su propio snapshot. Decide José si espera.',
+        ] as $frase) {
+            $donde = strpos($noche, $frase);
+            $this->assertNotFalse($donde, $frase);
+            $this->assertLessThan($antes, $donde, $frase);
+        }
+        $this->assertFileExists(base_path('docker/produccion/vulnerabilidades-aceptadas.txt'));
+        $this->assertStringContainsString(
+            '**Si muestra otro número o sale con `-beta`:** no es motivo para cerrar el sitio. Se anota y se reporta, y no se empieza el corte sin aclararlo (§2.5).',
+            $noche,
+        );
+        $this->assertStringContainsString(
+            'La aceptación va **en su propia rama** (José, 2026-12-30): en `main` el **miércoles 30** y en `ensayo/aws-4` el **jueves 31**.',
+            $this->seccion('### 2.1 '),
+        );
+    }
+
+    public function test_ca19_publicar_a_mano_se_prueba_el_viernes_y_sigue_sin_probar(): void
+    {
+        $prueba = preg_replace('/\s+/', ' ', $this->seccion('#### Probarlo antes del corte'));
+        $this->assertStringContainsString('**Con el corte el 3:** el **viernes 1** (José, 2026-12-30), en el VPS, en la carpeta aparte.', $prueba);
+        $this->assertStringNotContainsString('sábado 2', $prueba);
+        $this->assertStringContainsString('**No pasa por los `rm`** de la publicación ni cambia `public/build`: ese bloque sigue «sin probar» hasta que José diga otra cosa.', $prueba);
     }
 
     /** @return list<string> las líneas de orden de una sección, sin lo que se puede añadir a una orden */
