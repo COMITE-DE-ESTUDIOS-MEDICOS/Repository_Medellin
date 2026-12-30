@@ -7,6 +7,7 @@ ARG REGISTRO=docker.io/library
 FROM ${REGISTRO}/composer:2 AS composer_bin
 
 # PHP, Apache y las extensiones, sin compiladores ni paquetes -dev en lo que queda.
+# libc6-dev se nombra aparte: la imagen de PHP lo pide como «libc-dev», un nombre genérico que purge no reconoce.
 FROM ${REGISTRO}/php:8.3-apache-bookworm AS base
 RUN set -eux; \
     apt-get update; \
@@ -20,9 +21,10 @@ RUN set -eux; \
     ldd "$(php -r 'echo ini_get("extension_dir");')"/*.so \
         | awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) { next }; gsub("^/(usr/)?", "", so); printf "*%s\n", so }' \
         | sort -u | xargs -r dpkg-query --search | cut -d: -f1 | sort -u | xargs -r apt-mark manual > /dev/null; \
-    apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false $PHPIZE_DEPS; \
+    apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false $PHPIZE_DEPS libc6-dev; \
     rm -rf /var/lib/apt/lists/*; \
     if command -v gcc; then echo "Quedó el compilador en la imagen." >&2; exit 1; fi; \
+    if dpkg -s linux-libc-dev > /dev/null 2>&1; then echo "Quedaron los encabezados del kernel en la imagen." >&2; exit 1; fi; \
     php -r 'foreach (["intl", "xmlreader", "zip", "gd", "pdo_mysql", "pdo_pgsql", "Zend OPcache"] as $e) { if (! extension_loaded($e)) { fwrite(STDERR, "Falta la extensión $e\n"); exit(1); } }'
 
 FROM base AS vendor
