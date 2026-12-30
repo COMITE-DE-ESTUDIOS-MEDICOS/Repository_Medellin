@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Spec | [spec.md](spec.md) v0.24, §4-B, §4-C y §4-D. PA-34, 35, 41, 47 y 48 resueltas |
+| Spec | [spec.md](spec.md) v0.24 (calendario: v0.31), §4-B, §4-C y §4-D. PA-34, 35, 41, 47 y 48 resueltas |
 | Tareas | [tasks-entrega-4.md](tasks-entrega-4.md) (prefijo `AWS-`) |
 | Criterios | CA-12, CA-29, CA-48, CA-49, CA-50 y CA-55 |
 | Fuente del código | DOC-40, commit `ef76bff` (rama `ensayo/aws`, sin push). **No se fusiona: se rehace** |
@@ -127,7 +127,8 @@ esté verificada.
 filas en `avisos` ni en las demás tablas que se copian, y sin que nadie haya entrado ni corrido
 comandos que escriban. `datos:copiar` lo vuelve a comprobar, pero en la ventana ya es tarde.
 
-**Cuándo corre.** Antes del corte, **a mano sobre `main`** (el jueves 31; spec v0.30). La rama de ensayo
+**Cuándo corre.** Antes del corte, **a mano sobre `main`**: el miércoles 30 en la noche con
+`AWS_SOLO_CONSTRUIR=si` y el jueves 31 hacia las 6:00 sin ella (plan de las entregas 2 y 5, §0.5). La rama de ensayo
 `ensayo/aws-4` (P4-2) ya no se publica; si el rol la admite, antes del corte se le quita. **Esta entrega no le pone el
 disparo por `push` a `main`:** lo agrega COR-08, de la entrega 5, en un solo cambio con el fin del
 despliegue al VPS, que **no se fusiona la noche del corte ni antes del lunes 4** (CA-53; P4-20). Imagen ARM64 con emulación si no
@@ -463,13 +464,13 @@ tokens de Authentik vacíos: sin un paso a mano no hay quién entre.
 - **Antes de sembrar**, en J4-7 se comprueba que desde una dirección no permitida no se entra (J4-3): la
   cuenta que se va a crear tiene una contraseña conocida.
 - Después, AWS corre **una vez, como tarea suelta**, `php artisan db:seed --force` (sin prefijo,
-  §5.1) sobre la base propia de ese ensayo (`<base_imagen>`, nunca `<base_prod>`, `<base_prod_2>` ni un destino de
-  copia). `DatabaseSeeder` no usa paquetes de desarrollo y deja el superadministrador de demostración,
+  §5.1) sobre una base aparte (`<base_imagen>`, nunca `<base_prod>`, `<base_prod_2>` ni un destino de
+  copia). Con el calendario del 31 solo se usaría después del corte, para probar las tareas (J4-8;
+  propuesta). `DatabaseSeeder` no usa paquetes de desarrollo y deja el superadministrador de demostración,
   Inclusión Social y Calle.
 - Se entra por el **formulario propio** (la entrada de emergencia del superadministrador), sin Authentik.
   La contraseña de ese usuario está escrita en el repositorio: **se cambia en la primera entrada**,
-  desde el perfil (el sistema no lo obliga con esta cuenta). `<base_imagen>` se borra el mismo jueves, en el
-  borrado de la tarde, cuando el web ya apunta a `<base_ensayo>` (plan de las entregas 2 y 5, §3.1).
+  desde el perfil (el sistema no lo obliga con esta cuenta). `<base_imagen>` se borra al terminar la prueba.
 - Lo demás, **inventado**, desde las pantallas: personas, documentos, fotos, un turno abierto y un caso
   de derivación. Los sembradores de demostración que se niegan en producción no se usan.
 - AWS-09 comprueba antes, en local, que esa orden corre dentro de la imagen.
@@ -523,7 +524,7 @@ balanceador, los candados con dos tareas y las alarmas.
 - Alarmas, canal, plazo de los registros y alerta de gasto.
 - Registros de RDS: PA-54, decidida por José (2026-12-30): apagarlos para las cuentas de Documenta; J4-10.
 
-**Cuatro bases el jueves 31** (`<base_imagen>`, `<base_ensayo>`, `<base_prod>`, `<base_prod_2>`): el web atiende
+**Tres bases el jueves 31** (`<base_ensayo>`, `<base_prod>`, `<base_prod_2>`): el web atiende
 solo una a la vez, así que no cambian las cuentas de conexiones ni los límites de 100 y 60.
 
 **Conexiones.** 20 por tarea web, unas 5 del programador y 5 a mano. Con dos tareas, 50; **durante un
@@ -544,7 +545,8 @@ cuántas tareas hay.
    primer commit lleva la spec v0.24 y los planes y tareas.
 2. A `develop` cuando José lo pida, después de PA-36 y de la entrega 3, con commit de fusión: en el
    servidor de pruebas se comprueba que nada cambió (no corre la imagen: eso se ve en AWS).
-3. Ensayo de AWS el jueves 31, con `aws.yml` a mano sobre `main` (J4-7). Necesita J4-1 a J4-6 y el paso a `main`.
+3. Miércoles 30: imagen del corte (`aws.yml` sobre `main`, solo construir). Jueves 31: ensayo único, con las
+   comprobaciones de J4-7 dentro. Necesita J4-1 a J4-6 y el paso a `main`.
 4. A `main` cuando se cumplan las **dos** condiciones que escribió Edwar (2026-12-28, **F-16**,
    `../../fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md`): DOC-35 (**PWD-01, PWD-10 y PWD-12**; las ejecuta
    Brandon y José carga las llaves, previsto del 28 al 30 de diciembre, lo comunica José) y DOC-37
@@ -560,11 +562,11 @@ Las entregas 2 y 5 siguen en `feature/doc39-entregas-2-y-5`, desde la punta de e
 | Riesgo | Qué se hace |
 |---|---|
 | `develop` → `main` sigue bloqueado al acercarse el corte | Sin `main` no hay corte. Edwar respondió (F-16): faltan las dos condiciones del §8, punto 4 |
-| El flujo de GitHub y la imagen ARM64 se prueban tarde | La imagen corre antes en local (AWS-09); primera corrida el jueves 31, con J4-1 a J4-6 |
+| El flujo de GitHub y la imagen ARM64 se prueban tarde | La imagen corre antes en local (AWS-09); primera corrida el miércoles 30, con J4-1 a J4-6 |
 | Construir ARM64 con emulación tarda mucho y gasta minutos | Runner ARM; si no, medir y decidir (P4-4) |
 | 20 procesos no alcanzan en el cambio de turno o con varios ZIP a la vez | Medir en el ensayo; sumar tareas antes que procesos (ojo con las conexiones) |
 | Durante un despliegue conviven dos versiones: una pantalla puede pedir estilos que la otra no tiene | Segundos; desplegar fuera del cambio de turno |
-| Candado o salida del programador no se comportan como se espera | Se ven en J4-7, con las tareas encendidas un rato |
+| Candado o salida del programador no se comportan como se espera | Se ven al probar las tareas después del corte, antes de encenderlas (J4-8) |
 | Fargate corta a los 30 s (máximo 120) las descargas largas al desplegar | Subir a 120 y desplegar fuera de las horas de reportes |
 | Una migración incompatible se aplica sola con un `push` a `main` | P4-22: `AWS_SOLO_CONSTRUIR=si` antes de fusionar y desplegar a mano (§4.1) |
 | Un aviso de versión en la base de producción antes de copiar detiene el corte | Anuncio apagado hasta después de la copia (§4) y destino vacío en la lista previa |

@@ -63,6 +63,8 @@ tarea traiga otro valor, la imagen los reemplaza.
 | `REPOSITORIO_DISCO` | `s3`. Con otro valor la tarea no arranca: el disco del contenedor se pierde |
 | `S3_BUCKET` (o `AWS_BUCKET`) | El bucket de archivos |
 | `AWS_REGION` (o `AWS_DEFAULT_REGION`) | La región del bucket |
+| `APP_TIMEZONE` | `America/Bogota`, y la imagen la pone si falta. **Tiene que ser la misma de producción en el VPS** (PA-12; se lee con `config:show app.timezone`, [MUDANZA-AWS.md](MUDANZA-AWS.md) §2.4) |
+| `APP_LOCALE` | `es`; la imagen lo pone si falta |
 | `APP_MAINTENANCE_DRIVER` | `cache` |
 | `APP_MAINTENANCE_STORE` | `database`, para que el mantenimiento valga en todos los contenedores |
 | `CACHE_STORE` | `database`: la caché compartida de la que cuelgan los candados de las tareas y el límite de la vía pública |
@@ -73,7 +75,7 @@ tarea traiga otro valor, la imagen los reemplaza.
 | `AUTHENTIK_BASE_URL`, `AUTHENTIK_CLIENT_ID`, `AUTHENTIK_REDIRECT_URI`, `AUTHENTIK_GRUPO_ID` | Ingreso con Authentik |
 
 `DB_CONNECTION` no se pone: la imagen usa `pgsql`. Solo la tarea que compara contra el clon lo pone en
-`mariadb`. `APP_TIMEZONE` y `APP_LOCALE` ya vienen con la hora de Bogotá y el español.
+`mariadb`.
 
 ### 2.4 Solo en el programador
 
@@ -104,7 +106,7 @@ de AWS por OIDC.
 | `AWS_URL_PUBLICA` | La dirección del sitio, para pedir `/health` al terminar. **Sin poner en el ensayo** (la entrada no es pública). En producción, **sin poner hasta que el DNS apunte a AWS** (antes, `/health` contestaría el VPS; la dirección propia del balanceador no sirve: certificado de otro nombre, o una redirección que cuenta como bien); después, `https://<dominio>` ([MUDANZA-AWS.md](MUDANZA-AWS.md) §2.6, 00:00) | No |
 | `AWS_RUNNER` | `ubuntu-latest` si el plan de GitHub no da runner ARM (construye con emulación, más lento) | No |
 | `AWS_ANUNCIAR_VERSION` | `si` para que cada despliegue anuncie la versión. **Sin poner hasta que la copia del corte esté verificada** (ver §9) | No |
-| `AWS_SOLO_CONSTRUIR` | `si` **solo para una migración incompatible** (§10): el flujo construye, sube y revisa la imagen y termina ahí, sin registrar definiciones, migrar, tocar los servicios ni anunciar. Se quita al terminar. Solo admite vacío (sin poner), `si` o `no`, sin distinguir mayúsculas: cualquier otro valor detiene el flujo antes de construir | No |
+| `AWS_SOLO_CONSTRUIR` | `si` para una migración incompatible (§10) y el miércoles 30 en la noche, para dejar la imagen del corte sin desplegar ([MUDANZA-AWS.md](MUDANZA-AWS.md) §2.4): el flujo construye, sube y revisa la imagen y termina ahí, sin registrar definiciones, migrar, tocar los servicios ni anunciar. Se quita al terminar. Solo admite vacío (sin poner), `si` o `no`, sin distinguir mayúsculas: cualquier otro valor detiene el flujo antes de construir | No |
 
 **Cuándo corre:** al publicar la rama `ensayo/aws-4` o a mano. El botón de «a mano» solo aparece en GitHub
 cuando el archivo del flujo ya está en la rama principal. **No corre por `main`:** ese disparo llega con la
@@ -201,8 +203,8 @@ El rol de ejecución de ECS (distinto) baja la imagen, escribe los registros y l
 - **Parada:** Fargate corta a los 30 s; se puede subir a 120. Desplegar fuera del cambio de turno y de las
   horas de reportes.
 - **Entrada en los ensayos:** solo las direcciones de quien prueba, con base y bucket de ensayo.
-- **DNS:** lo administra José en Hostinger: validación del certificado, subdominio del ensayo y el cambio
-  del corte.
+- **DNS:** lo administra José en Hostinger: validación del certificado y el cambio del corte (el
+  subdominio del ensayo no se usa; José, 2026-12-30).
 - **Red:** la tarea sale hacia S3 y Authentik.
 - **Imágenes:** registro con etiquetas que no se sobrescriben e Inspector activado.
 - **Bucket:** privado, cifrado, con versiones y sin borrado automático; el de ensayo, aparte.
@@ -463,15 +465,20 @@ Volver a la revisión anterior necesita que su imagen siga en el registro.
 
 ## 11. El ensayo de la imagen
 
-Sin datos reales, con `APP_KEY` propia, los dos tokens de Authentik vacíos, y sin `AWS_URL_PUBLICA` ni
-`AWS_ANUNCIAR_VERSION`.
+Desde el plan de José del 2026-12-30 queda **dentro del ensayo del jueves 31** ([MUDANZA-AWS.md](MUDANZA-AWS.md)
+§1.6): sobre `<base_ensayo>`, que lleva la copia real, con datos inventados creados encima, **sin sembrar nada** y
+con el programador en 0.
+
+Las tareas programadas se prueban **después del corte y antes de encenderlas**, nunca sobre producción. **Propuesta,
+pendiente de José:** así, con `APP_KEY` propia, los dos tokens de Authentik vacíos y sin `AWS_URL_PUBLICA` ni
+`AWS_ANUNCIAR_VERSION`:
 
 1. **Antes de sembrar**, comprobar que desde una dirección no permitida no se entra. Si entra, no se siembra.
-2. Una sola vez, como tarea suelta, `php artisan db:seed --force` sobre la base propia del ensayo
-   `<base_imagen>`. **Nunca** sobre la base de producción ni sobre un destino de copia.
+2. Una sola vez, como tarea suelta, `php artisan db:seed --force` sobre una base propia, `<base_imagen>`.
+   **Nunca** sobre la base de producción ni sobre un destino de copia.
 3. Entrar por el formulario propio y **cambiar la contraseña en esa primera entrada**, desde el perfil (la
    de fábrica está escrita en el repositorio y el sistema no obliga a cambiarla).
-4. Crear a mano los datos inventados. Al terminar el ensayo, la base se borra.
+4. Crear a mano los datos inventados. Al terminar, la base se borra.
 5. Las tareas programadas se encienden un rato y vigiladas, con datos de demostración o inventados,
    **nunca con la copia real** (CA-51).
 

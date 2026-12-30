@@ -11,7 +11,8 @@ Entre una pasada y otra, lo que entró en el día está solo en el VPS.
 > **Instalar esto en el VPS lo hace José, con una autorización aparte.** Tener estos archivos en el
 > servidor no instala ni programa nada. **La copia del guion se instala el jueves 31 de diciembre** y la
 > pasada se corre a mano ese día y en la ventana del corte. **La línea de cron no se pone antes del corte**
-> (José, 2026-12-30; PA-43).
+> (José, 2026-12-30; PA-43). **Propuesta, pendiente de José:** instalarla y correr la primera pasada ya el
+> miércoles 30 en la noche ([MUDANZA-AWS.md](MUDANZA-AWS.md) §2.4).
 
 No se usa el cron de Documenta (`schedule:run`): sigue apagado. La pasada tiene su propia línea.
 
