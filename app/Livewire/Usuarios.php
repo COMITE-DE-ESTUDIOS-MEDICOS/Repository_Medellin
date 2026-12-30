@@ -37,7 +37,8 @@ class Usuarios extends Component implements HasActions, HasSchemas, HasTable
     use InteractsWithSchemas;
     use InteractsWithTable;
 
-    public function mount(): void
+    /** En boot() y no en mount(): cubre también cada búsqueda, filtro o página, que son solicitudes nuevas. */
+    public function boot(): void
     {
         abort_unless(app(ContextoDependencia::class)->puedeGestionar(), 403, 'No tienes permiso para gestionar usuarios.');
     }

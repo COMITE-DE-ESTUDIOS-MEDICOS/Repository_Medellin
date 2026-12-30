@@ -16,6 +16,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Livewire\Component;
 
@@ -29,6 +30,12 @@ class EnTurno extends Component implements HasActions, HasSchemas, HasTable
     use InteractsWithActions;
     use InteractsWithSchemas;
     use InteractsWithTable;
+
+    /** Cubre cada clic de la tabla, que no pasa por el controlador de la página. */
+    public function boot(): void
+    {
+        abort_unless(Gate::allows('viewAny', Marcacion::class), 403, 'No tienes permiso para ver quién está en turno.');
+    }
 
     public function table(Table $table): Table
     {

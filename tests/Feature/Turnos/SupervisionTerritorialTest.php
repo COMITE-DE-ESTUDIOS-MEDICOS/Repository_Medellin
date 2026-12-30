@@ -119,6 +119,28 @@ class SupervisionTerritorialTest extends TestCase
         $this->assertDatabaseHas('auditorias', ['accion' => 'supervision.registrada', 'auditable_id' => $s->id]);
     }
 
+    public function test_la_hora_de_la_visita_sale_en_24_horas_y_conserva_lo_escrito(): void
+    {
+        $url = route('supervision.enlace', ['token' => $this->token]);
+        // Un <input type="time"> solo acepta HH:MM: con otro formato el navegador lo deja vacío.
+        $campo = function () use ($url): string {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, preg_match('/name="hora_visita"[^>]*?value="([^"]*)"/s', $html, $valor));
+
+            return $valor[1];
+        };
+
+        foreach (['17:09', '08:05'] as $hora) {
+            Carbon::setTestNow(Carbon::today()->setTimeFromTimeString($hora));
+            $this->assertSame($hora, $campo());
+        }
+
+        Carbon::setTestNow(Carbon::today()->setTime(11, 0));
+        $this->from($url)->post(route('supervision.registrar', ['token' => $this->token]), $this->datos(['descripcion_punto' => '']))
+            ->assertRedirect($url)->assertSessionHasErrors('descripcion_punto');
+        $this->assertSame('10:15', $campo());
+    }
+
     public function test_ca02_solo_el_cargo_que_supervisa(): void
     {
         $this->postJson(route('supervision.cedula', ['token' => $this->token]), ['cedula' => '2001'])

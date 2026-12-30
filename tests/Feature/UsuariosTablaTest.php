@@ -12,13 +12,16 @@ use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use Tests\SolicitudesDeLivewire;
 use Tests\TestCase;
 
 /** La lista de usuarios con la tabla de Filament: buscar, aislar por dependencia y revocar con rangos. */
 class UsuariosTablaTest extends TestCase
 {
     use RefreshDatabase;
+    use SolicitudesDeLivewire;
 
     private Dependencia $dependencia;
 
@@ -121,6 +124,82 @@ class UsuariosTablaTest extends TestCase
         Livewire::test(Usuarios::class)
             ->callAction(TestAction::make('sincronizar')->table($ana))
             ->assertNotified(Notification::make()->title('Authentik: no se pudo sincronizar.')->body('El token no tiene permiso en Authentik.')->danger());
+    }
+
+    private function personaReservada(Dependencia $dependencia): User
+    {
+        $ana = $this->usuarioCon(RolDependencia::Edicion, $dependencia);
+        $ana->update(['name' => 'Ana Reservada', 'documento' => '1017234567']);
+
+        return $ana;
+    }
+
+    private function assertNegadaSinDatos(TestResponse $respuesta): void
+    {
+        $respuesta->assertForbidden()->assertDontSee('Ana Reservada')->assertDontSee('1017234567');
+    }
+
+    public function test_quien_baja_de_rol_con_la_tabla_abierta_recibe_403_sin_datos(): void
+    {
+        $this->personaReservada($this->dependencia);
+
+        foreach ([RolDependencia::Edicion, RolDependencia::Lectura] as $rol) {
+            $persona = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
+            $estado = $this->estadoDeLaPagina($persona, route('admin.usuarios.index'), 'usuarios');
+
+            // Con permiso, la misma solicitud sí trae la fila: el 403 de abajo no es por otra cosa.
+            $this->actualizarTabla($persona, $estado, 'Reservada')->assertOk()->assertSee('Ana Reservada');
+
+            $this->darRol($persona, $rol, $this->dependencia);
+
+            $this->assertNegadaSinDatos($this->actualizarTabla($persona, $estado, 'Reservada'));
+        }
+    }
+
+    public function test_quien_pierde_la_dependencia_con_la_tabla_abierta_recibe_403_sin_datos(): void
+    {
+        // Le queda otra dependencia donde solo lee: el sistema lo pasa a esa.
+        $otra = Dependencia::factory()->create();
+        $this->personaReservada($otra);
+        $persona = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
+        $this->darRol($persona, RolDependencia::Lectura, $otra);
+        $this->withSession(['dependencia_id' => $this->dependencia->id]);
+        $estado = $this->estadoDeLaPagina($persona, route('admin.usuarios.index'), 'usuarios');
+
+        $persona->dependencias()->detach($this->dependencia->id);
+
+        $this->assertNegadaSinDatos($this->actualizarTabla($persona, $estado, 'Reservada'));
+    }
+
+    public function test_el_estado_de_la_tabla_de_otra_persona_no_sirve_sin_permiso(): void
+    {
+        $this->personaReservada($this->dependencia);
+        $estado = $this->estadoDeLaPagina($this->usuarioCon(RolDependencia::Administracion, $this->dependencia), route('admin.usuarios.index'), 'usuarios');
+
+        foreach ([RolDependencia::Edicion, RolDependencia::Lectura] as $rol) {
+            $this->assertNegadaSinDatos($this->actualizarTabla($this->usuarioCon($rol, $this->dependencia), $estado, 'Reservada'));
+        }
+    }
+
+    public function test_quien_tiene_permiso_sigue_buscando_y_paginando(): void
+    {
+        $coordinador = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
+        $coordinador->update(['name' => 'Zulma Coordinadora']);
+        for ($i = 10; $i < 22; $i++) {
+            $this->usuarioCon(RolDependencia::Edicion, $this->dependencia)->update(['name' => "Persona {$i}"]);
+        }
+        $ultima = User::where('name', 'Persona 21')->sole();
+        $this->como($coordinador);
+
+        Livewire::test(Usuarios::class)
+            ->assertCanNotSeeTableRecords([$ultima])
+            ->call('gotoPage', 2)
+            ->assertOk()
+            ->assertCanSeeTableRecords([$ultima, $coordinador])
+            ->searchTable('Persona 21')
+            ->assertOk()
+            ->assertCanSeeTableRecords([$ultima])
+            ->assertCanNotSeeTableRecords([$coordinador]);
     }
 
     public function test_edicion_no_entra(): void
