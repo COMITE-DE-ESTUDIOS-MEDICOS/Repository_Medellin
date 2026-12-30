@@ -44,7 +44,7 @@ fechas relativas de más abajo.** Las horas son de Colombia.
 
 | Día | Qué, en orden | Quién | Antes tiene que estar | Si no está |
 |---|---|---|---|---|
-| **Mié 30** | DOC-35 y DOC-37 cerradas. J25-28: firmar y llevar la aceptación de las altas (§0.5). J25-2, J25-3. J25-10: J4-1 a J4-6. Mirar y bajar el tiempo de vida del DNS. **Noche:** sin bases temporales (PA-52), snapshot (J25-15), `develop` a `main` (J25-16), comprobar el despliegue y `down` y `up` (J25-13) con ese snapshot (PA-53). **Esta noche no se anuncia versión por la campana** (§10) | José, AWS; DOC-35 y 37, quien las lleva | Las dos condiciones de F-16; snapshot visible; la línea firmada en `develop` | Sin F-16 o sin snapshot no se fusiona, y no hay corte el 1. Si el despliegue falla, J25-13 pasa al jueves en la noche |
+| **Mié 30** | DOC-35 y DOC-37 cerradas. J25-28: la rama de la aceptación, con las 27 líneas firmadas por José, el arreglo del `Dockerfile` y el `CHANGELOG` (§0.5). J25-2, J25-3. J25-10: J4-1 a J4-6. Mirar y bajar el tiempo de vida del DNS. **Noche:** sin bases temporales (PA-52), snapshot (J25-15), `develop` a `main` (J25-16), comprobar el despliegue y `down` y `up` (J25-13) con ese snapshot (PA-53). **Esta noche se anuncia la versión por la campana** (§0.1 bis). Orden de los PR a `develop`: primero `feature/doc39-decisiones-del-30`, último `feature/doc39-vulnerabilidades-aceptadas` | José, AWS; DOC-35 y 37, quien las lleva | Las dos condiciones de F-16; snapshot visible; la línea firmada en `develop` | Sin F-16 o sin snapshot no se fusiona, y no hay corte el 1. Si el despliegue falla, J25-13 pasa al jueves en la noche |
 | **Jue 31, mañana** | `aws.yml` a mano sobre `main`: **la imagen del corte** (§0.1 bis). Ensayo de la imagen sin datos reales (J4-7, J25-11), que siembra en `<base_imagen>`. `<base_prod>` y `<base_prod_2>` migradas aparte y vacías; `<base_ensayo>` migrada y vacía para la tarde. Instalar y correr la pasada (J25-19). J4-10 (PA-54). Aviso del mantenimiento por la campana (CA-17) | José y AWS | Lo de AWS de §0.6; la lista de aceptadas en `main` | Sin imagen revisada no hay ensayo ni corte |
 | **Jue 31, mediodía** | Respaldo semanal del proveedor: **ninguna base temporal mientras corre** (hora y duración exactas sin confirmar). Fotos reales al bucket de pruebas | AWS y José | La pasada terminada | §0.2 |
 | **Jue 31, tarde** | Ensayo real único con las dos vueltas atrás (J25-12) y borrado | José y AWS | §0.2 | El corte se mueve, sin fecha |
@@ -75,6 +75,15 @@ anterior. Por eso, después del flujo **nada entra a `main`**. Después del borr
 **Qué número esperar.** `N` cuenta **todas las fusiones desde `v2.0`**, también las internas de `develop`.
 Simulado el 2026-12-30: `v2.35` si `develop` (`ef08a0f`) se fusiona tal como está, y uno más por cada PR que
 entre antes. No se espera `v2.8`. El cálculo no se cambia aquí (es DOC-38).
+
+**El aviso de versión de esta noche** (José, 2026-12-30). La sección va en `CHANGELOG.md`, en el último PR a
+`develop` (la rama de la aceptación). Con los dos PR de hoy (documentos y aceptación), `bin/deploy.sh`
+calculará **`v2.37`**. Leído en `bin/deploy.sh`, `routes/console.php` y `app/Services/Avisos.php`: tras
+desplegar `main` corre `php artisan avisos:version`, que busca un título `## v2.37` **exacto** (puede seguir
+texto tras un espacio). **Si el título no es ese número, no sale aviso y no hay error** (el registro del
+despliegue dice «Nada que anunciar»; además, un fallo de la orden no tumba el despliegue). **Si entra otro
+PR a `develop`, el número se corrige antes de fusionar a `main`.** En pruebas (`-beta`) no sale aviso. En
+AWS, `AWS_ANUNCIAR_VERSION` sigue sin poner: el aviso ya habrá salido del VPS y viaja con la copia.
 
 **Si ya existe una imagen del commit de `main` construida desde otra rama**, el flujo no la reconstruye y
 puede decir beta: AWS la borra antes, con el web en 0.
@@ -116,7 +125,8 @@ decidió José; la excepción no la nombró.
 - [ ] Informe del jueves: «Todo coincide», `archivos:verificar`, CA-05, 06, 08, 13, 14, las dos vueltas y la
   duración de la copia.
 - [ ] Borrado con su constancia.
-- [ ] CA-49: la imagen del corte sin nada sin aceptar.
+- [ ] CA-49: la imagen del corte sin nada sin aceptar. **AWS relee la lista de Inspector el viernes al mediodía**
+  y otra vez a las 22:45.
 - [ ] La ventana medida cabe en la franja.
 - [ ] PA-26, PA-55, PA-56, PA-57, PA-09 y PA-12: respondidas, o se anota que se decide sin ellas.
 - [ ] Coordinación confirmada.
@@ -161,17 +171,23 @@ repetirse en la ventana (CAL-36).
 Leído en `aws.yml` y `bin/revisar-vulnerabilidades.php`: **toda alta o crítica sin línea firmada detiene el
 flujo antes de migrar**, también las de `composer audit` (paquetes que van a la imagen).
 
-**Al 2026-12-30:** `composer audit` sale sin avisos con el `composer.lock` de `develop`. En la imagen quedan
-`krb5`, `sqlite3` y **dos críticas de Perl, sin aceptar**. CA-49 no cambia: las críticas piden a José y además
-a Edwar. **Mientras estén sin atender o sin las firmas, el flujo del jueves se detiene** y no hay imagen del
-corte.
+**La lista de AWS** (2026-12-30, 10:55 a. m.; imagen `revision-ef08a0f`): **2 críticas de `perl` y 25 altas**
+(`perl` 1, `krb5` 11, `sqlite3` 6, `openssl` 4, `glibc` 3), todas sin arreglo en Debian 12; Composer, 0
+avisos. José firma **sus 27 líneas** (las 2 críticas y las 25 altas) con fecha del 30. **Las 2 líneas de Edwar
+esperan su respuesta escrita** y no se escriben sin ella; si a las 3 p. m. no está, José dirá si se cambia la
+regla. Mientras CA-49 no cambie, **sin las de Edwar el flujo del jueves se detiene** y no hay imagen del corte.
 
-**La aceptación va en su propia rama,** `feature/doc39-vulnerabilidades-aceptadas` (José, 2026-12-30): tiene
-que estar en `main` antes del flujo del jueves. Camino (J25-28): con las líneas firmadas, PR a `develop`
-antes de J25-16; llega a `main` con esa fusión. Si la firma llega después, es otra fusión a `main`, por el
-camino de abajo. **Si esta noche no se puede fusionar `develop` (F-16 sin cumplir), la línea no llega por ese
-camino:** `develop` ya trae DOC-35 y DOC-37, y llevarla sola desde `main` saltaría pruebas (constitución
-VIII). No se decide aquí (§10).
+**`linux-libc-dev`:** la imagen todavía trae los encabezados del kernel. José pidió quitarlo esta noche en el
+`Dockerfile`, en la misma rama. **Está en construcción y revisión: no está hecho.** Si no se quita, Inspector
+puede sumarle altas y críticas un día después (pasó en `ensayo-3`).
+
+**La aceptación va en su propia rama,** `feature/doc39-vulnerabilidades-aceptadas` (José, 2026-12-30): lleva
+las líneas, el arreglo del `Dockerfile` y el `CHANGELOG`, y tiene que estar en `main` antes del flujo del
+jueves. Camino (J25-28): es el **último PR** a `develop` antes de J25-16 (el primero,
+`feature/doc39-decisiones-del-30`); llega a `main` con esa fusión. Si la firma llega después, es otra fusión
+a `main`, por el camino de abajo. **Si esta noche no se puede fusionar `develop` (F-16 sin cumplir), no llega
+por ese camino:** `develop` ya trae DOC-35 y DOC-37, y llevarla sola desde `main` saltaría pruebas
+(constitución VIII). No se decide aquí (§10).
 
 **Si el flujo muestra otra alta,** el mismo jueves:
 
@@ -193,7 +209,8 @@ Después del borrado del jueves, la última revisión del web y la del programad
 
 - [ ] **Bloquea.** DOC-35 (PWD-01, 10 y 12; las llaves en cada `.env`) y DOC-37 cerradas.
 - [ ] **Bloquea.** Ver en pruebas las entregas 4, 2 y 5 y los PR 128 a 130 (`ef08a0f`).
-- [ ] **Bloquea (jueves).** Las altas y las dos críticas de Perl atendidas o firmadas (J25-28, §0.5).
+- [ ] **Bloquea (jueves).** Firmar las 27 líneas y tener la respuesta escrita de Edwar para las 2 suyas (a las 3 p. m.,
+  decidir si no está); el arreglo del `Dockerfile` y el `CHANGELOG` con el número exacto (J25-28, §0.1 bis y §0.5).
 - [ ] **Bloquea (jueves).** PA-12, zona horaria de la aplicación (J25-2).
 - [ ] **Bloquea.** Snapshot visible antes de fusionar, sin bases temporales con datos reales.
 - [ ] La noche, comprobado el despliegue: `down` y `up` (J25-13).
@@ -569,12 +586,11 @@ no se logra antes de la 1:00 a. m., se vuelve (§5.1). Antes del mantenimiento s
 | **CA-49** | Ninguna vulnerabilidad alta o crítica de la imagen sin atender o sin aceptar por escrito (Inspector). Las altas las acepta José, con razón y fecha; las críticas, además Edwar | Antes del flujo del jueves (se detiene sin eso), en la lista previa de las 22:45 y en la decisión de las 23:45 | El flujo no migra ni despliega; no se abre |
 | **PA-37** | **La decidió José** (2026-12-30): unos US$138 al mes de gasto de Documenta, con balanceador propio; conexiones, 100 en producción y 60 en ensayo. **Sin decir:** alerta de gasto, ventanas de mantenimiento y cómo se restaura una base sin tocar la de PQRSD (CA-50) | Los límites, en J4-4 (J25-10) | Lo que falta se anota antes de abrir; lo decide José |
 
-**Lo que ya se sabe (2026-12-28).** Inspector dio en la imagen del ensayo 3 **0 críticas y 20 altas, todas
-de paquetes de Debian sin arreglo publicado**: `krb5` 11, `sqlite3` 6, `git` 2 y `liberror-perl` 1. La de
-producción no trae `git` ni `liberror-perl`; **sí `krb5` y `sqlite3`**, así que se espera que el flujo se
-detenga hasta que se acepten. José las aceptará por escrito cuando salga la lista de la imagen de
-producción (spec 0.26); **todavía no están aceptadas**, y las dos críticas de Perl tampoco (§0.5). La cifra de la imagen de producción la da Inspector sobre ella (J4-7),
-no se copia de la del ensayo. La aceptación es una línea por identificador en
+**Lo que ya se sabe (2026-12-30).** En la imagen `revision-ef08a0f`, construida solo para revisarla, Inspector
+da **2 críticas y 25 altas** sin arreglo en Debian 12 (§0.5); Composer, 0 avisos. José firma sus 27 líneas;
+**las 2 de Edwar no están** y sin ellas las críticas no quedan aceptadas. La imagen que se despliega es la que
+construya el flujo del jueves: manda lo que Inspector diga de ella, y la lista puede crecer cualquier día.
+La aceptación es una línea por identificador en
 `docker/produccion/vulnerabilidades-aceptadas.txt`, que escribe quien firma o con su respuesta escrita.
 **Va dentro del commit:** tiene que estar en `main` antes de correr el flujo del día anterior. Las de la imagen de
 producción van en su propia rama, con el camino de §0.5 (José, 2026-12-30).
@@ -647,7 +663,7 @@ reemplazan por los del ensayo del jueves.** Todas las horas son de Colombia; el 
 | Antes de las 22:15 | José, en el panel del proveedor | Snapshot manual del VPS sacado y **visible en la lista** (J25-23), sin bases temporales creadas (PA-52) | No se empieza |
 | 22:15 | AWS (quien administra, a orden de José) | **Pasar el servicio de ensayo a producción:** `<base_prod>`, bucket real, `APP_URL=https://<dominio>`, secretos de producción, balanceador con `/up`, programador en cero. La imagen ya es la del commit de `main`. En la ventana no se corre el flujo. **En pasos separados (§4.3 bis):** web en 0, revisión nueva y comprobar un solo despliegue. **Comprobar que el secreto `COPIA_DB_PASSWORD` está puesto, sin mostrar su valor.** **Todavía no se sube** | No se empieza |
 | 22:30 | AWS (quien administra, con José) | Con el web en 0, `php artisan down --secret=<palabra>` en una tarea suelta de la revisión nueva, **antes de que nadie pueda entrar**. **Después, en otro paso, subir a una tarea** (§4.3 bis) | No se sube ni se empieza. Con una segunda tarea, detener todo |
-| 22:45 | José y AWS | Lista previa: sin despliegues ni pasada en marcha, puente listo y **destino vacío** (`avisos` incluida); `AWS_ANUNCIAR_VERSION` sin poner; nadie ha entrado ni corrido comandos que escriban (J4-9); en AWS corre el commit de `main`; **CA-49:** Inspector de esa imagen sin altas ni críticas sin aceptar (lo nuevo, con la regla de la noche, §4.2 bis); **PA-37** escrita | Sin CA-49 o PA-37, no se empieza. Destino con datos: `<base_prod_2>`, **repitiendo desde las 22:15**; si tampoco está vacía, no se empieza |
+| 22:45 | José y AWS | Lista previa: sin despliegues ni pasada en marcha, puente listo y **destino vacío** (`avisos` incluida); `AWS_ANUNCIAR_VERSION` sin poner; nadie ha entrado ni corrido comandos que escriban (J4-9); en AWS corre el commit de `main`; **CA-49:** AWS relee la lista (como al mediodía) e Inspector de esa imagen sin altas ni críticas sin aceptar (lo nuevo, con la regla de la noche, §4.2 bis); **PA-37** escrita | Sin CA-49 o PA-37, no se empieza. Destino con datos: `<base_prod_2>`, **repitiendo desde las 22:15**; si tampoco está vacía, no se empieza |
 | 23:00 | VPS (José) | **Antes del `down`, que no haya un despliegue en curso** (GitHub: ningún «Desplegar» corriendo ni en cola; VPS: `pgrep -af bin/deploy.sh` sin salida): la marca solo se mira al arrancar y uno en marcha reabriría el sitio. `php artisan down --retry=60`, sin `--secret`. **Ya en mantenimiento, poner la marca** (`/etc/documenta/no-desplegar`) **y comprobarlo otra vez**; si apareció uno, esperar a que termine y repetir el `down`. Apagar el cron de la pasada, si está instalado, y confirmar que el de Documenta sigue apagado. Esperar a que terminen las peticiones abiertas | §5.1 |
 | 23:02 | VPS (José) | Conteos y últimas fechas del origen (CA-18) y respaldo (§5.3) | §5.1 |
 | 23:03 | VPS (José) | **Última pasada** de archivos, a mano como `root` (PA-43), en paralelo con la copia | Repetir; si no termina, §5.1 |
@@ -934,7 +950,7 @@ de la entrega 4; COR-08 aparte, en `feature/doc39-cor08-main-aws`, que **no se f
 | Horas corridas | PA-12 antes del ensayo; CA-05 a ojo en el ensayo; en el corte, una marcación y una auditoría, además de `datos:copiar` (CA-54) |
 | ECS enciende una tarea de la revisión anterior | §4.3 bis |
 | El flujo del día anterior no deja claro si desplegó | §4.2 ter: comprobar la etiqueta de la imagen, sea cual sea el color |
-| Altas sin arreglo detienen el flujo o la apertura | §4.2 bis: aceptarlas antes del commit final de `main`; mirar Inspector otra vez a las 22:45; regla de la noche en §4.2 bis |
+| Altas sin arreglo detienen el flujo o la apertura | §4.2 bis: aceptarlas antes del commit final de `main`; AWS relee la lista el viernes al mediodía y a las 22:45; regla de la noche en §4.2 bis |
 | El snapshot manual tarda o no aparece en la lista | Sacarlo con tiempo esa tarde; sin verlo, no se toca producción |
 | Tres cambios la misma noche | Dos puntos de decisión y cada verificación por separado |
 
@@ -958,7 +974,7 @@ el jueves 31.** Lo demás se le preguntó y sigue abierto.
 | COR-04 (suite en GitHub) | Edwar |
 | PA-12: zona horaria de la aplicación (**bloquea el ensayo del jueves**); PA-09 y CA-26; DOC-32 PA-18 | Sin respuesta |
 | Las dos enmiendas de la constitución (§11) | Sin respuesta |
-| CA-49: las altas y las dos críticas de Perl, sin aceptar. José preguntó cómo anotar honestamente que decide él: espera respuesta | José |
+| CA-49: las 2 líneas de Edwar para las críticas de `perl`; si a las 3 p. m. no está su respuesta escrita, si se cambia la regla | José |
 | **PA-55:** alta nueva de la aplicación sin arreglo, o del sistema base con arreglo, la noche del corte. Mientras tanto, no se abre | José |
 | Propuesta: probar el viernes 1, antes de las 22:15, el puente, el túnel y el usuario de solo lectura del corte con `migrate:status` (§4.2) | José |
 | Si esta noche no se cumple F-16: cómo llega a `main` la aceptación de las altas (§0.5) | José |
@@ -967,7 +983,7 @@ el jueves 31.** Lo demás se le preguntó y sigue abierto.
 | Si la prueba del viernes 1 (que no corre los `rm`) basta para quitar el «sin probar» de §2.9 | José |
 | Si el `down` y `up` tampoco se puede el jueves en la noche (CA-19 lo pide antes del corte) | José |
 | Si el jueves hacen falta a la vez el `down` y `up` y otra fusión a `main`: ¿un snapshot o dos? | José |
-| La constitución (VI) pide anunciar lo visible y esta noche José decide no anunciar versión (CAL-37): choque, se anota (con el `CHANGELOG` en «Sin publicar» no sale aviso) | José |
+| El aviso de versión de esta noche sale solo si el título del `CHANGELOG` es el número exacto (§0.1 bis): se recalcula antes de fusionar a `main` | José |
 | J4-7, paso 3: ¿se vuelve de la imagen `revision-ef08a0f` a la de `main` en el ensayo? Es **propuesta** (`tasks-entrega-4.md`); AWS la construyó solo para que Inspector la revise | José y AWS |
 | Cuánto tarda la pasada corta del jueves (desde el 26-dic): sin medir | José |
 | **PA-56:** quién comprueba antes del corte lo que CA-27 pide sobre componentes. Condición para fijar la fecha | José |

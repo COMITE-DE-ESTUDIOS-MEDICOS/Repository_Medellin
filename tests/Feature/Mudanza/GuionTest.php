@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Mudanza;
 
+use App\Services\Avisos;
 use Tests\TestCase;
 
 /**
@@ -113,6 +114,7 @@ class GuionTest extends TestCase
             'git diff --name-only origin/main...origin/develop -- database/migrations',
             'git rev-list --count --merges origin/main origin/develop --not v2.0',
             'git show origin/develop:docker/produccion/vulnerabilidades-aceptadas.txt',
+            'git show origin/develop:CHANGELOG.md | grep -E -A3 "^##[[:space:]]+v2\\.$(($(git rev-list --count --merges origin/main origin/develop --not v2.0)+1))([[:space:]]|\\$)"',
             'mariadb -e "SHOW DATABASES LIKE \'documenta%\'"',
             'pgrep -l \'mysqldump|mariadb-dump|mariadb-backup|mariabackup\'',
             'cd <ruta>',
@@ -1214,7 +1216,7 @@ class GuionTest extends TestCase
         foreach ([
             'el PR de `feature/doc39-vulnerabilidades-aceptadas`, con la firma de José, fusionado en `develop`',
             'git show origin/develop:docker/produccion/vulnerabilidades-aceptadas.txt',
-            'las líneas que firmó José, **sin `#` delante**',
+            'las 27 líneas que firma José (2 críticas de `perl` y 25 altas), **sin `#` delante**',
             '**Si no están,** no se detiene el paso a `main`; pero el jueves el flujo de AWS se detiene, y la línea necesita otra fusión a `main` con su propio snapshot. Decide José si espera.',
         ] as $frase) {
             $donde = strpos($noche, $frase);
@@ -1375,6 +1377,39 @@ class GuionTest extends TestCase
         $archivos = preg_replace('/\s+/', ' ', file_get_contents(base_path('docs/ARCHIVOS-S3.md')));
         $this->assertStringContainsString('9. **Antes del corte no se pone la línea de cron**', $archivos);
         $this->assertStringNotContainsString('Añadir la línea de cron', $archivos);
+    }
+
+    public function test_ca19_el_miercoles_el_titulo_del_changelog_es_el_de_la_version(): void
+    {
+        $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.4 '));
+        $antes = strpos($noche, 'Fusionar `develop` a `main`');
+        foreach (['git show origin/develop:CHANGELOG.md', '**Si no sale nada, no se fusiona**', '**suma uno** al número'] as $frase) {
+            $donde = strpos($noche, $frase);
+            $this->assertNotFalse($donde, $frase);
+            $this->assertLessThan($antes, $donde, $frase);
+        }
+        $this->assertMatchesRegularExpression('/\*\*Si dice «Nada que anunciar para v2\.N\.»\*\*.*\*\*No es motivo para cerrar el sitio:\*\*/u', $noche);
+
+        // Los mensajes son los de la orden, y el título que busca el guion es el que anuncia `Avisos`.
+        $orden = file_get_contents(base_path('routes/console.php'));
+        $this->assertStringContainsString('"Aviso de {$version} enviado a {$aviso->destinatarios} personas."', $orden);
+        $this->assertStringContainsString('"Nada que anunciar para {$version}."', $orden);
+        $this->assertStringContainsString('==> Aviso de versión', file_get_contents(base_path('bin/deploy.sh')));
+
+        $busca = current(preg_grep('/CHANGELOG/', $this->lineas('### 2.4 ')));
+        $this->assertStringContainsString('"^##[[:space:]]+v2\.', $busca);
+        $this->assertStringContainsString('([[:space:]]|\$)"', $busca);
+        $avisos = new Avisos;
+        $this->assertNotNull($avisos->seccionDe('v2.35', "## v2.35 — corte\n\n- algo\n"));
+        foreach (['## v2.350', '## v2.35:', '### v2.35', '## Sin publicar'] as $titulo) {
+            $this->assertNull($avisos->seccionDe('v2.35', "{$titulo}\n\n- algo\n"), $titulo);
+        }
+    }
+
+    public function test_ca49_la_lista_de_inspector_se_vuelve_a_leer_al_mediodia_y_a_las_2245(): void
+    {
+        $this->assertMatchesRegularExpression('/^\| Vie 1, al mediodía \|.*AWS vuelve a leer la lista de Inspector/m', $this->seccion('### 2.5 '));
+        $this->assertStringContainsString('AWS vuelve a leer ahora la lista de Inspector', preg_replace('/\s+/', ' ', $this->seccion('#### 22:45')));
     }
 
     /** @return list<string> las líneas de orden de una sección, sin lo que se puede añadir a una orden */

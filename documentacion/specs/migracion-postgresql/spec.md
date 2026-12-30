@@ -171,7 +171,8 @@ un momento que ya pasó. **Aprieta:** todavía se puede cumplir, pero depende de
 aceptar el cambio o destrabarlo. Los números de tarea (J25, J4) y «el plan» son de
 `plan-entregas-2-y-5.md`.
 
-- **Decididas por José:** CAL-02 (un solo ensayo real) y CAL-27 (la pasada de archivos).
+- **Decididas por José:** CAL-02 (un solo ensayo real), CAL-27 (la pasada de archivos) y CAL-37 (el
+  anuncio de la versión).
 - **Decididas en parte:** CAL-03, CAL-04, CAL-06, CAL-18, CAL-19 y CAL-23.
 - **Deja de apretar:** CAL-32 (48 horas), si todo se borra al terminar el jueves.
 - **Nuevas:** CAL-33 a CAL-37.
@@ -221,7 +222,7 @@ aceptar el cambio o destrabarlo. Los números de tarea (J25, J4) y «el plan» s
 | CAL-34 | En el MariaDB del VPS: «fuera de las horas de uso, sin cambiar su configuración y sin reiniciarlo» | Guion §1.1 y §1.6 | **Incumple.** El clon (unos 132 MB) se crea en la tarde de un día de trabajo. José decidió la tarde; no dijo que acepte esta excepción | José |
 | CAL-35 | El flujo migra la base de la última revisión del web, que el guion llama `<base_prod>`; la copia se niega si esa base tiene datos | Guion y `aws.yml` | **Aprieta.** Un ensayo a mano con datos la dejaría con datos. **Propuesta, pendiente de José:** el jueves en la mañana la revisión del web apunta a `<base_imagen>`, la del ensayo de la imagen, que se siembra con datos inventados (no a `<base_ensayo>`, la de la copia de la tarde, que tiene que quedar vacía), y `<base_prod>` y `<base_prod_2>` se migran aparte, con la misma imagen, en tareas sueltas, y se comprueban vacías | José |
 | CAL-36 | La ventana del corte usa la MariaDB del VPS | PA-12 | **Aprieta.** MariaDB se reinició la noche del 29 sin causa conocida; podría repetirse en la ventana | José |
-| CAL-37 | «Los cambios visibles para los usuarios **DEBEN** anunciarse en `CHANGELOG.md`, que se publica por la campana al desplegar» | Constitución VI | **Incumple**, si lo de esta noche trae cambios visibles. José decide no anunciar versión por la campana esta noche. Se anota; no se resuelve | Edwar |
+| CAL-37 | «Los cambios visibles para los usuarios **DEBEN** anunciarse en `CHANGELOG.md`, que se publica por la campana al desplegar» | Constitución VI | **Decidida por José; deja de incumplir:** esta noche **sí** se anuncia la versión por la campana, con su sección del `CHANGELOG.md` en el último PR a `develop`. Falta prepararla. El aviso del mantenimiento del viernes es otro y sale el jueves | — |
 
 ### Lo que espera a Edwar
 
@@ -229,7 +230,7 @@ José comunica «libertad total, incluido lo que esperaba a Edwar», y decidió 
 nombró, y no se da por resuelto** (se le preguntó hoy): COR-04 (CAL-12), el concepto o PA-26 (CAL-05),
 DOC-32 PA-18 (CAL-18), las dos enmiendas de la constitución (CAL-10 y CAL-11), PA-09, PA-12 (la zona
 horaria, que **bloquea el ensayo del jueves**), CA-26 y los escritos pendientes (CAL-30). Siguen además
-los pasos de administrador de DOC-35 (CAL-15), la firma de las críticas (CA-49, CAL-16), CAL-37 y, para
+los pasos de administrador de DOC-35 (CAL-15), la firma de las críticas (CA-49, CAL-16) y, para
 el servidor de pruebas, PA-15.
 
 ### Hechos y supuestos
@@ -396,6 +397,8 @@ encender el servicio.
 | Presupuesto | **US$750 al mes, compartidos.** La parte de Documenta (unos US$138) **la confirma Edwar** en PA-37 |
 | Inspector | **Anticipo, leído de la imagen del ensayo 3:** **2 críticas** en `perl` (CVE-2026-151128 y CVE-2026-151129, `Module::Load`) y unas **25 altas sin arreglo**: `krb5` 11, `sqlite3` 6, `openssl` 4, `glibc` 3 y `perl` 1. El 29 a las 2:50 p. m. Inspector sumó 10 a las 20 que anota el plan. **Nada está aceptado** |
 | Imagen para la revisión | AWS construye hoy la de producción **solo para que Inspector la revise** (etiqueta `revision-ef08a0f`), sin desplegarla. No es la imagen del corte |
+| **Lista de la imagen de producción** (cerca de las 11 a. m.; reemplaza el anticipo) | **27 sin arreglo en Debian 12:** 2 críticas (`perl`) y 25 altas (`perl` 1, `krb5` 11, `sqlite3` 6, `openssl` 4, `glibc` 3). Composer: 0 avisos. José firma sus 27 líneas con fecha 2026-12-30; las 2 de Edwar, sin respuesta escrita todavía. AWS vuelve a leer la lista el viernes al mediodía y a las 22:45 |
+| `linux-libc-dev` | La imagen **todavía lo trae** (en el ensayo 3 dio 17 críticas y 189 altas, aparecidas un día después de subirla). Se corrige en el `Dockerfile` esta noche; **en construcción y en revisión** |
 | Plan B de AWS: quitar `perl` de la imagen | **No se hace todavía** (José). Se está averiguando |
 | Ensayo 3 | En 0 (7:57 a. m.) |
 | Bucket de pruebas | Vacío (8:06 a. m.; 18 archivos), con la constancia de la PA-04 de DOC-40 en el documento de AWS |
@@ -792,7 +795,8 @@ casos que esto no nombra, PA-55 (CA-49). **0.28 (lo comunica José, 2026-12-29):
 vulnerabilidad sí puede ir en el PR de COR-08.» Eso es para la que aparezca la noche del corte.
 **0.29 (lo comunica José, 2026-12-30):** la aceptación de las altas de la imagen de producción la
 prepara una rama propia, aparte del PR de COR-08, y «tiene que estar en main esta noche y en
-ensayo/aws-4 mañana». Falta la lista de AWS y la firma de José. **Datos del 30:** el anticipo trae
+ensayo/aws-4 mañana». Falta la lista de AWS y la firma de José (la lista ya llegó: «Datos del
+2026-12-30»). **Datos del 30:** el anticipo trae
 **dos críticas** en `perl`, que necesitan la firma de José **y la de Edwar**; nada está aceptado
 («Datos del 2026-12-30»). **0.30:** la imagen del corte es la del jueves 31 en la mañana, a mano sobre
 `main`; `ensayo/aws-4` ya no se publica (CAL-16).
@@ -1586,8 +1590,8 @@ CA-23 a CA-29, de las tablas de abajo. CA-16 y CA-21 empiezan en la entrega 1.
 
 Se anotan; **no se resuelven aquí.** El detalle está en «Calendario del 1 de enero».
 
-- **Constitución VI frente a no anunciar esta noche:** pide anunciar por la campana lo visible al
-  desplegar (CAL-37).
+- **Constitución VI:** José había decidido no anunciar esta noche y lo cambió: **sí se anuncia**
+  (CAL-37). Ya no es un choque.
 - **Constitución (stack y principio VII):** producción pasaría a PostgreSQL y Fargate el sábado 2 sin las
   enmiendas (CAL-10 y CAL-11). La «libertad total» que José comunica no las nombra ni está en `fuentes/`.
 - **Constitución VIII:** las entregas llegan a `main` sin haberse visto en un servidor de pruebas con el
@@ -2097,8 +2101,16 @@ calendario, al pie de la letra, en «Calendario del 1 de enero»):
    corte: instalo el guion el jueves y lo corro a mano el jueves y en la ventana.»
 7. **§2.9 y COR-08:** «§2.9 se prueba el viernes 1 en la mañana. COR-08, después del corte.»
 8. **Aviso:** «Esta noche no se anuncia versión por la campana. El aviso que sale es el del mantenimiento
-   del viernes, y sale el jueves.»
+   del viernes, y sale el jueves.» **Cambiada cerca de las 11 a. m. en lo de esta noche (10).**
 9. **PA-55, PA-56 y PA-57:** «te las respondo mañana.»
+10. **Aviso de la versión** (cambia la 8): «Constitución VI: tienes razón, esta noche sí se anuncia la
+    versión por la campana. Prepara la sección del CHANGELOG con el número que va a calcular deploy.sh, en
+    el último PR a develop.» El aviso del mantenimiento del viernes sigue saliendo el jueves: son dos.
+11. **Vulnerabilidades:** José firma sus 27 líneas con fecha 2026-12-30. Las 2 de Edwar **no se
+    escriben**: se le pide respuesta escrita y, si a las 3 p. m. no la tiene, dirá si se cambia la regla.
+    CA-49 no cambia.
+12. **Dockerfile:** pidió quitar esta noche `linux-libc-dev` de la imagen, en la rama de la aceptación.
+    **En construcción y en revisión; no está hecho.**
 
 **José, 2026-12-30, por la mañana** (lo comunica José; no está en `fuentes/`):
 
@@ -2448,6 +2460,7 @@ decisiones ni la entrega 1**, y no resuelven ninguna pregunta abierta.
 | C-30 | **Con los archivos en disco, los tres ZIP dan error del servidor, y no el aviso, si un archivo no se puede leer.** No se arregla ahora: ya pasaba antes de la entrega 3, y con S3 sale el aviso |
 | C-31 | **Auditar los intentos de descargar un archivo que no existe**, si Edwar quiere. Desde la entrega 3 no dejan auditoría (PA-31) |
 | C-32 | **Junto a DOC-37** (José, 2026-12-30: «no ahora»): en la carga de personas por Excel, un correo con un **espacio duro** al inicio o al final hoy entra y se guarda así. El arreglo iría en `CargaMasivaColaboradoresController.php`, que comparte con DOC-37: se coordina con quien la ejecuta |
+| C-33 | **Que el flujo espere unos minutos** después de que Inspector diga «terminado» y vuelva a leer: el 30 la primera lectura salió con 22 altas y a los tres minutos eran 25. Lo propone AWS; sin decidir |
 
 ## Resultado del piloto local
 
@@ -2615,7 +2628,7 @@ pruebas en PostgreSQL de los PR a `main` las pide CA-21.
 | 0.27 | 2026-12-29 | **Lo comunica José:** el corte pasa a la noche del domingo 3 de enero (o del 10 si el ensayo no sale bien), con un solo ensayo con copia real y el servidor de pruebas en PostgreSQL después del corte. Sección nueva «Calendario del 3 de enero: lo que incumple o aprieta» (CAL-01 a CAL-32); PA-57 nueva; anotados los criterios y preguntas afectados. **Ningún criterio cambió de texto, ninguna pregunta se cerró y ninguna regla `RN-NN` cambia.** Redactó el especificador |
 | 0.28 | 2026-12-29 | **Lo comunica José** (tarde): PA-50, PA-52 y PA-53 resueltas; la aceptación de una vulnerabilidad puede ir en el PR de COR-08, que no se fusiona la noche del corte; los `rm` de §2.9 del guion, «sin probar». Entregas 4, 2 y 5 en `develop` (PR 126). Choques en «Nuevo en la 0.28». **Ningún criterio cambió de texto y ninguna regla `RN-NN` cambia.** Redactó el especificador |
 | 0.29 | 2026-12-30 | **Lo comunica José:** reserva del `down` y `up` (31 o 1); presencia suya al crear la identidad de PA-50; §2.9 se prueba el viernes 1 y sigue «sin probar»; COR-08 después del corte y antes del primer cambio publicado, no antes del 4; C-32 nuevo; `main` en `3db988b` y `develop` en `ef08a0f`; las altas de la imagen, en rama propia. **Datos de AWS y del servidor actual:** cuenta y presupuesto compartido (PA-51, resuelta en parte); anticipo de Inspector con 2 críticas y unas 25 altas, sin aceptar; `perl` no se quita todavía; ensayo 3 en 0 y bucket de pruebas vacío; `char(36)`; certificado al 20 de febrero; 0 correos con espacio dentro; tramo al puente sin cifrar; pico de conexiones el domingo 3. **Ningún criterio cambió de texto y ninguna regla `RN-NN` cambia.** Redactó el especificador |
-| 0.30 | 2026-12-30 | **Lo comunica José:** el corte pasa a la noche del viernes 1 de enero (sin fecha de reserva), con el único ensayo real el jueves 31. PA-37, PA-43, PA-51, PA-54 y P4-17 resueltas por él; PA-55, PA-56 y PA-57 abiertas; PA-58 nueva. Calendario rehecho (CAL-01 a CAL-37). CA-47 anota que antes del corte no hay cron. **Ningún criterio perdió texto y ninguna regla `RN-NN` cambia.** Redactó el especificador |
+| 0.30 | 2026-12-30 | **Lo comunica José:** el corte pasa a la noche del viernes 1 de enero (sin fecha de reserva), con el único ensayo real el jueves 31. PA-37, PA-43, PA-51, PA-54 y P4-17 resueltas por él; PA-55, PA-56 y PA-57 abiertas; PA-58 nueva. Calendario rehecho (CAL-01 a CAL-37). CA-47 anota que antes del corte no hay cron. Más tarde: esta noche sí se anuncia la versión; llegó la lista de Inspector (2 críticas y 25 altas; José firma las suyas, las de Edwar pendientes); `linux-libc-dev`, en corrección; C-33. **Ningún criterio perdió texto y ninguna regla `RN-NN` cambia.** Redactó el especificador |
 | 0.11 | 2026-12-25 | **Lo comunica José:** Edwar le dio aprobación completa de DOC-39 y las decisiones las toma él (no está en `fuentes/`). Decisiones de José: copia única en la ventana con `datos:copiar`, sin DMS (PA-24 resuelta, CA-45 retirado, CA-54 nuevo, corte de 30 a 60 minutos); el cron sigue apagado en el VPS (PA-32, sigue abierta); C-12 a C-14 pasan a criterio o PA al revisar las entregas 3 y 4; 150 MB por tanda (C-15). PA-39 nueva (binlog). Ajustadas PA-26, PA-27, PA-37 y PA-38. **Entrega 1, sus criterios y sus preguntas, sin cambios.** Redactó el especificador |
 | 0.10 | 2026-12-25 | **La spec cubre la mudanza completa y sale por entregas** (pedido de José). Entra F-15, lo medido en producción y lo ya hecho (lo comunica José). Entrega 1 (arreglos A a J sin F ni G) aprobable sola, con CA-32 a CA-40 y los CA-01 a 04, 07, 09 a 11, 22, 30 y 31. Dos caminos para los datos (DMS o `datos:copiar`), archivos en S3, tareas programadas, versión de producción, lo compartido, pruebas y corte. PA-20 a PA-38 (sin PA-33) y CA-41 a CA-53. Se deja a la vista la copia de producción hecha antes del concepto jurídico. **Nada queda aprobado.** Después, el mismo día, candidatos C-11 a C-16 con los insumos de José (algunos informados por AWS): no cambian el alcance, los criterios ni la entrega 1. Redactó el especificador |
 | 0.9 | 2026-12-18 | **Decisiones de Edwar, 2026-12-18, por escrito.** (1) Autoriza los arreglos A a J de la rama de ensayo, solo allí; ya no es un comunicado de palabra. (2) PA-03 resuelta: PostgreSQL 18 en todos los ambientes; la versión y la región del RDS las lee en la consola de AWS. (3) PA-10 resuelta como proponía la spec. (4) PA-01 sigue abierta; la decide la semana del 21 de diciembre con el piloto completo. (5) Lecturas de conexiones y regla (pico sobre 20: pico × 1,5) en la guía de despliegue. (6) Cuenta de demostración del seeder: pendiente de su confirmación; candidato C-06. **Sin cambios en los criterios de aceptación.** Edwar decide; redactó el especificador |

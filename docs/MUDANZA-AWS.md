@@ -1763,7 +1763,7 @@ para la mudanza, incluido lo que esperaba a Edwar (no está en `fuentes/`). Lo q
 | **PA-12**: zona horaria de la aplicación (antes del primer ensayo) y pico de conexiones (antes de la fecha). **Propuesta, pendiente de José:** el pico **se vuelve a leer el viernes 1 al mediodía**. MariaDB se reinició la noche del 29 y el contador empieza de cero con cada reinicio (leído por José, 2026-12-30). Se anota con desde cuándo cuenta: `SHOW GLOBAL STATUS LIKE 'Max_used_connections'` y `SHOW GLOBAL STATUS LIKE 'Uptime'` (segundos encendida); solo leen | José y Edwar |
 | **PA-09** y CA-26: quién más lee la base de Documenta, escrito (las cuentas se listan con la orden de §1.6) | José y Edwar |
 | **PA-51**, resuelta (José, 2026-12-30): cuenta de AWS a nombre de «Comite de Estudios Medicos»; presupuesto compartido de US$750 al mes | José |
-| **CA-49**: ninguna vulnerabilidad alta o crítica sin atender o sin aceptar por escrito (Inspector; las altas las acepta José, con razón y fecha; las críticas, además Edwar). **Sin aceptar (2026-12-30): las dos críticas de `perl` (CVE-2026-151128 y CVE-2026-151129);** cada una pide una línea de José y otra de Edwar. **Sin ellas en `main`, el flujo del jueves se detiene antes de migrar y no hay imagen del corte.** El ensayo 3 dio 0 críticas y 20 altas, de Debian y sin arreglo publicado (2026-12-28); la imagen de producción también trae `krb5` y `sqlite3`, así que se espera que el flujo se detenga hasta que se acepten, una línea cada una en `docker/produccion/vulnerabilidades-aceptadas.txt`, **ya en `main`** antes del flujo del día anterior. La aceptación va **en su propia rama** (José, 2026-12-30): en `main` el **miércoles 30**; el **jueves 31** el flujo se corre sobre `main` (ya no se publica `ensayo/aws-4`). **Sin esto no se abre** | José (y Edwar) |
+| **CA-49**: ninguna vulnerabilidad alta o crítica sin atender o sin aceptar por escrito (Inspector; las altas las acepta José, con razón y fecha; las críticas, además Edwar). José firma 27 líneas (2026-12-30): las dos críticas de `perl` y 25 altas (`perl` 1, `krb5` 11, `sqlite3` 6, `openssl` 4, `glibc` 3). **Las dos críticas de `perl` (CVE-2026-151128 y CVE-2026-151129) siguen sin aceptar:** falta la línea de Edwar de cada una, que espera su respuesta escrita. **Sin ellas en `main`, el flujo del jueves se detiene antes de migrar y no hay imagen del corte.** El ensayo 3 dio 0 críticas y 20 altas, de Debian y sin arreglo publicado (2026-12-28); la imagen de producción también trae `krb5` y `sqlite3`, así que se espera que el flujo se detenga hasta que se acepten, una línea cada una en `docker/produccion/vulnerabilidades-aceptadas.txt`, **ya en `main`** antes del flujo del día anterior. La aceptación va **en su propia rama** (José, 2026-12-30): en `main` el **miércoles 30**; el **jueves 31** el flujo se corre sobre `main` (ya no se publica `ensayo/aws-4`). **Sin esto no se abre** | José (y Edwar) |
 | **PA-37**, la decidió José (2026-12-30): Documenta gasta unos US$138 al mes, con balanceador propio; conexiones, 100 en producción y 60 en ensayo. **Falta decir:** la alerta de gasto, las ventanas de mantenimiento y cómo restaurar sin tocar a PQRSD | José |
 | **PA-54**: los registros de la base en RDS. Decidido por José (2026-12-30): apagarlos solo para las cuentas de Documenta. Falta comprobar que RDS lo permita (§1.1) | José, con AWS |
 | **PA-50**, resuelta (José, 2026-12-29): identidad temporal de solo lectura sobre el bucket de pruebas, el jueves 31 (§2.3 d). José dijo que estaría presente el sábado: **falta confirmar el jueves** | José y AWS |
@@ -2013,25 +2013,32 @@ DOC-35, con sus llaves en el `.env` de producción, y DOC-37. Sin las dos no se 
 
 **2. Lo que `develop` debe traer: la aceptación de las altas (CA-49), ninguna migración de más y la versión.** En
 el equipo de José, solo lee. Antes, el PR de `feature/doc39-vulnerabilidades-aceptadas`, con la firma de José,
-fusionado en `develop` (José, 2026-12-30: «tiene que estar en main esta noche»).
+fusionado en `develop` (José, 2026-12-30: «tiene que estar en main esta noche»). Es el último PR a `develop`: trae
+también la sección del `CHANGELOG` y un arreglo del `Dockerfile`. La última orden va en Git Bash.
 
 ```
 git fetch origin
 git diff --name-only origin/main...origin/develop -- database/migrations
 git rev-list --count --merges origin/main origin/develop --not v2.0
 git show origin/develop:docker/produccion/vulnerabilidades-aceptadas.txt
+git show origin/develop:CHANGELOG.md | grep -E -A3 "^##[[:space:]]+v2\.$(($(git rev-list --count --merges origin/main origin/develop --not v2.0)+1))([[:space:]]|\$)"
 ```
 
 **Sale:** de la segunda, cuatro archivos, `2026_12_07_000001`, `2026_12_16_000001`, `2026_12_26_000001` y `2026_12_26_000002`.
 **Si sale alguno más,** lo de «las cuatro» de abajo ya no vale: **no se fusiona todavía** y decide José.
 De la tercera, un número: la versión será `v2.` y **ese número más 1** (el 30 daba 34; cada PR que entre antes
 suma uno).
-De la cuarta, las líneas que firmó José, **sin `#` delante** (las que empiezan por `#` son la explicación).
+De la cuarta, las 27 líneas que firma José (2 críticas de `perl` y 25 altas), **sin `#` delante** (las que empiezan
+por `#` son la explicación).
 **Si no están,** no se detiene el paso a `main`; pero el jueves el flujo de AWS se detiene, y la línea necesita
 otra fusión a `main` con su propio snapshot. Decide José si espera.
-**Además, las dos críticas de `perl` (CVE-2026-151128 y CVE-2026-151129) están sin aceptar:** cada una pide una
-línea de José y otra de Edwar. Sin ellas en `main`, el flujo del jueves se detiene antes de migrar y **no hay
+**Además, las dos críticas de `perl` (CVE-2026-151128 y CVE-2026-151129) siguen sin aceptar:** a la línea de José
+le falta la de Edwar, que espera su respuesta escrita. Sin ellas en `main`, el flujo del jueves se detiene antes de migrar y **no hay
 imagen del corte**: ni ensayo ni corte. El paso a `main` del VPS sí puede salir.
+De la quinta, el título `## v2.N`, con el número de la versión, y sus viñetas debajo: es lo que sale por la
+campana (José, 2026-12-30: esta noche sí se anuncia). **Si no sale nada, no se fusiona** hasta corregir el título en
+`develop`: sin título exacto no hay aviso y tampoco error. Esa corrección es otro PR y **suma uno** al número: el
+título nuevo lleva ya ese uno más. Después se repiten las órdenes.
 
 **3. Que no quede ninguna base temporal.** En el VPS, como `root`:
 
@@ -2066,6 +2073,11 @@ de «Desplegar»** en GitHub (José, 2026-12-29). Esa noche corren cuatro migrac
 paso 2, **sin `-beta`**. **No será v2.8**, aunque el servidor de pruebas lo diga.
 **Si muestra otro número o sale con `-beta`:** no es motivo para cerrar el sitio. Se anota y se reporta, y no se
 empieza el corte sin aclararlo (§2.5).
+
+**El aviso de versión:** en el registro, bajo «==> Aviso de versión», sale «Aviso de v2.N enviado a … personas.».
+**Si dice «Nada que anunciar para v2.N.»** o sale un error, en ese despliegue no se envió. Sale también si ya se había
+enviado (al repetir el despliegue): **mirar la campana antes de avisar a mano**, para no repetirlo. El despliegue
+sigue en verde. **No es motivo para cerrar el sitio:** se anota y se reporta.
 
 **Si el despliegue falla,** el sitio puede quedar **abierto a medias**: `bin/deploy.sh` hace `php artisan up` al
 salir aunque hayan fallado `composer` o `migrate`. **Primero cerrar, después mirar.**
@@ -2131,7 +2143,7 @@ entonces es PA-57.
 | Jue 31 | José | Coordinación confirma que en la ventana nadie marca | Se cambia la noche |
 | Jue 31, antes del ensayo de la tarde | José | Zona horaria de la aplicación en producción confirmada (PA-12) | Sin ella no se copia |
 | Desde la imagen del jue 31 | Todos | Nada entra a `main` | — |
-| Vie 1, al mediodía | José | Decidir si se corta. **Propuesta, pendiente de José:** leer el pico de conexiones (PA-12) junto con el tiempo desde que MariaDB arrancó (§2.1) | Si el ensayo no salió bien, el corte se mueve |
+| Vie 1, al mediodía | José | Decidir si se corta. Antes, **AWS vuelve a leer la lista de Inspector** de la imagen del corte. **Propuesta, pendiente de José:** leer el pico de conexiones (PA-12) junto con el tiempo desde que MariaDB arrancó (§2.1) | Si el ensayo no salió bien, el corte se mueve |
 | El día, **antes de las 23:00** (con el VPS abierto) | José | Escoger **una marcación y un registro de auditoría** y anotar, de cada uno, la pantalla, la fecha y **la hora que muestra el VPS** (CA-05). **El papel no lleva nombres ni cédulas** | Sin las dos horas anotadas no se pone el VPS en mantenimiento |
 
 #### El viernes 1: el usuario de solo lectura entra
@@ -2183,7 +2195,8 @@ dos quedaron en la revisión nueva y, si el web pide alguna tarea, exige que el 
 - Que `<base_prod>` y `<base_prod_2>` sigan vacías se comprueba otra vez **después de J4-7** (la segunda de las
   dos órdenes) y antes del corte, en la lista de las 22:45 (§2.6).
 - Las altas de CA-49 ya aceptadas en ese commit, y **las dos críticas de `perl` (CVE-2026-151128 y CVE-2026-151129)**,
-  hoy sin aceptar: una línea de José y otra de Edwar cada una. Sin ellas en `main`, el flujo del jueves se detiene
+  hoy sin aceptar: José firma la suya (con sus 25 altas) y falta la de Edwar, que espera su respuesta escrita.
+  Sin ellas en `main`, el flujo del jueves se detiene
   antes de migrar y no hay imagen del corte.
 - La variable `AWS_URL_PUBLICA` **sin poner** hasta que el DNS de `<dominio>` apunte a AWS. Puesta, con tareas
   en el web, `/health` se pide a `<dominio>`, que todavía es el VPS: el verde no hablaría de AWS. Tampoco sirve
@@ -2350,7 +2363,7 @@ todo (servicio en 0). Si tocó `<base_prod>`, se sigue solo con `<base_prod_2>`,
 
 - [ ] Ningún despliegue en marcha en GitHub.
 - [ ] CA-49: en la imagen que corre, ninguna vulnerabilidad alta o crítica sin atender o sin aceptar por
-  escrito.
+  escrito. **AWS vuelve a leer ahora la lista de Inspector**; no vale la del mediodía.
 - [ ] PA-37 escrita (§2.1).
 - [ ] El commit de la imagen de AWS es el de `main` (se mira como en §2.5). **En el equipo de José:**
 
