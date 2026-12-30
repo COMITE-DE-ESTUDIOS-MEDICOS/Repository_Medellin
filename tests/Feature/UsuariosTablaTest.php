@@ -14,12 +14,14 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use Tests\SolicitudesDeLivewire;
 use Tests\TestCase;
 
 /** La lista de usuarios con la tabla de Filament: buscar, aislar por dependencia y revocar con rangos. */
 class UsuariosTablaTest extends TestCase
 {
     use RefreshDatabase;
+    use SolicitudesDeLivewire;
 
     private Dependencia $dependencia;
 
@@ -124,29 +126,6 @@ class UsuariosTablaTest extends TestCase
             ->assertNotified(Notification::make()->title('Authentik: no se pudo sincronizar.')->body('El token no tiene permiso en Authentik.')->danger());
     }
 
-    /** Abre la página de verdad y devuelve el estado que el navegador reenvía en cada clic. */
-    private function estadoDeLaPagina(User $usuario): string
-    {
-        $html = $this->actingAs($usuario)->get(route('admin.usuarios.index'))->assertOk()->getContent();
-        preg_match('/wire:snapshot="([^"]*usuarios[^"]*)"/', $html, $estado);
-        $this->assertNotEmpty($estado, 'La página no trae el componente.');
-
-        return html_entity_decode($estado[1], ENT_QUOTES);
-    }
-
-    /**
-     * La solicitud siguiente, con sus middlewares (Livewire::test no los pasa). La persona
-     * se vuelve a leer, como en cada solicitud: sin eso decidiría una relación memorizada.
-     */
-    private function actualizarTabla(User $usuario, string $estado): TestResponse
-    {
-        return $this->actingAs($usuario->fresh())
-            ->withHeaders(['X-Livewire' => 'true'])
-            ->postJson(app('livewire')->getUpdateUri(), [
-                'components' => [['snapshot' => $estado, 'calls' => [], 'updates' => ['tableSearch' => 'Reservada']]],
-            ]);
-    }
-
     private function personaReservada(Dependencia $dependencia): User
     {
         $ana = $this->usuarioCon(RolDependencia::Edicion, $dependencia);
@@ -166,14 +145,14 @@ class UsuariosTablaTest extends TestCase
 
         foreach ([RolDependencia::Edicion, RolDependencia::Lectura] as $rol) {
             $persona = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
-            $estado = $this->estadoDeLaPagina($persona);
+            $estado = $this->estadoDeLaPagina($persona, route('admin.usuarios.index'), 'usuarios');
 
             // Con permiso, la misma solicitud sí trae la fila: el 403 de abajo no es por otra cosa.
-            $this->actualizarTabla($persona, $estado)->assertOk()->assertSee('Ana Reservada');
+            $this->actualizarTabla($persona, $estado, 'Reservada')->assertOk()->assertSee('Ana Reservada');
 
             $this->darRol($persona, $rol, $this->dependencia);
 
-            $this->assertNegadaSinDatos($this->actualizarTabla($persona, $estado));
+            $this->assertNegadaSinDatos($this->actualizarTabla($persona, $estado, 'Reservada'));
         }
     }
 
@@ -185,20 +164,20 @@ class UsuariosTablaTest extends TestCase
         $persona = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia);
         $this->darRol($persona, RolDependencia::Lectura, $otra);
         $this->withSession(['dependencia_id' => $this->dependencia->id]);
-        $estado = $this->estadoDeLaPagina($persona);
+        $estado = $this->estadoDeLaPagina($persona, route('admin.usuarios.index'), 'usuarios');
 
         $persona->dependencias()->detach($this->dependencia->id);
 
-        $this->assertNegadaSinDatos($this->actualizarTabla($persona, $estado));
+        $this->assertNegadaSinDatos($this->actualizarTabla($persona, $estado, 'Reservada'));
     }
 
     public function test_el_estado_de_la_tabla_de_otra_persona_no_sirve_sin_permiso(): void
     {
         $this->personaReservada($this->dependencia);
-        $estado = $this->estadoDeLaPagina($this->usuarioCon(RolDependencia::Administracion, $this->dependencia));
+        $estado = $this->estadoDeLaPagina($this->usuarioCon(RolDependencia::Administracion, $this->dependencia), route('admin.usuarios.index'), 'usuarios');
 
         foreach ([RolDependencia::Edicion, RolDependencia::Lectura] as $rol) {
-            $this->assertNegadaSinDatos($this->actualizarTabla($this->usuarioCon($rol, $this->dependencia), $estado));
+            $this->assertNegadaSinDatos($this->actualizarTabla($this->usuarioCon($rol, $this->dependencia), $estado, 'Reservada'));
         }
     }
 
