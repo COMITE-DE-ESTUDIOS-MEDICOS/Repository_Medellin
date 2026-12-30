@@ -6,6 +6,7 @@ use App\Models\Componente;
 use App\Models\Nodo;
 use App\Models\Scopes\ComponenteScope;
 use App\Models\User;
+use App\Rules\CorreoSinEspacios;
 use App\Services\ContextoDependencia;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -62,7 +63,7 @@ class GuardarColaboradorRequest extends FormRequest
                     ->ignore($this->route('colaborador')?->id),
             ],
             'nombre' => ['required', 'string', 'max:255'],
-            'correo' => ['nullable', 'email', 'max:255'],
+            'correo' => ['bail', 'nullable', 'email', new CorreoSinEspacios, 'max:255'],
             'telefono' => ['nullable', 'string', 'max:30'],
             'entidad' => ['nullable', 'string', 'max:255'],
             // Si el componente tiene su lista de cargos, solo vale uno de ella.

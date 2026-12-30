@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\RolDependencia;
 use App\Models\User;
+use App\Rules\CorreoSinEspacios;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -91,7 +92,7 @@ class GuardarUsuarioRequest extends FormRequest
             // error del campo sino como un error 500. Vacío no choca con
             // vacío, así que los que no tienen correo conviven sin problema.
             'email' => [
-                'nullable', 'email', 'max:255',
+                'bail', 'nullable', 'email', new CorreoSinEspacios, 'max:255',
                 Rule::unique('users', 'email')->ignore($usuario?->id ?? $this->cuentaExistente()?->id),
             ],
 
