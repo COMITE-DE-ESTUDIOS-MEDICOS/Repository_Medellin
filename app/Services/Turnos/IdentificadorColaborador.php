@@ -6,6 +6,7 @@ use App\Enums\AccionAuditoria;
 use App\Enums\OrigenColaborador;
 use App\Models\Colaborador;
 use App\Models\Componente;
+use App\Rules\CorreoSinEspacios;
 use App\Services\Auditor;
 use Illuminate\Validation\Rule;
 
@@ -37,7 +38,7 @@ class IdentificadorColaborador
         return [
             'colaborador' => ['required', 'array'],
             'colaborador.nombre' => ['required', 'string', 'max:255'],
-            'colaborador.correo' => ['nullable', 'email', 'max:255'],
+            'colaborador.correo' => ['bail', 'nullable', 'email', new CorreoSinEspacios, 'max:255'],
             'colaborador.telefono' => ['nullable', 'string', 'max:30'],
             'colaborador.entidad' => ['nullable', 'string', 'max:255'],
             'colaborador.cargo' => array_filter(['required', 'string', 'max:255', $cargos ? Rule::in($cargos) : null]),
