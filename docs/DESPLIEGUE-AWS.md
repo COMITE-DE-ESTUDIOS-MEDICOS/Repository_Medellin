@@ -17,7 +17,7 @@ Una sola imagen (`docker/produccion/`, PHP 8.3 con Apache, ARM64) para tres usos
 
 | Uso | Orden de la tarea | Cuántas |
 |---|---|---|
-| Servicio web `<servicio-web>` | Ninguna: la de la imagen (Apache, puerto 8080) | Las que se decidan (costo, P4-17) |
+| Servicio web `<servicio-web>` | Ninguna: la de la imagen (Apache, puerto 8080) | Dos de 1 vCPU y 8 GB; se abre con una (P4-17; José, 2026-12-30) |
 | Servicio del programador `<servicio-programador>` | `php artisan schedule:work` | **Cero hasta después del corte**; luego una |
 | Tarea suelta (migración y órdenes a mano) | La orden sola, por ejemplo `php artisan migrate --force` | Se corre y termina |
 
@@ -232,8 +232,9 @@ El rol de ejecución de ECS (distinto) baja la imagen, escribe los registros y l
 - Lo que cabe es `max_connections` **menos lo que use PQRSD** y las reservadas de PostgreSQL y de RDS.
 - La cuenta de Documenta lleva un límite de conexiones `<limite>`, y el servicio web, un tope de tareas
   extra al desplegar que no lo pase.
-- **Sin decidir:** el límite y el reparto con PQRSD (PA-37, Edwar) y cuántas tareas web y de qué tamaño
-  (P4-17). El pico real de conexiones de producción sigue sin dato (PA-12).
+- **Decidido por José (2026-12-30):** 100 conexiones en producción y 60 en ensayo (PA-37), y dos tareas web de
+  1 vCPU y 8 GB, abriendo con una (P4-17). **Sin decir:** cuándo se enciende la segunda. El pico real de
+  conexiones de producción sigue sin dato (PA-12).
 - Si se agotan, todas las pantallas dan error, también la de entrar.
 
 ## 7. Registros

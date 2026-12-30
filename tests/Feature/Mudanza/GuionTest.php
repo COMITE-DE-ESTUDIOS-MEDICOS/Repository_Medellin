@@ -120,11 +120,13 @@ class GuionTest extends TestCase
             'cd <ruta>',
             'sudo -u www-data php artisan migrate:status',
         ],
-        'El domingo 3: el usuario de solo lectura entra' => [
+        'El viernes 1: el usuario de solo lectura entra' => [
             'php artisan config:show database.connections.copia.database',
             'php artisan migrate:status --database=copia',
         ],
         'aws.yml' => [
+            'php artisan migrate --force',
+            'php artisan tinker --execute=\'foreach (Schema::getTables(schema: "public") as $t) if (! in_array($t["name"], ["migrations", "sessions", "cache", "cache_locks", "jobs", "job_batches", "failed_jobs"]) && DB::table($t["name"])->exists()) echo "con datos: ", $t["name"], PHP_EOL; echo "revisada: ", DB::getDatabaseName(), PHP_EOL;\'',
             'aws ecs describe-services --cluster <cluster> --services <servicio-web> <servicio-programador> --query "services[].{servicio:serviceName,deseadas:desiredCount,despliegues:deployments[].[status,taskDefinition]}"',
             'aws ecs describe-task-definition --task-definition <revision> --query "taskDefinition.containerDefinitions[].image" --output text',
             'git fetch origin',
@@ -554,7 +556,7 @@ class GuionTest extends TestCase
     public function test_ca17_el_guion_tiene_aviso_franja_y_hora_limite(): void
     {
         $antes = $this->seccion('### 2.5 ');
-        $this->assertMatchesRegularExpression('/^\| El día antes \| José \| Aviso por la campana .*todos vuelven a iniciar sesión.*nadie marca/m', $antes);
+        $this->assertMatchesRegularExpression('/^\| Jue 31 \| José \| Aviso por la campana .*todos vuelven a iniciar sesión.*nadie marca/m', $antes);
 
         $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.6 '));
         $this->assertStringContainsString('Todas las horas son de **Colombia**', $this->seccion('## Parte 2.'));
@@ -765,8 +767,13 @@ class GuionTest extends TestCase
             '**rojo en «Esperar y comprobar la version en servicio»**, con «El balanceador no ve sanas las tareas.».',
             '| **1 o más** | Termina en verde.',
             'la **última revisión registrada**',
-            'es **`<base_prod>`**, nunca la de un ensayo',
-            'El flujo **no migra `<base_prod_2>`**',
+            '**El jueves 31 en la mañana, sobre `main`.**',
+            '**esa es la imagen del corte**',
+            'Ya no se publica `ensayo/aws-4` ni hace falta el commit vacío',
+            '**ese mismo jueves**',
+            '**Propuesta, pendiente de José (CAL-35):** el jueves en la mañana apunta a **`<base_imagen>`**',
+            'El flujo entonces **no migra `<base_ensayo>`, `<base_prod>` ni `<base_prod_2>`**',
+            '`AWS_ANUNCIAR_VERSION` y `AWS_SOLO_CONSTRUIR` **sin poner**',
             'Cualquier otro rojo no se da por bueno',
             'puede salir con él ya desplegado',
             'escribe en `avisos`, y `datos:copiar` se negaría',
@@ -873,7 +880,7 @@ class GuionTest extends TestCase
         $antes = preg_replace('/\s+/', ' ', $this->seccion('### 2.5 '));
         $this->assertStringContainsString('**con su clave puesta por José en el secreto `COPIA_DB_PASSWORD`**', $antes);
         $this->assertStringContainsString('**después del último ensayo y de su borrado**', $antes);
-        $this->assertContains('php artisan migrate:status --database=copia', $this->lineas('#### El domingo 3'));
+        $this->assertContains('php artisan migrate:status --database=copia', $this->lineas('#### El viernes 1'));
 
         // La comprobación solo dice si está: nunca imprime el valor.
         $orden = implode("\n", preg_grep('/tinker/', $this->lineas('#### 22:15')));
@@ -1021,7 +1028,7 @@ class GuionTest extends TestCase
         $this->assertStringContainsString('**Propuesta, pendiente de José:** comprobar que ese usuario entra', $antes);
         $this->assertStringContainsString('**Si José dice que no**, se estrena a las 23:05 con el VPS cerrado', $antes);
 
-        $paso = preg_replace('/\s+/', ' ', $this->seccion('#### El domingo 3'));
+        $paso = preg_replace('/\s+/', ' ', $this->seccion('#### El viernes 1'));
         $this->assertStringContainsString('**Propuesta, pendiente de José.**', $paso);
         $this->assertStringContainsString('**Si José dice que no**, este paso no se hace', $paso);
         $this->assertStringContainsString('antes solo se comprueba a las 22:15 que el secreto está puesto', $paso);
@@ -1031,14 +1038,13 @@ class GuionTest extends TestCase
     {
         $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.4 '));
         $this->assertMatchesRegularExpression('/snapshot del VPS\*\*.*\*\*comprobar el despliegue\*\*.*\*\*Solo con el despliegue bien:\*\* el `down` y `up` de §2\.3 a\), con ese mismo snapshot/u', $noche);
-        $this->assertStringContainsString('**Si el despliegue falla,** esa noche no se hace: pasa al **jueves 31 en la noche**, con su propio snapshot; si no se puede, al **viernes 1**', $noche);
+        $this->assertStringContainsString('**Si el despliegue falla,** esa noche no se hace: pasa al **jueves 31 en la noche**, con su propio snapshot; si no se puede, decide José', $noche);
 
         $ensayo = preg_replace('/\s+/', ' ', $this->seccion('#### a) '));
         $this->assertStringContainsString('el **miércoles 30, después de comprobar el despliegue a `main`**', $ensayo);
-        $this->assertStringContainsString('pasa al **jueves 31 en la noche**; si no se puede, al **viernes 1**', $ensayo);
-        $this->assertStringContainsString('Cada noche **con su propio snapshot**, visible en la lista antes del `down`, y sin bases temporales.', $ensayo);
-        $this->assertStringContainsString('**Si tampoco se puede el viernes,** no hay otra noche decidida: decide José.', $ensayo);
-        $this->assertStringContainsString('**Corte del 3 de enero:** a), el **miércoles 30**', $this->seccion('### 2.3 '));
+        $this->assertStringContainsString('pasa al **jueves 31 en la noche** (José, 2026-12-30), **con su propio snapshot**, visible en la lista antes del `down`, y sin bases temporales.', $ensayo);
+        $this->assertStringContainsString('**Si tampoco se puede el jueves,** decide José: el viernes 1 es la noche del corte.', $ensayo);
+        $this->assertStringContainsString('**Corte del 1 de enero:** a), el **miércoles 30**', $this->seccion('### 2.3 '));
     }
 
     public function test_ca20_no_se_saca_snapshot_con_una_base_temporal_con_datos_reales(): void
@@ -1221,7 +1227,7 @@ class GuionTest extends TestCase
             $noche,
         );
         $this->assertStringContainsString(
-            'La aceptación va **en su propia rama** (José, 2026-12-30): en `main` el **miércoles 30** y en `ensayo/aws-4` el **jueves 31**.',
+            'La aceptación va **en su propia rama** (José, 2026-12-30): en `main` el **miércoles 30**; el **jueves 31** el flujo se corre sobre `main` (ya no se publica `ensayo/aws-4`).',
             $this->seccion('### 2.1 '),
         );
     }
@@ -1229,7 +1235,7 @@ class GuionTest extends TestCase
     public function test_ca19_publicar_a_mano_se_prueba_el_viernes_y_sigue_sin_probar(): void
     {
         $prueba = preg_replace('/\s+/', ' ', $this->seccion('#### Probarlo antes del corte'));
-        $this->assertStringContainsString('**Con el corte el 3:** el **viernes 1** (José, 2026-12-30), en el VPS, en la carpeta aparte.', $prueba);
+        $this->assertStringContainsString('**Con el corte el viernes 1:** ese **viernes 1 en la mañana** (José, 2026-12-30), en el VPS, en la carpeta aparte.', $prueba);
         $this->assertStringNotContainsString('sábado 2', $prueba);
         $this->assertStringContainsString('**No pasa por los `rm`** de la publicación ni cambia `public/build`: ese bloque sigue «sin probar» hasta que José diga otra cosa.', $prueba);
     }
@@ -1252,6 +1258,123 @@ class GuionTest extends TestCase
         // La que lee el origen en la copia no cambia.
         $this->assertStringContainsString("COPIA_DB_CONNECTION=mariadb\nCOPIA_DB_HOST=<puente>\nCOPIA_DB_PORT=<puerto>\nCOPIA_DB_DATABASE=repository_medellin", $guion);
         $this->assertStringContainsString('aquí se lee el origen: va `mariadb`', $guion);
+    }
+
+    public function test_ca19_no_queda_viva_ninguna_fecha_del_calendario_anterior(): void
+    {
+        $guion = $this->guion();
+
+        // El corte ya no es un domingo 3 ni 10, ni hay nada «con el corte el 3».
+        foreach (['/\bdomingo\s+(3|10)\b/iu', '/\bdom\s+(3|10)\b/iu', '/\bcorte\s+(es\s+|pasa\s+a[l]?\s+)?(del?\s+|el\s+)?(3|10)\b/iu', '/\b(17 o 18|24 o 25)\b/u'] as $viejo) {
+            $this->assertDoesNotMatchRegularExpression($viejo, $guion);
+        }
+
+        // El sábado 2 sigue existiendo (amanece en AWS), pero ya no es el día de ningún ensayo ni de nada previo.
+        foreach (preg_split('/\n{2,}|\n(?=\||\d\. |- )/', $guion) as $parrafo) {
+            if (preg_match('/\bs[áa]b(ado)?\s+2\b/iu', $parrafo)) {
+                $this->assertDoesNotMatchRegularExpression('/ensayo (real|con copia)|último ensayo|inventados|`aws\.yml`|`APP_KEY`|identidad temporal/iu', $parrafo);
+                $this->assertMatchesRegularExpression('/amanecer|del sábado 2 al|1:00/u', $parrafo);
+            }
+        }
+
+        $this->assertMatchesRegularExpression('/\*\*Viernes 1 de enero\*\*[^.]*sábado 2/u', preg_replace('/\s+/', ' ', $this->seccion('### 2.6 ')));
+        $this->assertStringContainsString('**un solo ensayo real, el jueves 31 en la tarde**', preg_replace('/\s+/', ' ', $this->seccion('### 1.6 ')));
+    }
+
+    public function test_ca19_el_jueves_no_hay_base_temporal_mientras_corre_el_respaldo_y_se_copia_lo_nuevo(): void
+    {
+        $clon = preg_replace('/\s+/', ' ', $this->seccion('### 1.6 '));
+
+        $this->assertMatchesRegularExpression('/\(\*\*propuesta, pendiente de José\*\*, CAL-33\).*\*\*mientras corre no existe ninguna base temporal\.\*\*.*Al mediodía.*respaldo figure terminado.*crear el clon.*otra pasada corta.*\*\*solo lo nuevo\*\*/u', $clon);
+        $this->assertStringContainsString('**Excepción propuesta, pendiente de José (CAL-34):**', $this->seccion('### 1.1 '));
+    }
+
+    public function test_ca20_los_registros_de_la_base_como_los_decidio_jose(): void
+    {
+        $reglas = preg_replace('/\s+/', ' ', $this->seccion('### 1.1 '));
+
+        $this->assertStringContainsString('«apagar esos registros solo para las cuentas de Documenta. Si RDS no lo permite, vuelvo a decidir»', $reglas);
+        $this->assertStringContainsString('**No se ha comprobado que RDS lo permita.**', $reglas);
+        // Lo que José no dijo va como propuesta, después de su decisión.
+        $this->assertMatchesRegularExpression('/vuelvo a decidir».*\*\*Propuesta, pendiente de José:\*\*.*error provocado/u', $reglas);
+    }
+
+    public function test_ca51_la_base_que_se_siembra_es_otra_y_la_de_la_copia_llega_vacia(): void
+    {
+        $guion = preg_replace('/\s+/', ' ', $this->guion());
+
+        $this->assertMatchesRegularExpression('/\| Jue 31, temprano \| AWS \|[^|]*las cuatro bases \(`<base_imagen>`, `<base_ensayo>`, `<base_prod>`, `<base_prod_2>`\)/u', $guion);
+        $this->assertStringContainsString('| `<base_imagen>`, `<base_ensayo>`,', $this->seccion('## Marcadores'));
+
+        $flujo = preg_replace('/\s+/', ' ', $this->seccion('#### `aws.yml` a mano'));
+        $this->assertStringContainsString('en la mañana apunta a **`<base_imagen>`**', $flujo);
+        $this->assertStringContainsString('Nunca a `<base_ensayo>`', $flujo);
+        $this->assertStringContainsString('`<base_imagen>` **se borra el jueves**', $flujo);
+        // Antes de borrarla, el web ya no apunta a ella.
+        $this->assertMatchesRegularExpression('/`<base_imagen>` \*\*se borra el jueves\*\*.{0,80}?el web ya apunta a `<base_ensayo>`/u', $flujo);
+        $this->assertMatchesRegularExpression('/\*\*El programador\*\* también apunta a `<base_imagen>`.*\*\*0\*\*/u', $flujo);
+        $this->assertMatchesRegularExpression('/`<base_prod_2>` sigan vacías.*después de J4-7.*22:45/u', $flujo);
+
+        $borrado = preg_replace('/\s+/', ' ', $this->seccion('### 1.11 '));
+        $this->assertMatchesRegularExpression('/- \[ \] `<base_imagen>` borrada en RDS[^\[]*el web ya en `<base_ensayo>`/u', $borrado);
+        $this->assertMatchesRegularExpression('/El web y el programador, en 0\..*Después se borran `<base_imagen>` y `<base_ensayo>`.*AWS la cambia antes de otra corrida/u', $borrado);
+        $this->assertStringContainsString('**llega a la tarde migrada y vacía**', $flujo);
+    }
+
+    public function test_ca51_el_programador_no_se_enciende_contra_una_base_borrada(): void
+    {
+        $this->assertMatchesRegularExpression(
+            '/la revisión del programador\*\* con `<base_prod>`; \*\*sigue en 0\*\*/u',
+            preg_replace('/\s+/', ' ', $this->seccion('#### 22:15')),
+        );
+        $this->assertMatchesRegularExpression(
+            '/comprobar que la revisión del programador apunta a la base que quedó en producción \(`<base_prod>`[^)]*`<base_prod_2>`\).*programador a \*\*una\*\* tarea/u',
+            $this->seccion('### 2.10 '),
+        );
+    }
+
+    public function test_ca49_las_dos_criticas_de_perl_salen_donde_se_decide(): void
+    {
+        foreach (['### 2.1 ', '### 2.4 ', '#### `aws.yml` a mano'] as $titulo) {
+            $texto = preg_replace('/\s+/', ' ', $this->seccion($titulo));
+            // Sin atar a «sin aceptar»: cuando se firmen, el guion lo dirá y esto sigue valiendo.
+            foreach (['CVE-2026-151128', 'CVE-2026-151129', 'Edwar'] as $dato) {
+                $this->assertStringContainsStringIgnoringCase($dato, $texto, "{$titulo}: {$dato}");
+            }
+        }
+    }
+
+    public function test_ca19_cada_cosa_del_calendario_tiene_su_dia(): void
+    {
+        $antes = $this->seccion('### 2.5 ');
+        $flujo = preg_replace('/\s+/', ' ', $this->seccion('#### `aws.yml` a mano'));
+
+        foreach ([
+            '/^\| Jue 31, temprano \| AWS \|/m',
+            '/^\| Jue 31, en la mañana \| José \| Correr `aws\.yml`.*esa es la imagen del corte/m',
+            '/^\| Jue 31, antes del ensayo de la tarde \|.*PA-12.*no se copia/m',
+            '/^\| Vie 1, de mediodía a 22:15 \|.*ese usuario/m',
+        ] as $fila) {
+            $this->assertMatchesRegularExpression($fila, $antes);
+        }
+
+        $this->assertStringContainsString('El jueves 31 en la mañana', $flujo);
+        $this->assertMatchesRegularExpression('/esa es la imagen del corte/u', $flujo);
+        $this->assertStringContainsString('El viernes no se reconstruye', $flujo);
+        // El día del usuario es el del título: la primera frase no puede nombrar otro.
+        $this->assertSame(1, preg_match('/\*\*Con el corte el viernes 1:\*\*([^.]*)\./u', preg_replace('/\s+/', ' ', $this->seccion('#### El viernes 1')), $cuando));
+        $this->assertDoesNotMatchRegularExpression('/jueves|sábado|\b31\b/u', $cuando[1]);
+        $this->assertMatchesRegularExpression('/a la semana[^.]*\b8\b[^.]*\b9\b/iu', preg_replace('/\s+/', ' ', $this->seccion('### 2.10 ')));
+        $this->assertStringContainsString('el viernes 15 o el sábado 16 de enero', preg_replace('/\s+/', ' ', $this->seccion('### 2.12 ')));
+    }
+
+    public function test_ca47_antes_del_corte_no_se_pone_la_linea_de_cron(): void
+    {
+        $this->assertStringContainsString('Antes del corte no se pone la línea de cron', preg_replace('/\s+/', ' ', $this->seccion('### 1.6 ')));
+
+        $archivos = preg_replace('/\s+/', ' ', file_get_contents(base_path('docs/ARCHIVOS-S3.md')));
+        $this->assertStringContainsString('9. **Antes del corte no se pone la línea de cron**', $archivos);
+        $this->assertStringNotContainsString('Añadir la línea de cron', $archivos);
     }
 
     /** @return list<string> las líneas de orden de una sección, sin lo que se puede añadir a una orden */
