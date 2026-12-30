@@ -9,8 +9,10 @@ Mientras Documenta siga en el VPS, los archivos se guardan en su disco. Una vez 
 Entre una pasada y otra, lo que entró en el día está solo en el VPS.
 
 > **Instalar esto en el VPS lo hace José, con una autorización aparte.** Tener estos archivos en el
-> servidor no instala ni programa nada. **Todavía no se instala:** la pasada se hace a mano hasta la
-> semana del ensayo.
+> servidor no instala ni programa nada. **La copia del guion se instala el jueves 31 de diciembre** y la
+> pasada se corre a mano ese día y en la ventana del corte. **La línea de cron no se pone antes del corte**
+> (José, 2026-12-30; PA-43). **Propuesta, pendiente de José:** instalarla y correr la primera pasada ya el
+> miércoles 30 en la noche ([MUDANZA-AWS.md](MUDANZA-AWS.md) §2.4).
 
 No se usa el cron de Documenta (`schedule:run`): sigue apagado. La pasada tiene su propia línea.
 
@@ -109,7 +111,8 @@ En los ejemplos, cambie `<servidor>`, `<ruta>` (la carpeta de Documenta) y `<buc
 8. Poner `AWS_BUCKET` y `AWS_DEFAULT_REGION` en el `.env` y, desde `<ruta>`, correr
    `sudo -u www-data php artisan config:cache`. No se corre como `root`: `artisan` está en la carpeta
    web, que es de `www-data`, y `root` ejecutaría código que la web puede cambiar (PA-42).
-9. Añadir la línea de cron (abajo).
+9. **Antes del corte no se pone la línea de cron** (PA-43; José, 2026-12-30). Para después no hay nada decidido:
+   la línea de abajo no se añade sin que José lo diga.
 10. Probar la pasada a mano y revisar el registro, con un archivo subido **ese mismo día**.
 11. **Probar el candado:** lanzar dos pasadas a la vez y ver que la segunda no arranca. Es la única
     prueba real del candado: las pruebas automáticas usan un `flock` de mentira.
@@ -204,7 +207,7 @@ un archivo de `root`, **incluida la llave de `/root/.aws`**, termine en el bucke
 El daño queda acotado porque el VPS no puede leer el bucket: su identidad solo sube y lista. El archivo
 sí queda allí, a la vista de quien tenga permiso de lectura en el bucket.
 
-**No está resuelto.** El riesgo sigue **abierto**: José **todavía no lo ha aceptado** (PA-43; plan
+**No está resuelto.** El riesgo sigue **abierto**: José lo **aceptó para estos días** (2026-12-30; PA-43; plan
 §11.7, R-1).
 
 ## La última pasada, en el corte

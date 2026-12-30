@@ -1,6 +1,7 @@
 # DOC-39, entrega 4 «Documenta en AWS»: tareas
 
-> **Aprobada (lo comunica José, 2026-12-28)**, spec v0.24.
+> **Aprobada (lo comunica José, 2026-12-28)**, spec v0.24. Los pasos J4 puestos al día con el calendario del 31 de
+> diciembre (spec v0.31): J4-7 se funde en el ensayo único (J25-12).
 
 Plan: [plan-entrega-4.md](plan-entrega-4.md). Prefijo `AWS`. Pruebas en `tests/Feature/Aws/`, con nombres
 `test_caNN_…`. Rama `feature/doc39-entrega4-aws`, desde `714cf68` (entrega 3 con PA-36 unida). El código
@@ -45,16 +46,16 @@ J25-23), está en `tasks-entregas-2-y-5.md`.
 
 | Paso | Qué | Quién | CA | Depende de |
 |---|---|---|---|---|
-| J4-1 | Confirmar si la cuenta permite OIDC (lo pregunta José); proveedor, rol de despliegue (que admita `main` y `ensayo/aws-4`), registro de imágenes e Inspector | AWS | 49 | |
+| J4-1 | Confirmar si la cuenta permite OIDC (lo pregunta José); proveedor, rol de despliegue (que admita `main`), registro de imágenes e Inspector | AWS | 49 | |
 | J4-2 | Variables del repositorio en GitHub, sin llaves. `AWS_ANUNCIAR_VERSION` sin poner | José | 49 | J4-1 |
 | J4-3 | Servicios web y programador (**cero tareas**), balanceador con `/up`, secretos a mano con una `APP_KEY` propia del ensayo, certificado y redirección a HTTPS; DNS de validación y subdominio en Hostinger (José); entrada solo para quien prueba; los dos tokens de Authentik vacíos | AWS y José | 48, 51 | Costo (P4-17) |
-| J4-4 | Base: cuenta sin acceso a PQRSD, límite de conexiones, respaldos y restauración (abajo) | AWS | 50 | PA-37 |
+| J4-4 | Base: cuenta sin acceso a PQRSD, límite de conexiones (100 en producción y 60 en ensayo), las tres bases (`<base_ensayo>`, `<base_prod>`, `<base_prod_2>`), respaldos y restauración (abajo) | AWS | 50 | PA-37 (límites decididos por José, 2026-12-30; restauración, sin decir) |
 | J4-5 | Identidad del VPS: `usuarios-hc/*`, `cierres/*` (P-1 del plan de la entrega 3) y publicar la señal | AWS | 47, 55 | AWS-07 |
 | J4-6 | Alarmas, canal, registros a 30 días, registros de balanceador y cortafuegos apagados, alerta de gasto (abajo) | AWS; José elige destinatarios | 29, 48, 50, 55 | J4-3 |
-| J4-7 | **Ensayo de la imagen de producción** (abajo), sin datos reales | José y AWS | 12, 48, 49 | J4-1 a J4-6; AWS-09; **`push` autorizado** |
-| J4-10 | **Registros de RDS:** aplicar lo que José decida en PA-54. Hasta entonces no se activa la exportación a CloudWatch ni las consultas lentas. Va **antes del primer ensayo con copia real** | AWS; decide José | 29 | PA-54 |
+| J4-7 | **Ya no es un paso aparte:** sus comprobaciones sin siembra ni programador van en J25-12 (jue 31, 12:00), sobre `<base_ensayo>` (abajo) | José y AWS | 48, 49 | J25-11 (la imagen) y J25-5 |
+| J4-10 | **Registros de RDS:** apagarlos solo para las cuentas de Documenta (decisión de José, PA-54); si RDS no lo permite, vuelve a decidir. **Propuesta, pendiente de José:** que AWS diga por escrito qué apagó y probarlo con un error provocado. Hasta entonces no se activa la exportación a CloudWatch ni las consultas lentas. Va **antes del primer ensayo con copia real** | AWS; decide José | 29 | PA-54 |
 | J4-9 | **Antes de copiar en el corte:** `<base_prod>` solo migrada y vacía (`avisos` incluida), nadie ha entrado, `AWS_ANUNCIAR_VERSION` sin poner; en `si` cuando la copia esté verificada | José | 54 | La ventana |
-| J4-8 | **Después del corte, la primera semana como mucho:** miniaturas, `programador:pendientes`, aviso a Coordinación, encender y mirar la primera hora | José | 12 | El corte |
+| J4-8 | **Después del corte, la primera semana como mucho:** probar las tareas **antes de encenderlas** (abajo; CAL-41), miniaturas, `programador:pendientes`, aviso a Coordinación, encender y mirar la primera hora | José y AWS | 12, 55 | El corte |
 
 Cada resultado se anota en el informe (fecha, quién y qué salió), sin datos personales ni valores de la
 cuenta.
@@ -78,17 +79,22 @@ cuenta.
 | 5 | Publicar la señal de la pasada y dejar de publicarla 26 horas | Salta la alarma (CA-55) |
 | 6 | Revisar plazo de registros y que nadie registre direcciones | 30 días; solo AWS y José; sin registros de acceso |
 
-**J4-7, ensayo (CA-12, CA-48, CA-49)**
+**Lo que queda de J4-7, dentro de J25-12** (jue 31; sobre la copia, sin siembra ni programador)
 
 | # | Paso | Se espera |
 |---|---|---|
-| 1 | Publicar `ensayo/aws-4` y dejar correr el flujo; repetirlo sobre el mismo commit | Desplegado; la segunda vez no reconstruye; ningún aviso de versión |
+| 1 | Las dos corridas de `aws.yml` sobre el mismo commit: la del mié 30 con `AWS_SOLO_CONSTRUIR=si` y la de las 6:00 sin ella | La segunda no reconstruye y despliega; ningún aviso de versión |
 | 2 | Leer Inspector y `composer audit` | Ninguna alta o crítica fuera de la lista aceptada |
-| 3 | Desplegar un segundo commit y volver a la revisión anterior | Responde en las dos; el despliegue no crea cuentas |
-| 3 bis | **Antes de sembrar:** abrir desde una dirección no permitida | No entra. Si entra, no se siembra |
-| 3 ter | **Primer usuario y datos** (plan §5.8): tarea suelta `db:seed --force`, solo sobre `<base_imagen>`; entrar por el formulario y **cambiar la contraseña en esa primera entrada**, desde el perfil; crear a mano los datos inventados | Entra el superadministrador de demostración; con la contraseña ya cambiada; los pasos 4 a 8 tienen con qué probarse |
+| 3 | Antes de cargar la copia: pedir `/up` desde una dirección no permitida (nadie entra antes de la copia: el ingreso escribe auditoría) | No entra. Si entra, no se copia |
 | 4 | Provocar un error y mirar pantalla y registros | Sin detalle; en CloudWatch no aparece `/t/`, `/d/`, `/c/`, `/s/`, `/enviar/`, firmas ni búsquedas |
-| 5 | 300 archivos en varias tandas, incluida una de 150 MB; ZIP y Excel más grandes | Llegan los 300; nada se corta; tiempos anotados |
+| 5 | 300 archivos inventados en varias tandas, incluida una de 150 MB; ZIP y Excel más grandes | Llegan los 300; nada se corta; tiempos anotados |
 | 6 | Entrar por `http://`, abrir un enlace firmado, mirar la IP en la auditoría | Redirige a `https`; abre; IP de quien prueba |
-| 7 | Con datos de demostración o inventados (**nunca la copia real**): encender una tarea del programador, verlas correr, detenerla a mitad y apagarlo; tokens de Authentik vacíos | Cada una corre una vez; vuelve al vencer su candado; salta la alarma al faltar la señal; queda en cero |
-| 8 | Subir unas fotos inventadas y correr `miniaturas:generar` como tarea suelta | Quedan sus miniaturas |
+
+**Las tareas programadas, en J4-8** (después del corte y antes de encenderlas). **Propuesta, pendiente de
+José:** una base aparte (`<base_imagen>`) con datos inventados, nunca producción; el programador apunta ahí,
+corre cada tarea una vez, se detiene a mitad y vuelve al vencer su candado, y salta la alarma al faltar la
+señal (CA-12, CA-55). Al terminar vuelve a 0 y AWS lo devuelve a la base de producción antes de encenderlo.
+`db:seed --force` (plan §5.8) solo sobre `<base_imagen>`.
+
+**Queda sin probar:** volver a una imagen anterior (no hay segundo commit ni hora en el calendario) y la
+reversión automática de ECS ante un despliegue que falle.

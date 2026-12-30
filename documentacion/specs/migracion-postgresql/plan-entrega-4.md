@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Spec | [spec.md](spec.md) v0.24, §4-B, §4-C y §4-D. PA-34, 35, 41, 47 y 48 resueltas |
+| Spec | [spec.md](spec.md) v0.24 (calendario: v0.31), §4-B, §4-C y §4-D. PA-34, 35, 41, 47 y 48 resueltas |
 | Tareas | [tasks-entrega-4.md](tasks-entrega-4.md) (prefijo `AWS-`) |
 | Criterios | CA-12, CA-29, CA-48, CA-49, CA-50 y CA-55 |
 | Fuente del código | DOC-40, commit `ef76bff` (rama `ensayo/aws`, sin push). **No se fusiona: se rehace** |
@@ -127,10 +127,11 @@ esté verificada.
 filas en `avisos` ni en las demás tablas que se copian, y sin que nadie haya entrado ni corrido
 comandos que escriban. `datos:copiar` lo vuelve a comprobar, pero en la ventana ya es tarde.
 
-**Cuándo corre.** Antes del corte, a mano o al publicar la rama de ensayo `ensayo/aws-4` (P4-2; la
-publica José, con un rol que admite esa rama, y antes del corte se le quita). **Esta entrega no le pone el
+**Cuándo corre.** Antes del corte, **a mano sobre `main`**: el miércoles 30 en la noche con
+`AWS_SOLO_CONSTRUIR=si` y el jueves 31 hacia las 6:00 sin ella (plan de las entregas 2 y 5, §0.5). La rama de ensayo
+`ensayo/aws-4` (P4-2) ya no se publica; si el rol la admite, antes del corte se le quita. **Esta entrega no le pone el
 disparo por `push` a `main`:** lo agrega COR-08, de la entrega 5, en un solo cambio con el fin del
-despliegue al VPS, que **no se fusiona la noche del corte; el día lo decide José** (CA-53; P4-20). Imagen ARM64 con emulación si no
+despliegue al VPS, que **no se fusiona la noche del corte ni antes del lunes 4** (CA-53; P4-20). Imagen ARM64 con emulación si no
 hay runner ARM y tarda menos de 20 minutos; si no, x86 (P4-4).
 
 **Migraciones.** Corren con la versión anterior atendiendo: deben ser compatibles con ella. Una que no lo
@@ -463,12 +464,13 @@ tokens de Authentik vacíos: sin un paso a mano no hay quién entre.
 - **Antes de sembrar**, en J4-7 se comprueba que desde una dirección no permitida no se entra (J4-3): la
   cuenta que se va a crear tiene una contraseña conocida.
 - Después, AWS corre **una vez, como tarea suelta**, `php artisan db:seed --force` (sin prefijo,
-  §5.1) sobre la base propia de ese ensayo (`<base_imagen>`, nunca `<base_prod>`, `<base_prod_2>` ni un destino de
-  copia). `DatabaseSeeder` no usa paquetes de desarrollo y deja el superadministrador de demostración,
+  §5.1) sobre una base aparte (`<base_imagen>`, nunca `<base_prod>`, `<base_prod_2>` ni un destino de
+  copia). Con el calendario del 31 solo se usaría después del corte, para probar las tareas (J4-8;
+  propuesta). `DatabaseSeeder` no usa paquetes de desarrollo y deja el superadministrador de demostración,
   Inclusión Social y Calle.
 - Se entra por el **formulario propio** (la entrada de emergencia del superadministrador), sin Authentik.
   La contraseña de ese usuario está escrita en el repositorio: **se cambia en la primera entrada**,
-  desde el perfil (el sistema no lo obliga con esta cuenta). La base se borra al terminar el ensayo.
+  desde el perfil (el sistema no lo obliga con esta cuenta). `<base_imagen>` se borra al terminar la prueba.
 - Lo demás, **inventado**, desde las pantallas: personas, documentos, fotos, un turno abierto y un caso
   de derivación. Los sembradores de demostración que se niegan en producción no se usan.
 - AWS-09 comprueba antes, en local, que esa orden corre dentro de la imagen.
@@ -520,13 +522,22 @@ balanceador, los candados con dos tareas y las alarmas.
   solo la base de Documenta). Respaldos de los archivos: versiones del bucket, probadas restaurando.
 - Identidad del VPS: ampliar a `usuarios-hc/*` y `cierres/*` (P-1 del plan de la entrega 3) y permitir publicar la señal (§5.5).
 - Alarmas, canal, plazo de los registros y alerta de gasto.
-- Registros de RDS: **nada hasta que se responda PA-54** (§11); después, J4-10.
+- Registros de RDS: PA-54, decidida por José (2026-12-30): apagarlos para las cuentas de Documenta; J4-10.
+
+**Tres bases el jueves 31** (`<base_ensayo>`, `<base_prod>`, `<base_prod_2>`): el web atiende
+solo una a la vez, así que no cambian las cuentas de conexiones ni los límites de 100 y 60.
 
 **Conexiones.** 20 por tarea web, unas 5 del programador y 5 a mano. Con dos tareas, 50; **durante un
 despliegue puede haber cuatro tareas, 90**. La cuenta de la guía de DOC-40 (41 por instancia, o 79 con
 pruebas y producción de Documenta en la misma) no incluye a PQRSD: lo que cabe es `max_connections`
 **menos lo que use PQRSD** y las reservadas (PA-37). Se limita cuántas tareas extra arranca el
-despliegue. Cuántas tareas web y de qué tamaño, y su costo: P4-17.
+despliegue.
+
+**P4-17, decidida (José, 2026-12-30):** dos tareas web de 1 vCPU y 8 GB; **se abre con una**. Falta decir
+cuándo se enciende la segunda y quién. Con el límite de PA-37 (100 en producción) caben las cuatro tareas
+de un relevo (90); el de ensayo (60) alcanza para una tarea y su relevo (50), no para dos. Con las reglas de
+encendido no choca: desde 0 se sube a **una**, y pasar de una a dos no es encender desde 0. El flujo no cambia
+cuántas tareas hay.
 
 ## 8. Orden de despliegue y ramas
 
@@ -534,7 +545,8 @@ despliegue. Cuántas tareas web y de qué tamaño, y su costo: P4-17.
    primer commit lleva la spec v0.24 y los planes y tareas.
 2. A `develop` cuando José lo pida, después de PA-36 y de la entrega 3, con commit de fusión: en el
    servidor de pruebas se comprueba que nada cambió (no corre la imagen: eso se ve en AWS).
-3. Ensayo de AWS desde `ensayo/aws-4` (P4-2). No necesita `main`, sí un `push` autorizado y J4-1 a J4-3.
+3. Miércoles 30: imagen del corte (`aws.yml` sobre `main`, solo construir). Jueves 31: ensayo único, con las
+   comprobaciones de J4-7 dentro. Necesita J4-1 a J4-6 y el paso a `main`.
 4. A `main` cuando se cumplan las **dos** condiciones que escribió Edwar (2026-12-28, **F-16**,
    `../../fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md`): DOC-35 (**PWD-01, PWD-10 y PWD-12**; las ejecuta
    Brandon y José carga las llaves, previsto del 28 al 30 de diciembre, lo comunica José) y DOC-37
@@ -550,11 +562,11 @@ Las entregas 2 y 5 siguen en `feature/doc39-entregas-2-y-5`, desde la punta de e
 | Riesgo | Qué se hace |
 |---|---|
 | `develop` → `main` sigue bloqueado al acercarse el corte | Sin `main` no hay corte. Edwar respondió (F-16): faltan las dos condiciones del §8, punto 4 |
-| El flujo de GitHub y la imagen ARM64 se prueban tarde | La imagen corre antes en local (AWS-09); primera corrida apenas haya J4-1 a J4-3 y `push` autorizado |
+| El flujo de GitHub y la imagen ARM64 se prueban tarde | La imagen corre antes en local (AWS-09); primera corrida el miércoles 30, con J4-1 a J4-6 |
 | Construir ARM64 con emulación tarda mucho y gasta minutos | Runner ARM; si no, medir y decidir (P4-4) |
 | 20 procesos no alcanzan en el cambio de turno o con varios ZIP a la vez | Medir en el ensayo; sumar tareas antes que procesos (ojo con las conexiones) |
 | Durante un despliegue conviven dos versiones: una pantalla puede pedir estilos que la otra no tiene | Segundos; desplegar fuera del cambio de turno |
-| Candado o salida del programador no se comportan como se espera | Se ven en J4-7, con las tareas encendidas un rato |
+| Candado o salida del programador no se comportan como se espera | Se ven al probar las tareas después del corte, antes de encenderlas (J4-8) |
 | Fargate corta a los 30 s (máximo 120) las descargas largas al desplegar | Subir a 120 y desplegar fuera de las horas de reportes |
 | Una migración incompatible se aplica sola con un `push` a `main` | P4-22: `AWS_SOLO_CONSTRUIR=si` antes de fusionar y desplegar a mano (§4.1) |
 | Un aviso de versión en la base de producción antes de copiar detiene el corte | Anuncio apagado hasta después de la copia (§4) y destino vacío en la lista previa |
@@ -580,7 +592,7 @@ Apache en Fargate. La enmienda está **propuesta y pendiente del escrito de Edwa
 | Depende de la enmienda | No depende (sirve igual en un servidor) |
 |---|---|
 | AWS-05 (la imagen), AWS-06 (construir y desplegar contenedores), la parte de contenedores de AWS-08, J4-1 a J4-3 y J4-7 | AWS-01 (`/health`), AWS-02 (proxies, necesaria tras cualquier balanceador), AWS-03 y 04 (programador), AWS-07 (señal de la pasada) |
-| Y, de la entrega 5: la imagen del ensayo 2, el corte y COR-08 | El guion de la copia, la marca, la bajada de archivos |
+| Y, de la entrega 5: la imagen del ensayo real, el corte y COR-08 | El guion de la copia, la marca, la bajada de archivos |
 
 Construir en una rama no la contradice en lo publicado; **fusionar a `main` y abrir en AWS sin la enmienda
 sí**. Lo decide Edwar.
@@ -607,8 +619,8 @@ secciones de arriba.
 |---|---|
 | Escrito sobre CA-29 (P4-10) y sobre la fila «Ambiente» (P4-15); la enmienda de «Base de datos» y VII (§10) | Edwar |
 | ¿La cuenta deja crear el proveedor OIDC? (P4-5) Si no, llaves de un usuario mínimo (§4) | AWS (José pregunta) |
-| Costo total y tamaño de las tareas (P4-17) | AWS (José pregunta) |
+| P4-17: **decidida** (José, 2026-12-30); falta cuándo se enciende la segunda tarea web | José |
 | PA-37: presupuesto y límite de conexiones con PQRSD | Edwar |
 | PA-43: quién corre la pasada (no cambia AWS-07) | José |
 | Desbloqueo de `main`: las dos condiciones de F-16 (§8, punto 4) | DOC-35: Brandon y José. DOC-37: sin fecha |
-| **PA-54:** los registros de RDS frente a §10 de la spec. **Hasta que José responda no se activa la exportación de los registros de RDS a CloudWatch ni las consultas lentas, y no se hace el primer ensayo con copia real.** Este plan no elige la opción. Con la respuesta, J4-10 | José |
+| **PA-54:** **decidida** (José, 2026-12-30): apagar los registros de RDS solo para las cuentas de Documenta; si RDS no lo permite, vuelve a decidir (J4-10). Falta comprobar que se pueda | José, con quien administra AWS |
