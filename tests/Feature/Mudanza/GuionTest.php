@@ -593,11 +593,11 @@ class GuionTest extends TestCase
         $this->assertStringContainsString('**temporal y de solo lectura**', $this->seccion('### 2.8 '));
         $this->assertCount(1, array_keys($this->lineas('### 2.8 '), 'sudo -u www-data php artisan up', true), 'El VPS se reabre una sola vez, al final.');
 
-        // La conexión de la vuelta sale de lo que tenga producción: los dos casos, y el dato sin decidir.
+        // La conexión de la vuelta sale de lo que tenga producción: los dos casos, y el dato ya leído.
         $conexion = $this->seccion('### 2.2 ');
         $this->assertContains('mariadb -e "SHOW COLUMNS FROM documentos LIKE \'uuid\'" repository_medellin', $this->lineas('### 2.2 '));
         $this->assertStringContainsString("| `char(36)` | `COPIA_DB_CONNECTION=mysql` |\n| `uuid` | `COPIA_DB_CONNECTION=mariadb` |", $conexion);
-        $this->assertStringContainsString('**Pendiente de José:** el resultado.', $conexion);
+        $this->assertStringContainsString('**En producción es `char(36)`**', $conexion);
 
         $ensayos = $this->seccion('### 2.3 ');
         foreach (['#### a) Vuelta de antes de abrir', '#### c) Vuelta de los datos', '#### d) Vuelta de los archivos'] as $ensayo) {
@@ -1232,6 +1232,26 @@ class GuionTest extends TestCase
         $this->assertStringContainsString('**Con el corte el 3:** el **viernes 1** (José, 2026-12-30), en el VPS, en la carpeta aparte.', $prueba);
         $this->assertStringNotContainsString('sábado 2', $prueba);
         $this->assertStringContainsString('**No pasa por los `rm`** de la publicación ni cambia `public/build`: ese bloque sigue «sin probar» hasta que José diga otra cosa.', $prueba);
+    }
+
+    public function test_ca19_en_produccion_la_vuelta_se_crea_con_mysql_y_el_origen_sigue_en_mariadb(): void
+    {
+        $this->assertStringContainsString(
+            '**En producción es `char(36)`** (leído por José, 2026-12-30, 8:05 a. m.). Para crear `documenta_vuelta` va **`COPIA_DB_CONNECTION=mysql`**.',
+            preg_replace('/\s+/', ' ', $this->seccion('### 2.2 ')),
+        );
+
+        $guion = $this->guion();
+        $desde = strpos($guion, '**En producción va la primera, `mysql`**');
+        $this->assertNotFalse($desde);
+        // «La primera» es el primer bloque que sigue a la frase.
+        $this->assertSame(1, preg_match('/```\n(.*?)```/s', substr($guion, $desde), $primero));
+        $this->assertStringContainsString('COPIA_DB_CONNECTION=mysql', $primero[1]);
+        $this->assertStringContainsString('COPIA_DB_DATABASE=documenta_vuelta', $primero[1]);
+
+        // La que lee el origen en la copia no cambia.
+        $this->assertStringContainsString("COPIA_DB_CONNECTION=mariadb\nCOPIA_DB_HOST=<puente>\nCOPIA_DB_PORT=<puerto>\nCOPIA_DB_DATABASE=repository_medellin", $guion);
+        $this->assertStringContainsString('aquí se lee el origen: va `mariadb`', $guion);
     }
 
     /** @return list<string> las líneas de orden de una sección, sin lo que se puede añadir a una orden */

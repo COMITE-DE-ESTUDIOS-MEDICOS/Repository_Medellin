@@ -126,8 +126,8 @@ precedida de `entrypoint.sh`.
    2026-12-26). MariaDB no se abre a internet: la conexión sale del VPS.
 3. Al terminar, José cierra el túnel y pide apagar el puente.
 
-Antes del primer ensayo, preguntar a AWS si el tramo entre la tarea y el puente puede ir cifrado; si no
-puede, se acepta dentro de la red privada. Si puede, hace falta un cambio en `config/database.php`.
+El tramo entre la tarea y el puente **no puede ir cifrado**: la MariaDB del VPS tiene `have_ssl DISABLED` (leído
+por José, 2026-12-30) y habría que cambiar su configuración. Se acepta dentro de la red privada.
 
 ### 1.5 La base de destino
 
@@ -1729,19 +1729,19 @@ sin `entrypoint.sh` y el resultado se lee en los registros de AWS.
 | Qué | Quién |
 |---|---|
 | **PA-26**: si el corte y abrir producción pueden ir sin el concepto jurídico. Sin respuesta no hay fecha | Edwar (lo lleva José) |
-| **PA-12**: zona horaria de la aplicación (antes del primer ensayo) y pico de conexiones (antes de la fecha) | José y Edwar |
+| **PA-12**: zona horaria de la aplicación (antes del primer ensayo) y pico de conexiones (antes de la fecha). El pico **se vuelve a leer el domingo 3**: MariaDB se reinició la noche del 29 y el contador empieza de cero con cada reinicio (leído por José, 2026-12-30). Se anota con desde cuándo cuenta: `SHOW GLOBAL STATUS LIKE 'Max_used_connections'` y `SHOW GLOBAL STATUS LIKE 'Uptime'` (segundos encendida); solo leen | José y Edwar |
 | **PA-09** y CA-26: quién más lee la base de Documenta, escrito (las cuentas se listan con la orden de §1.6) | José y Edwar |
 | **PA-51**: a nombre de quién está la cuenta de AWS y con qué presupuesto. Antes del primer ensayo con datos reales | José |
 | **CA-49**: ninguna vulnerabilidad alta o crítica sin atender o sin aceptar por escrito (Inspector; las altas las acepta José, con razón y fecha; las críticas, además Edwar). El ensayo 3 dio 0 críticas y 20 altas, de Debian y sin arreglo publicado (2026-12-28); la imagen de producción también trae `krb5` y `sqlite3`, así que se espera que el flujo se detenga hasta que se acepten, una línea cada una en `docker/produccion/vulnerabilidades-aceptadas.txt`, **ya en `main`** antes del flujo del día anterior. La aceptación va **en su propia rama** (José, 2026-12-30): en `main` el **miércoles 30** y en `ensayo/aws-4` el **jueves 31**. **Sin esto no se abre** | José (y Edwar) |
 | **PA-37**: cuánto del presupuesto es de Documenta, con alerta de gasto, y lo acordado con PQRSD (mantenimientos, conexiones, restauración). La pide J25-10. **Sin esto no se fija la fecha ni se abre** | Edwar |
 | **PA-54**: los registros de la base en RDS. Antes del primer ensayo con copia real | José, con AWS |
 | **PA-50**, resuelta (José, 2026-12-29): identidad temporal de solo lectura sobre el bucket de pruebas, el sábado 2 (§2.3 d) | José y AWS |
-| **PA-43**: quién corre la pasada de archivos. Antes de fijar la fecha | José |
+| **PA-43**: quién corre la pasada de archivos. Antes de fijar la fecha. Sigue abierta. El 2026-12-30 a las 8:05 a. m. no había pasada instalada, ni marca, ni bases temporales (leído por José) | José |
 | **PA-52** y **PA-53**, resueltas (José, 2026-12-29): no se saca snapshot mientras exista una base temporal con datos reales, se borran antes; el `down` y `up` del miércoles 30 lleva snapshot (§2.4) | José |
 | Desde qué ensayo cuenta la semana de CA-24 (el plan propone el primer ensayo real) | José |
 | **PA-56**: quién comprueba antes del corte que los componentes eliminados siguen eliminados después de la copia (CA-13, §1.10) y lo demás que CA-27 pide sobre componentes. CA-27 está parcial. **Condición para fijar la fecha del corte** | José |
 | **PA-55**: qué se hace la noche del corte con una alta nueva de la aplicación sin arreglo, o del sistema base con arreglo. **Mientras esté abierta, si esa noche sale una alta nueva de ese tipo, no se abre** | José |
-| **Tipo de `documentos.uuid` en producción** (§2.2): falta el dato | José |
+| **Tipo de `documentos.uuid` en producción**, resuelto: `char(36)`, así que la vuelta se crea con `mysql` (§2.2; leído por José, 2026-12-30, 8:05 a. m.) | José |
 | Con qué cuenta se entra por el subdominio para probar el celular (§1.10) | José |
 | Tiempo de vida actual del registro DNS de `<dominio>` | José |
 | La enmienda de la constitución (PostgreSQL, Docker en AWS): sin escrito de Edwar. El corte depende de ella | Edwar |
@@ -1768,9 +1768,11 @@ mariadb -e "SHOW COLUMNS FROM documentos LIKE 'uuid'" repository_medellin
 | `uuid` | `COPIA_DB_CONNECTION=mariadb` |
 | Otra cosa, o no sale ninguna fila | Parar: no hay caso previsto |
 
-**Pendiente de José:** el resultado. Todavía no se sabe cuál de los dos es; anotarlo aquí cuando se sepa.
+**En producción es `char(36)`** (leído por José, 2026-12-30, 8:05 a. m.). Para crear `documenta_vuelta` va
+**`COPIA_DB_CONNECTION=mysql`**.
 
-Esto es solo para **crear `documenta_vuelta`**. La copia del corte lee producción con `mariadb` (§1.3).
+Esto es solo para **crear `documenta_vuelta`**. La variable del mismo nombre con la que la copia **lee el origen** no cambia: sigue en
+`mariadb` (§1.3 y §2.6).
 
 ### 2.3 Ensayos de la vuelta atrás
 
@@ -2004,6 +2006,7 @@ mariadb -e "SHOW DATABASES LIKE 'documenta%'"
 
 **Sale:** nada. **Si sale** `documenta_clon`, `documenta_vuelta` o `documenta_inventada`: se borra antes
 (§1.11). **Si sale otra:** mirar de qué es antes de seguir.
+El 30 a las 8:05 a. m. no había ninguna (leído por José). **Se mira igual esta noche.**
 
 **4. Antes de fusionar,** en el panel del proveedor, sacar **a mano un snapshot del VPS** y **comprobar que
 aparece en la lista**. Sin verlo, no se fusiona. **No se saca mientras exista una base temporal con datos
@@ -2081,7 +2084,7 @@ PA-57.
 | Cuándo | Quién | Qué | Si no |
 |---|---|---|---|
 | Mié 30 (23:47 del dom 3 menos el tiempo de vida actual) | José | Anotar el registro DNS actual de `<dominio>` y bajar su tiempo de vida en Hostinger | Sin el registro anotado no hay vuelta: no seguir |
-| Mié 30 | José | Mirar cuándo vence el certificado del VPS. Si vence dentro de las dos semanas de vuelta, renovarlo **antes** de cambiar el DNS | No se fija la noche |
+| Mié 30, **hecho** | José | Certificado del VPS: vence el **20 de febrero de 2027** (leído por José, 2026-12-30). Cubre las dos semanas de vuelta, también si el corte pasa al 10 (hasta el 24 o 25 de enero) | Si cambiara la fecha del certificado, renovarlo **antes** de cambiar el DNS |
 | Jue 31 el certificado; sáb 2 las bases y la identidad antes de la pasada | AWS | Certificado de `<dominio>` en el balanceador; `<base_prod>` y `<base_prod_2>` creadas, migradas y **vacías** (§1.5); identidad de subida del VPS ampliada a `usuarios-hc/*` y `cierres/*`; quitar del rol de despliegue la rama de ensayo | No se fija la noche |
 | `APP_KEY`, sáb 2; usuario y clave, dom 3 antes de las 22:15 | José | `APP_KEY` de producción puesta a mano en su secreto; usuario de solo lectura sobre `repository_medellin` (§1.2), **con su clave puesta por José en el secreto `COPIA_DB_PASSWORD`** (nunca por chat ni correo). Va **después del último ensayo y de su borrado**: §1.11 borra ese usuario y ese secreto | No se fija la noche |
 | Dom 3, de mediodía a 22:15 | José y AWS | **Propuesta, pendiente de José:** comprobar que ese usuario entra, abajo | **Si José dice que no**, se estrena a las 23:05 con el VPS cerrado; si falla y no se corrige antes de la 1:00 a. m., §2.7 |
@@ -2238,7 +2241,7 @@ Con las **tres reglas de §1.5**, en pasos separados:
 
 **Todavía no se sube:** primero el mantenimiento (22:30).
 
-Las variables de la copia:
+Las variables de la copia (aquí se lee el origen: va `mariadb`; la `mysql` de §2.2 es solo para la vuelta):
 
 ```
 COPIA_DB_CONNECTION=mariadb
@@ -2379,7 +2382,8 @@ despliegue (arrancó antes de la marca): esperar a que termine, **repetir el `do
 no evita el `git reset --hard` ni el `rsync` de `deploy.yml`, que corren antes: por eso no se fusiona nada.
 
 El cron. Si la pasada está instalada, comentar su línea (`crontab -e`). La de Documenta (`schedule:run`)
-tiene que seguir apagada:
+tiene que seguir apagada. (El 30 a las 8:05 a. m. la pasada no estaba instalada,
+leído por José; **se mira igual esa noche**.)
 
 ```
 crontab -l
@@ -2713,7 +2717,9 @@ GRANT ALL PRIVILEGES ON `documenta\_vuelta`.* TO '<usuario_app>'@'<origen_app>';
 
 **Paso 3. Crear las tablas.** **Quién:** AWS y José. Encender el puente, abrir el túnel y usar una tarea
 nueva con estas variables. Con `<usuario_vuelta>` se cambia **también el secreto `COPIA_DB_PASSWORD`**, por su
-contraseña. La conexión es **una de las dos, según §2.2**:
+contraseña. La conexión es **una de las dos, según §2.2**.
+**En producción va la primera, `mysql`** (`char(36)`; leído por José, 2026-12-30). La segunda queda para un tipo
+`uuid`. No es la `mariadb` con la que la copia del corte lee el origen:
 
 ```
 COPIA_DB_DATABASE=documenta_vuelta

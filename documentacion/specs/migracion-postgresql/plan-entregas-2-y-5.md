@@ -208,14 +208,20 @@ Con las reglas que ya existen, sin excepción nueva:
   a `develop` antes de fusionar a `main` (J25-28, §0.5).
 - [ ] **Edwar:** PA-37 (**bloquea** J4-4), PA-26 o el concepto (**bloquea** el corte), las dos enmiendas, COR-04,
   PA-12 y PA-09, PA-51/PA-18, sus escritos pendientes, el cierre de Nómina de la primera quincena.
-- [ ] **AWS:** J4-1 a J4-6; confirmar disponibilidad el 31, 2, 3 y 10; si el puente puede ir cifrado.
+- [ ] **AWS:** J4-1 a J4-6; confirmar disponibilidad el 31, 2, 3 y 10. (El tramo hasta el puente ya
+  no se pregunta: §2.2.)
 - [ ] Coordinación: avisarle la fecha y que se confirma el sábado.
 - [ ] DNS: anotar el registro actual, mirar su tiempo de vida y bajarlo.
-- [ ] Certificado del VPS: fecha de vencimiento.
-- [ ] **Bloquea (la vuelta del sábado).** Tipo de `documentos.uuid` en producción (guion §2.2).
+- [x] Certificado del VPS: vence el 20 de febrero de 2027 (leído por José, 2026-12-30). Cubre las dos semanas de
+  vuelta, también si el corte pasa al 10.
+- [x] Correos con un espacio dentro en producción: 0 usuarios y 0 personas de campo (leído por José, 2026-12-30). La
+  regla nueva no deja a nadie sin poder guardar su ficha.
+- [x] Tipo de `documentos.uuid` en producción: `char(36)` (leído por José, 2026-12-30). `documenta_vuelta` se crea
+  con `COPIA_DB_CONNECTION=mysql` (guion §2.2).
 - [ ] **Bloquea (las pasadas y las 23:03).** Confirmar que la copia del guion de la pasada está en
   `/usr/local/sbin/subir-archivos-s3.sh`. `ARCHIVOS-S3.md` dice que la pasada no se instala todavía: si no
-  está, instalarla sin cron antes de la pasada del viernes.
+  está, instalarla sin cron antes de la pasada del viernes. José leyó el 2026-12-30 «sin la pasada instalada»: **falta
+  confirmar si el archivo está**.
 - [ ] Variables de GitHub (J4-2), sin `AWS_ANUNCIAR_VERSION` ni `AWS_URL_PUBLICA`.
 - [ ] **Bloquea.** Snapshot del VPS, visible, antes de fusionar a `main`.
 
@@ -301,6 +307,8 @@ quien administra AWS, cuando José lo pide. El túnel lo abre José, como `root`
 túnel.** MariaDB no se abre: la conexión sale del VPS. Sobre el tramo entre la tarea y el puente **se
 le pregunta a AWS si puede ir cifrado; si no, se acepta dentro de la red privada.** Si puede, hace falta
 un ajuste pequeño de la conexión `copia` en `config/database.php` (hoy no pide TLS para MariaDB).
+**No puede ir cifrado sin cambiar la configuración de MariaDB** (`have_ssl DISABLED`; leído por José, 2026-12-30):
+se aplica lo ya decidido y se acepta dentro de la red privada.
 
 El comando corre **en una tarea de AWS**, con la imagen de la aplicación (`pdo_pgsql` y `pdo_mysql`,
 CA-48; la del ensayo 3 ya trae las dos):
@@ -853,7 +861,7 @@ original** (CA-18) y sin `up` hasta que se decida reabrir.
 3. Encender el puente. En una tarea de AWS, con `copia` apuntando a `documenta_vuelta`: cambiar
    `COPIA_DB_DATABASE`, `COPIA_DB_USERNAME` **y el secreto `COPIA_DB_PASSWORD`** por los del usuario de vuelta, y
    poner `COPIA_DB_CONNECTION` **según el tipo de `documentos.uuid` en producción**: `uuid` → `mariadb`;
-   `char(36)` → `mysql`. Comprobar que la base de `copia` es `documenta_vuelta`;
+   `char(36)` → `mysql` (**es el caso de producción**; leído por José, 2026-12-30). Comprobar que la base de `copia` es `documenta_vuelta`;
    `php artisan migrate --database=copia --force`; comprobar en el VPS que `documentos.uuid` quedó del mismo
    tipo; `php artisan datos:copiar pgsql --hacia=copia` **sin `--force`** (leer origen y destino, como a las
    23:07) y después con `--force`. «Todo coincide».
@@ -978,9 +986,8 @@ respuesta se anota en su fila de abajo; hasta entonces siguen abiertas.
 | Tiempo de vida actual del registro DNS | José |
 | Desbloqueo de `main`: las dos condiciones de F-16 (§2.5). DOC-35: PWD-01, PWD-10 y PWD-12. DOC-37: CLI-06, CLI-07, textos, `qa` y verificación en MariaDB y en Pruebas | DOC-35: Brandon y José (28 al 30 de diciembre). DOC-37: sin fecha |
 | COR-04 (suite en GitHub) | Edwar |
-| PA-12: zona horaria de la aplicación (antes del primer ensayo) y pico de conexiones (antes de fijar fecha); PA-09 y CA-26 | José y Edwar |
+| PA-12: zona horaria de la aplicación (antes del primer ensayo) y pico de conexiones (antes de fijar fecha; el del 30 no sirve, MariaDB se reinició la noche del 29: se vuelve a leer el domingo 3); PA-09 y CA-26 | José y Edwar |
 | Enmienda de la constitución (§11) | Edwar |
-| ¿Puede ir cifrado el tramo hasta el puente? | AWS (José pregunta) |
 | CA-49: aceptar por escrito las altas de `krb5` y `sqlite3` cuando salga la lista de la imagen de producción (§4.2 bis) | José |
 | **PA-55:** alta nueva de la aplicación sin arreglo, o del sistema base con arreglo, la noche del corte. Mientras tanto, no se abre | José |
 | Propuesta: probar en la semana previa el puente, el túnel y el usuario de solo lectura del corte con `migrate:status` (§4.2) | José |
