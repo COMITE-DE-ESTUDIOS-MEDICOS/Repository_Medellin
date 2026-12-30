@@ -130,7 +130,7 @@ comandos que escriban. `datos:copiar` lo vuelve a comprobar, pero en la ventana 
 **Cuándo corre.** Antes del corte, a mano o al publicar la rama de ensayo `ensayo/aws-4` (P4-2; la
 publica José, con un rol que admite esa rama, y antes del corte se le quita). **Esta entrega no le pone el
 disparo por `push` a `main`:** lo agrega COR-08, de la entrega 5, en un solo cambio con el fin del
-despliegue al VPS, que **no se fusiona hasta el corte** (CA-53; P4-20). Imagen ARM64 con emulación si no
+despliegue al VPS, que **no se fusiona la noche del corte; el día lo decide José** (CA-53; P4-20). Imagen ARM64 con emulación si no
 hay runner ARM y tarda menos de 20 minutos; si no, x86 (P4-4).
 
 **Migraciones.** Corren con la versión anterior atendiendo: deben ser compatibles con ella. Una que no lo
@@ -539,8 +539,8 @@ despliegue. Cuántas tareas web y de qué tamaño, y su costo: P4-17.
    `../../fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md`): DOC-35 (**PWD-01, PWD-10 y PWD-12**; las ejecuta
    Brandon y José carga las llaves, previsto del 28 al 30 de diciembre, lo comunica José) y DOC-37
    (**CLI-06, CLI-07, los textos, `qa` y la verificación en MariaDB y en Pruebas**). **Esa noche, antes de fusionar, José saca a mano un
-   snapshot del VPS y comprueba que aparece** (paso J25-15 de las entregas 2 y 5; lo de no sacarlo con
-   bases temporales creadas es propuesta pendiente de José, PA-52). Hasta entonces AWS no puede ser
+   snapshot del VPS y comprueba que aparece** (paso J25-15 de las entregas 2 y 5; no se saca mientras exista una base
+   temporal con datos reales; se borran antes: PA-52, José, 2026-12-29). Hasta entonces AWS no puede ser
    producción.
 
 Las entregas 2 y 5 siguen en `feature/doc39-entregas-2-y-5`, desde la punta de esta.

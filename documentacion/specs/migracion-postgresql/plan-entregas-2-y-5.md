@@ -8,10 +8,12 @@
 > **Ajustado a la spec v0.26** (2026-12-28), con los huecos que salieron al escribir y revisar el guion del
 > corte (CA-05, 18, 49, 56 y 57, PA-37 y PA-56, el flujo a mano y las dos vueltas). José aprobó esos
 > ajustes (lo comunica José, 2026-12-28).
+> **Puesto al día con la v0.28** (2026-12-29, por la tarde): PA-50, PA-52 y PA-53 decididas, COR-08 sin día y
+> §2.9 del guion «sin probar».
 
 | | |
 |---|---|
-| Spec | [spec.md](spec.md) v0.27: §3, §3 bis, §4, §4-E, §5; PA-09, 12, 26, 37, 38, 39, 43, 50, 51, 52, 53, 55 y 56 |
+| Spec | [spec.md](spec.md) v0.28: §3, §3 bis, §4, §4-E, §5; PA-09, 12, 26, 37, 38, 39, 43, 50, 51, 52, 53, 55 y 56 |
 | Tareas | [tasks-entregas-2-y-5.md](tasks-entregas-2-y-5.md) (prefijos `COP-` y `COR-`) |
 | Criterios | Entrega 2: CA-05, 06, 08, 13 a 16, 54. Entrega 5: CA-17 a 20, 23 a 28, 51 a 53, 56 y 57. Del corte: CA-47 y 49. CA-29 y CA-55 son de la entrega 4 |
 | Depende de | Entregas 1, 3 y 4 (orden de los PR: 1, PA-36, 3, 4, 2 y 5) |
@@ -37,13 +39,13 @@ relativas de más abajo** («la semana antes», «el primer ensayo»). Las horas
 | Día | Qué, en orden | Quién | Antes tiene que estar | Si no está |
 |---|---|---|---|---|
 | **Mar 29** (hoy) | Arreglo de Livewire a `main` y de ahí a `develop`. Pedir a AWS lo de §0.6. Llevar a Edwar lo de §0.6. Mirar el tiempo de vida del DNS y el vencimiento del certificado del VPS. Decidir lo de la seguridad (§0.5) | José | | El jueves el flujo se detiene (§0.5) |
-| **Mié 30** | DOC-35 y DOC-37 cerradas (CAL-15). PR de la entrega 4 a `develop` y **después** el de las entregas 2 y 5 (sin COR-08); verlo en pruebas (CAL-14). J25-2, J25-3 (PA-50, 52, 53), J25-8. J25-10: J4-1 a J4-6 (J4-4 espera PA-37: incumple CAL-06, sin decidir). **Noche:** snapshot (J25-15) y `develop` a `main` (J25-16) | José, AWS; DOC-35 y 37, quien las lleva | Las dos condiciones de F-16; PA-52; snapshot visible | Sin F-16 o sin snapshot no se fusiona, y no hay corte el 3 |
+| **Mié 30** | DOC-35 y DOC-37 cerradas (CAL-15). Las entregas 4, 2 y 5 ya están en `develop` (PR 126) y el arreglo de Livewire también (PR 125); **`main` sigue en `a0206ef`**. Ver las entregas en pruebas (CAL-14). J25-2, J25-3 (fechas de las bases temporales y Q16; PA-50, 52 y 53 ya decididas), J25-8. J25-10: J4-1 a J4-6 (J4-4 espera PA-37: incumple CAL-06, sin decidir). **Noche:** sin bases temporales (PA-52), snapshot (J25-15), `develop` a `main` (J25-16), **comprobar el despliegue** y después `down` y `up` (J25-13) con ese mismo snapshot (PA-53). **Si el despliegue da problemas, J25-13 no se hace esa noche:** pasa a otra, con su propio snapshot | José, AWS; DOC-35 y 37, quien las lleva | Las dos condiciones de F-16; ninguna base temporal; snapshot visible | Sin F-16 o sin snapshot no se fusiona, y no hay corte el 3. J25-13 aplazado no tiene fecha y CA-19 lo pide antes del corte (spec, «Nuevo en la 0.28») |
 | **Jue 31** | Publicar `ensayo/aws-4` con **un commit vacío encima del de `main`, nunca con el propio commit de `main`** (§0.1 bis; `push` de José). J4-7, ensayo de la imagen sin datos reales (J25-11). J4-10 (PA-54). Probar la marca en pruebas (J25-14; el calendario no le pone día: CAL-21). Lo de CA-41 a 46 y el celular que quepa sin datos reales (CAL-26). **Al mediodía corre el respaldo semanal del VPS:** no debe haber bases temporales | José y AWS | J4-1 a J4-6; altas aceptadas o quitadas (§0.5); certificado de `<dominio>` | El sábado no hay imagen de producción revisada: corte al 10 |
-| **Vie 1** (festivo) | El calendario no trae nada. Holgura; quién está disponible es un supuesto sin comprobar. Lo que cabe sin datos reales: pasada de archivos al bucket real, probar el `public/build` (guion §2.9), `<base_prod>` y `<base_prod_2>` creadas | José, AWS | J4-5 (identidad ampliada) para la pasada | Pasa al sábado y lo alarga |
-| **Sáb 2** | §0.2: imagen del corte, ensayo real único (J25-12), vueltas (J25-13 si va), borrado, informe. Aviso por la campana y Coordinación (CAL-22) | José y AWS | §0.6 «antes del sábado» | Corte al 10 |
+| **Vie 1** (festivo) | El calendario no trae nada. Holgura; quién está disponible es un supuesto sin comprobar. Lo que cabe sin datos reales: pasada de archivos al bucket real, probar el `public/build` (guion §2.9, **«sin probar» hasta que José la pruebe**; no puso día), `<base_prod>` y `<base_prod_2>` creadas | José, AWS | J4-5 (identidad ampliada) para la pasada | Pasa al sábado y lo alarga |
+| **Sáb 2** | §0.2: imagen del corte, ensayo real único (J25-12), vueltas de datos y de archivos (identidad de PA-50: la crea AWS ese día y se borra el mismo día), borrado, informe. Aviso por la campana y Coordinación (CAL-22) | José y AWS | §0.6 «antes del sábado» | Corte al 10 |
 | **Dom 3** | §0.3: decisión al mediodía; preparar; J25-23; J25-24 (el corte, franja 23:00 a 03:00: **incumple CAL-03**, no es entre semana, sin decidir) | José y AWS | §0.6 «antes del domingo» | Corte al 10 |
 | **Lun 4** | 00:00 miniaturas (J25-25). Mañana: aviso a Coordinación, revisar. Producción en PostgreSQL y Docker sin las enmiendas escritas: **incumple CAL-10 y CAL-11**, sin decidir | José | | |
-| **Lun 4 a dom 10** | COR-08 confirmado que se sigue. Servidor de pruebas a PostgreSQL (J25-26), antes de cualquier otro cambio («después del corte», sin día: CAL-24). Encender las tareas, a más tardar el dom 10 (J4-8). **Jue 7 al mediodía:** el respaldo semanal se lleva el respaldo de la noche | José, AWS | | |
+| **Lun 4 a dom 10** | **COR-08 sin día** (lo decide José; no la noche del corte). Servidor de pruebas a PostgreSQL (J25-26), antes de cualquier otro cambio («después del corte», sin día: CAL-24). Encender las tareas, a más tardar el dom 10 (J4-8). **Jue 7 al mediodía:** el respaldo semanal se lleva el respaldo de la noche | José, AWS | | |
 | **Lun 11** (festivo) | Conteos «a la semana» (CA-18); puede hacerse el dom 10 | José | | |
 | **Dom 17 o lun 18** | Cierre a las dos semanas (J25-27): conteos `final`, copia final, bajas, DNS, retiro del ambiente. Sin migraciones a `main` hasta aquí (CAL-29) | José y AWS | | |
 
@@ -87,9 +89,8 @@ sin `-beta`.** Si no, no se empieza: esa noche la imagen no se reconstruye.
 | 5 | `datos:copiar` con usuario de solo lectura sobre el clon; `archivos:verificar` | Copia: 96 a 122 s en local con base inventada; por el puente, sin medir |
 | 6 | Comprobaciones §2.4 (CA-05, 06, 08 con la segunda tarea, 14), recorrido y celular con QR | Sin medir; es a mano |
 | 7 | Rapidez: 65 consultas en cada motor, tres términos y mediana de cinco (§4.1 bis) | Sin medir; es a mano |
-| 8 | Vuelta de datos a `documenta_vuelta`; vuelta de archivos (PA-50) | Datos: 96 a 101 s en local. Archivos: 1.210 diminutos, 14 min en una prueba |
-| 9 | `down` y `up` en producción, de noche (J25-13), con snapshot (PA-53) y **sin bases temporales** (PA-52), así que va después del bloque 10 o antes del bloque 3 | 1 minuto |
-| 10 | Borrado y constancia (§3.1); informe | Sin medir |
+| 8 | Vuelta de datos a `documenta_vuelta`; vuelta de archivos (PA-50: AWS crea ese día la identidad de solo lectura, la llave va directo al VPS y se borra el mismo día, con constancia) | Datos: 96 a 101 s en local. Archivos: 1.210 diminutos, 14 min en una prueba |
+| 9 | Borrado y constancia (§3.1); informe | Sin medir |
 
 **¿Cabe en un día?** No se puede afirmar. Lo medido suma minutos y es de un equipo local; las fotos, el flujo,
 las comprobaciones a mano y la rapidez no se han medido. **Si no cabe, lo que queda al final y se caería
@@ -117,7 +118,7 @@ medir más grande. Las 48 horas empezarían a contar ese viernes y AWS tendría 
 **Del mediodía a las 22:15**, en orden: crear el usuario de solo lectura sobre la base real y poner su clave en
 `COPIA_DB_PASSWORD` (después del borrado) · **propuesta, pendiente de José:** comprobar que entra (puente y túnel, §4.2; si dice que no, se estrena a las 23:05 con el VPS cerrado) · AWS migra
 `<base_prod>` y `<base_prod_2>` con la imagen del corte y confirma que siguen vacías · secretos de producción
-puestos · probar el `public/build` si no se probó · quitar la rama de ensayo del rol · última pasada corta si
+puestos · probar el `public/build` si José no lo ha probado (§2.9 sigue «sin probar» hasta entonces) · quitar la rama de ensayo del rol · última pasada corta si
 PA-43 lo permite · anotar el registro DNS · nada se fusiona · snapshot (J25-23).
 
 ### 0.4 Pasos que cambian o quedan fuera
@@ -127,7 +128,7 @@ PA-43 lo permite · anotar el registro DNS · nada se fusiona · snapshot (J25-2
 | J25-5, J25-12 | Se juntan en el sábado: el ambiente se arma con la **imagen de producción** (balanceador a `/up`) |
 | J25-6 y J25-7 (base sintética y ensayo en seco) | **Fuera.** CAL-26 |
 | J25-9 (ensayo real 1, imagen del ensayo 3) | **Fuera.** Incumple CAL-01 y CAL-02, sin decidir |
-| J25-13 | Sin noche propia (CAL-21) |
+| J25-13 | Pasa al miércoles 30, después de J25-16 y de comprobar el despliegue, con el snapshot de J25-15 (PA-53). Si el despliegue da problemas, otra noche con su snapshot, sin fecha |
 | J25-14 | Sin día en el calendario; el plan lo propone el jueves |
 | J25-20 | La fecha se fijó antes de sus condiciones (CAL-06 a 08 y 23) |
 | J25-22 | «Semana previa» no existe: cada cosa, en §0.1 y §0.3 (CAL-09) |
@@ -149,7 +150,7 @@ J4-10 antes del sábado, J4-9 el domingo en la ventana, J4-8 del 4 al 10.
 | Usuario de solo lectura y su clave | Dom 3 antes de las 22:15, **después** del borrado | El borrado elimina usuario y secreto |
 | Marca en `bin/deploy.sh` del VPS | Mié 30, con el paso a `main` | Sin ese código la marca no detiene nada |
 | Certificado del VPS | Renovado antes de las 23:47 del dom 3, si vence antes del 18 (o del 25) | Un certificado vencido frena la vuelta |
-| `public/build`, probado | Dom 3 antes de las 23:00 | Sin la prueba, una vuelta puede quedarse a medias |
+| `public/build`, probado | Dom 3 antes de las 23:00 (José no puso día) | Sigue «sin probar». El guion dice que sin esa prueba no se fija la noche, y la noche ya está fijada (spec, «Nuevo en la 0.28»; sin resolver) |
 
 ### 0.5 Seguridad y el flujo del jueves (CA-49)
 
@@ -168,10 +169,12 @@ identificador (CVE): cada identificador que detenga necesita su línea.
 
 **Antes del miércoles 30 en la noche**
 
-- [ ] **Bloquea.** Arreglo de Livewire en `main` y en `develop`.
+- [ ] **Bloquea.** Arreglo de Livewire en `main` (en `develop` ya está, PR 125; `main` sigue en `a0206ef`).
 - [ ] **Bloquea.** DOC-35 (PWD-01, 10 y 12; las llaves en cada `.env`) y DOC-37 cerradas.
-- [ ] **Bloquea.** Entrega 4 y luego entregas 2 y 5 en `develop`, vistas en pruebas.
-- [ ] **Bloquea.** PA-52 decidida; y PA-50, PA-53.
+- [ ] **Bloquea.** Ver en pruebas las entregas 4, 2 y 5 (ya en `develop`, PR 126).
+- [ ] **Bloquea.** Ninguna base temporal con datos reales en el VPS al sacar el snapshot (PA-52).
+- [ ] La noche del 30, comprobado el despliegue: `down` y `up` (J25-13) con ese mismo snapshot (PA-53). Si da
+  problemas, otra noche con su propio snapshot.
 - [ ] **Bloquea (jueves).** Aprobar el arreglo o aceptar por escrito cada alta (§0.5).
 - [ ] **Edwar:** PA-37 (**bloquea** J4-4), PA-26 o el concepto (**bloquea** el corte), las dos enmiendas, COR-04,
   PA-12 y PA-09, PA-51/PA-18, sus escritos pendientes, el cierre de Nómina de la primera quincena.
@@ -210,8 +213,8 @@ identificador (CVE): cada identificador que detenga necesita su línea.
   quien prueba (AWS).
 - [ ] **Bloquea.** Pasada de archivos al bucket real; `aws.yml` puede correr sobre `main` (rol admite `main`).
 - [ ] Altas nuevas aceptadas y en `main` antes del flujo (CAL-16).
-- [ ] La identidad de solo lectura, si se acepta PA-50.
-- [ ] Snapshot, si el `down` y `up` va el sábado.
+- [ ] La identidad temporal de solo lectura sobre `<bucket_pruebas>` (PA-50): la crea AWS el sábado, la llave va
+  directo al VPS y se borra el mismo día, con constancia.
 
 **Antes del domingo 3 (y el mismo domingo antes de las 22:15)**
 
@@ -398,9 +401,9 @@ manuales que se hayan tomado; puente apagado.
   uno tarda unas 9 horas y devuelve todo el servidor: **no sirve como vuelta atrás de la mudanza.**
 - Comprobar que el binlog, filtrado a `repository_medellin`, no anota el clon.
 - **Snapshots manuales:** hoy no hay ninguno (el del 23 de diciembre ya no aparece). José saca uno antes
-  de cada noche que toque producción (§4.2). Es del servidor completo. **Propuesta del arquitecto,
-  pendiente de José (PA-52), que él no ha dicho:** no sacarlo mientras exista una base temporal con datos
-  reales (se borra antes). Si aun así se saca, la constancia lo anota.
+  de cada noche que toque producción (§4.2). Es del servidor completo. **No se saca ninguno mientras exista
+  una base temporal con datos reales; se borran antes** (PA-52; lo comunica José, 2026-12-29). Si aun así
+  se saca, la constancia lo anota.
 
 **Propuesta para José (no decidida):** crear las bases temporales del VPS (sintética, clon y
 `documenta_vuelta`) después del jueves al mediodía y borrarlas antes del jueves siguiente, con margen
@@ -475,9 +478,9 @@ datos personales.
 
 | Vuelta | Cómo se ensaya | Qué se toca en producción |
 |---|---|---|
-| Antes de abrir | `down` y `up` de un minuto, de noche, y comprobar que funciona (J25-13), en una noche propia, comprobando antes que no hay un despliegue en curso (§4.3, 23:00). **Propuestas, pendientes de José:** sacar snapshot del VPS antes (PA-53) y no sacarlo con bases temporales creadas (PA-52); se deciden en J25-3 (§4.2). **La marca no se prueba aquí** (abajo) | Solo mantenimiento |
+| Antes de abrir | `down` y `up` de un minuto, de noche, y comprobar que funciona (J25-13): **el miércoles 30, después de comprobar el despliegue a `main`** (J25-16), con el mismo snapshot de esa noche (J25-15) y sin bases temporales (PA-53 y PA-52; 0.28), comprobando antes que no hay un despliegue en curso (§4.3, 23:00). Si el despliegue da problemas, pasa a otra noche con su propio snapshot. **La marca no se prueba aquí** (abajo) | Solo mantenimiento |
 | Después de abrir, los datos | De PostgreSQL (ensayo) a `documenta_vuelta`, y «Todo coincide». **Sin segunda instalación** | Solo la base aparte |
-| Después de abrir, los archivos | **Propuesta para PA-50**, abajo | Una carpeta aparte, fuera de la web |
+| Después de abrir, los archivos | **PA-50, decidida** (abajo) | Una carpeta aparte, fuera de la web |
 
 Queda sin ensayar: apuntar el `.env` del VPS a `documenta_vuelta`, igualar el código y reabrir.
 
@@ -493,12 +496,14 @@ bucket desde un instante**:
 1. En el ensayo, terminada la copia de fotos al bucket de pruebas, se anota el instante y se crean en la
    aplicación del ensayo unos documentos y fotos **inventados**.
 2. Se copian los datos a `documenta_vuelta`.
-3. Con José presente, AWS crea una **identidad temporal de solo lectura sobre `<bucket_pruebas>`** (listar,
-   leer y descifrar).
+3. El sábado 2, AWS crea ese día una **identidad temporal de solo lectura sobre `<bucket_pruebas>`** (listar,
+   leer y descifrar). La llave va directo al VPS. El plan la corre con José presente, que es quien baja los
+   archivos; al aceptarla no dijo si tiene que estarlo.
 4. En el VPS, como `www-data`, se bajan a una carpeta aparte los archivos desde el instante anotado: son
    los inventados, **ningún dato real queda en el disco del VPS**.
 5. El guion comprueba contra la lista sacada de `documenta_vuelta` (ruta y tamaño de lo creado desde el
-   instante) que están todos. Se borran la carpeta, la base y la identidad.
+   instante) que están todos. Se borran la carpeta, la base y la identidad,
+   esta **el mismo día y con constancia**.
 
 **La lista** la saca José en el VPS, con el cliente de MariaDB, con una consulta que escribe y prueba
 COR-02 (`documento_versiones`, `recepciones`, `usuario_hc_fotos` y `cierres`). Ojo con la hora: la base
@@ -509,27 +514,27 @@ a una carpeta temporal de `root` fuera de la web, con permiso de lectura y ejecu
 corre desde ahí y la borra al terminar. No se hace `git pull` ni se toca el código publicado. Por eso el
 guion no depende de dónde esté ni del código de la aplicación. `aws` debe estar instalado en el VPS.
 
-**Pendiente de José:** su respuesta a Q14 limita la identidad a una vuelta real. Si no la acepta para el
-ensayo, hay que cambiar CA-53 y la bajada queda sin ensayar contra S3.
+**José la aceptó** (PA-50; 0.28): «para el sábado 2». Choque que la spec nombra y este plan no resuelve: la
+0.24 daba ese permiso «solo en una vuelta atrás, con José presente».
 
 ### 4.2 Antes de la noche
 
 | Cuándo | Qué |
 |---|---|
-| **Antes de la primera noche que toque producción** | **José decide PA-52** (sacar o no el snapshot con bases temporales) **y PA-53** (si la noche del `down`/`up` lleva snapshot). Se deciden en J25-3; si el paso a `main` llega antes, PA-52 se decide antes de J25-15 |
+| **Antes de la primera noche que toque producción** | Ya decidido (0.28; lo comunica José, 2026-12-29): sin snapshot con bases temporales con datos reales creadas (PA-52) y el `down`/`up` de J25-13 con snapshot (PA-53) |
 | **Antes del primer ensayo** | **PA-12, zona horaria de la aplicación en producción** (J25-2): sin ella no se puede comprobar CA-05 y, si la tarea de AWS usa otra, todas las horas salen corridas |
 | Antes del primer ensayo con datos reales | **PA-51** (DOC-32 PA-18): a nombre de quién está la cuenta y con qué presupuesto (J25-8). **Propuesta, pendiente de José:** también **PA-54** (los registros de la base en RDS frente a §10 de la spec; ver `plan-entrega-4.md` §11) |
-| **Noche del paso a `main`** (J25-16), antes de fusionar | **PA-52 decidida. José saca a mano un snapshot del VPS y comprueba que aparece** en la lista del proveedor (J25-15). Sin verlo, no se fusiona |
-| Al fijar la fecha (J25-20) | **CA-49 y PA-37** (§4.2 bis); **PA-56 resuelta** (quién comprueba lo de componentes que CA-27 pide; CA-27 está parcial); **PA-26 resuelta** para el corte; `main` desbloqueado y la base real migrada (Q5); los dos ensayos hechos y la vuelta ensayada (CA-19); PA-12 (conexiones), PA-09 y CA-26 escritos; CA-27; **PA-43 decidida** (J25-18); PA-52 decidida |
+| **Noche del paso a `main`** (J25-16), antes de fusionar | **Sin bases temporales creadas (PA-52). José saca a mano un snapshot del VPS y comprueba que aparece** en la lista del proveedor (J25-15). Sin verlo, no se fusiona. Comprobado el despliegue, con ese snapshot, J25-13 |
+| Al fijar la fecha (J25-20) | **CA-49 y PA-37** (§4.2 bis); **PA-56 resuelta** (quién comprueba lo de componentes que CA-27 pide; CA-27 está parcial); **PA-26 resuelta** para el corte; `main` desbloqueado y la base real migrada (Q5); los dos ensayos hechos y la vuelta ensayada (CA-19); PA-12 (conexiones), PA-09 y CA-26 escritos; CA-27; **PA-43 decidida** (J25-18) |
 | Una semana antes | José baja el tiempo de vida del DNS en Hostinger (**falta saber el valor actual**) y anota el registro actual; certificado de `<dominio>` emitido en el balanceador; `<base_prod>` creada, migrada y vacía; `APP_KEY` cargada; usuario de solo lectura, **y al crearlo su clave va al secreto `COPIA_DB_PASSWORD`** (los secretos `COPIA_DB_*` se borran tras cada ensayo, §3.1); identidad de subida ampliada a `usuarios-hc/*` y `cierres/*` (P-1 del plan de la entrega 3); `<base_prod_2>` lista; `bin/deploy.sh` con la comprobación de la marca ya en el VPS (**`/etc/documenta/no-desplegar` todavía no se crea**); fecha de vencimiento del certificado del VPS; quitar del rol de despliegue la rama de ensayo |
 | La semana antes | Pasadas de archivos (a mano, o cada noche según se resuelva PA-43), para que la última sea corta |
 | La semana antes | **Propuesta, pendiente de José:** probar el puente, el túnel y el usuario de solo lectura del corte (abajo) |
-| La semana antes | José prueba el camino de `public/build/` del guion §2.9, sin tocar producción más de lo que diga el guion |
+| La semana antes | José prueba el camino de `public/build/` del guion §2.9, sin tocar producción más de lo que diga el guion. **Queda «sin probar» hasta que lo pruebe** (0.28); no puso día |
 | A más tardar el día anterior | **Desplegar en AWS el commit de `main`** (constitución VIII): José corre `aws.yml` a mano sobre `main`, con `AWS_ANUNCIAR_VERSION` y `AWS_URL_PUBLICA` sin poner. Con COR-09 en `main` termina en verde también con el servicio en 0; §4.2 ter dice cómo se comprueba el commit. **Es la imagen del corte:** se revisa ese día y no se reconstruye |
 | El día antes | Aviso por la campana (CA-17). Coordinación confirma que en la ventana nadie marca |
 | El día, antes de las 23:00 (VPS abierto) | José escoge una marcación y un registro de auditoría y anota pantalla, fecha y **hora que muestra el VPS**, sin nombres ni cédulas (CA-05). Sin las dos anotadas no se pone el VPS en mantenimiento |
 | El día | Nada se fusiona a `main`; el paso del servicio a producción se hace en la ventana (22:15) |
-| **Noche del corte**, antes de las 22:15 | **PA-52 decidida.** (J25-23) **José saca a mano un snapshot del VPS y comprueba que aparece.** Sin verlo, no se empieza. Va **además** del respaldo propio de las 23:02 |
+| **Noche del corte**, antes de las 22:15 | **Sin bases temporales creadas (PA-52).** (J25-23) **José saca a mano un snapshot del VPS y comprueba que aparece.** Sin verlo, no se empieza. Va **además** del respaldo propio de las 23:02 |
 
 **El certificado del VPS.** Con el DNS apuntando a AWS puede no renovarse solo. Si vence dentro de las dos
 semanas, se renueva antes de cambiar el DNS: un certificado vencido frena la vuelta.
@@ -590,10 +595,12 @@ siguiente flujo se detiene.
 |---|---|
 | La aceptación escrita (identificador, razón, firma y fecha) | José, esa noche, antes de abrir |
 | La línea y el commit | José, o quien él pida con su respuesta escrita: al día siguiente, en su rama y por PR a `develop` |
-| Llegar a `main`, si se abrió | **Propuesta del arquitecto, pendiente de José:** en el mismo PR de `develop` a `main` que lleva COR-08 (§4.7), como única excepción a «solo COR-08». Así no se toca el VPS: esa fusión ya no lo publica. Nunca después de COR-08 |
+| Llegar a `main`, si se abrió | **Puede ir en el PR de `develop` a `main` de COR-08** (lo comunica José, 2026-12-29; §4.7). COR-08 no tiene día: **hasta que se fusione, la línea no está en `main`** y un flujo de AWS corrido antes se detendría por ella |
 | Llegar a `main`, si se volvió atrás | Antes de correr otra vez el flujo |
 
-Si hay que correr `aws.yml` antes de COR-08, la línea va primero en ese commit.
+Si hay que correr `aws.yml` antes de COR-08, la línea va primero en ese commit. **Choque, sin resolver**
+(spec, «Nuevo en la 0.28»): llevarla antes a `main` es publicar también en el VPS con `deploy.yml`, donde la
+marca no evita el `git reset --hard` ni el `rsync` (§4.7). Lo decide José llegado el caso.
 
 #### 4.2 ter. Correr `aws.yml` a mano el día anterior
 
@@ -627,7 +634,7 @@ reemplazan por los del segundo ensayo.** Todas las horas son de Colombia; el VPS
 
 | Hora | Dónde y quién | Qué | Si falla |
 |---|---|---|---|
-| Antes de las 22:15 | José, en el panel del proveedor | Snapshot manual del VPS sacado y **visible en la lista** (J25-23), sin bases temporales creadas (propuesta, PA-52) | No se empieza |
+| Antes de las 22:15 | José, en el panel del proveedor | Snapshot manual del VPS sacado y **visible en la lista** (J25-23), sin bases temporales creadas (PA-52) | No se empieza |
 | 22:15 | AWS (quien administra, a orden de José) | **Pasar el servicio de ensayo a producción:** `<base_prod>`, bucket real, `APP_URL=https://<dominio>`, secretos de producción, balanceador con `/up`, programador en cero. La imagen ya es la del commit de `main`. En la ventana no se corre el flujo. **En pasos separados (§4.3 bis):** web en 0, revisión nueva y comprobar un solo despliegue. **Comprobar que el secreto `COPIA_DB_PASSWORD` está puesto, sin mostrar su valor.** **Todavía no se sube** | No se empieza |
 | 22:30 | AWS (quien administra, con José) | Con el web en 0, `php artisan down --secret=<palabra>` en una tarea suelta de la revisión nueva, **antes de que nadie pueda entrar**. **Después, en otro paso, subir a una tarea** (§4.3 bis) | No se sube ni se empieza. Con una segunda tarea, detener todo |
 | 22:45 | José y AWS | Lista previa: sin despliegues ni pasada en marcha, puente listo y **destino vacío** (`avisos` incluida); `AWS_ANUNCIAR_VERSION` sin poner; nadie ha entrado ni corrido comandos que escriban (J4-9); en AWS corre el commit de `main`; **CA-49:** Inspector de esa imagen sin altas ni críticas sin aceptar (lo nuevo, con la regla de la noche, §4.2 bis); **PA-37** escrita | Sin CA-49 o PA-37, no se empieza. Destino con datos: `<base_prod_2>`, **repitiendo desde las 22:15**; si tampoco está vacía, no se empieza |
@@ -730,7 +737,7 @@ Además, antes de llamar al guion, `deploy.yml` ya hizo `git reset --hard` y `rs
 | Cambio | Cuándo se fusiona | Cuándo actúa |
 |---|---|---|
 | `bin/deploy.sh` se detiene si existe la **marca**, `/etc/documenta/no-desplegar` (un archivo de `root` fuera del repositorio), antes de su `trap` y de tocar nada (COR-01) | Antes del corte, con las entregas. Sin marca no hace nada | Desde que se pone la marca |
-| **En un solo PR:** `aws.yml` gana el disparo por `push` a `main` y `deploy.yml` deja de publicar `main` en el VPS; `develop` sigue igual (COR-08) | **Después de abrir**, confirmado que se sigue. **Se construye antes, pero no se fusiona** | Desde esa fusión |
+| **En un solo PR:** `aws.yml` gana el disparo por `push` a `main` y `deploy.yml` deja de publicar `main` en el VPS; `develop` sigue igual (COR-08) | **Después de abrir**, confirmado que se sigue, **el día que José decida; nunca la noche del corte** (0.28). **Se construye antes, pero no se fusiona** | Desde esa fusión |
 
 **El camino de COR-08 frente a la constitución VIII** (`main` se ve antes en pruebas). COR-08 **no entra a
 `develop` antes del corte**: iría a `main` con la primera publicación. Confirmado que se sigue: PR de su
@@ -738,11 +745,15 @@ rama a `develop`, se comprueba que el servidor de pruebas despliega igual, y PR 
 solo con lo ya visto en pruebas. **Ese PR lleva todo lo que haya en `develop`:** antes de abrirlo y de
 fusionarlo se revisa `git diff --name-status origin/main...origin/develop`. No puede traer nada en
 `database/migrations/` (Q27: migraciones congeladas en `main` las dos semanas) ni cambios que no sean de
-COR-08. **Propuesta, pendiente de José:** admitir como única excepción la línea de una vulnerabilidad
-aceptada la noche del corte (§4.2 bis). Si trae algo más, no se fusiona y lo deciden José y Edwar. **Choque que queda, declarado:** el disparo por `main` hacia AWS no se
+COR-08, con una sola excepción: la línea de una vulnerabilidad aceptada la noche del corte puede ir en ese PR
+(lo comunica José, 2026-12-29; §4.2 bis). Si trae algo más, no se fusiona y lo deciden José y Edwar. **Choque que queda, declarado:** el disparo por `main` hacia AWS no se
 puede ver funcionando en pruebas antes de usarlo; se cubre con `FlujoAwsTest` y con `aws.yml` corrido a
 mano sobre `main` antes del corte (§4.2). Si Edwar o José prefieren el PR directo a `main`, es apartarse
 de VIII y se anota.
+
+**Mientras COR-08 no se fusione** (sin día; spec, «Nuevo en la 0.28»): una fusión a `main` después del corte
+**no despliega sola en AWS** (lo que haga falta allí se corre a mano, `aws.yml`) y `deploy.yml` **sigue
+cambiando el código del VPS**, aunque la marca frene lo demás. No se resuelve aquí.
 
 **La marca no evita el `git reset --hard` ni el `rsync` de `deploy.yml`:** ocurren antes de llamar al
 guion, así que con la marca puesta el código y `public/build/` del VPS igual cambian; lo que no corre es
@@ -755,7 +766,8 @@ dejaría producción sirviendo código nuevo sin `composer install`, sin `migrat
 
 **Publicar un arreglo a mano, con la marca puesta:** en el VPS, en mantenimiento, `git fetch` y
 `git reset --hard` al commit revisado; llevar el `public/build/` de ese commit **por el camino que fija el
-guion (§2.9), probado antes del corte** (J25-22): el `rsync` desde el equipo de José no sirve (Git Bash no lo
+guion (§2.9), probado antes del corte** (J25-22; **hoy «sin probar», hasta que José la pruebe**: la vuelta atrás que dependa
+de este camino no está comprobada, y José no puso día): el `rsync` desde el equipo de José no sirve (Git Bash no lo
 trae y `root` quizá no entra por SSH);
 `composer install --no-dev --optimize-autoloader`; `php artisan optimize:clear`, `config:cache`,
 `route:cache` y `view:cache`; `chown` a `www-data`; recargar Apache. **Sin `migrate` contra la base
@@ -847,7 +859,7 @@ datos reales, por el puente y con los archivos, solo lo probará el ensayo.
 
 Sigue en MariaDB hasta el corte (PA-40). **Pasa a PostgreSQL 18 la misma semana del corte**, antes del
 primer cambio que se publique después (PA-44): PostgreSQL en ese servidor, `pdo_pgsql`, `.env`,
-`migrate`, `datos:copiar` desde su MariaDB y CA-05 a ojo. **COR-08 se publica antes (J25-24) y no cuenta
+`migrate`, `datos:copiar` desde su MariaDB y CA-05 a ojo. **COR-08, se publique antes o después (sin día, J25-24), no cuenta
 como ese primer cambio:** solo toca los flujos de publicación, su prueba y su guía, no la aplicación ni la
 base. Desde ese día aplica PA-15. Hasta el corte y su
 vuelta atrás, lo que se publique funciona en los dos motores (CA-28).
@@ -875,10 +887,10 @@ vuelta atrás, lo que se publique funciona en los dos motores (CA-28).
 | `docs/INICIO.md`, `.env.example` | CA-23 | COR-03 |
 | `.github/workflows/` (suite en los PR a `main`) | CA-16, 21, 28. **Espera a Edwar** | COR-04 |
 | `.github/workflows/aws.yml`, `tests/Feature/Aws/FlujoAwsTest.php`, `docs/DESPLIEGUE-AWS.md` y `docs/MUDANZA-AWS.md` | El flujo no sale en rojo con el servicio en 0 (CA-57) | COR-09 |
-| `.github/workflows/aws.yml` y `deploy.yml` | Después de abrir | COR-08 |
+| `.github/workflows/aws.yml` y `deploy.yml` | Después de abrir, el día que José decida | COR-08 |
 
 No se toca `datos:copiar`. **Ramas:** COP, COR-01 a 07 y COR-09 en `feature/doc39-entregas-2-y-5`, desde la punta
-de la entrega 4; COR-08 aparte, en `feature/doc39-cor08-main-aws`, que **no se fusiona hasta el corte**
+de la entrega 4; COR-08 aparte, en `feature/doc39-cor08-main-aws`, que **no se fusiona la noche del corte; el día lo decide José después**
 (detalle en las tareas).
 
 ## 9. Riesgos
@@ -910,11 +922,8 @@ de la entrega 4; COR-08 aparte, en `feature/doc39-cor08-main-aws`, que **no se f
 | **PA-57:** qué es «salir bien» el ensayo, qué vueltas incluye y qué se repite si se mueve al 10 | José |
 | CAL-01 a CAL-32 (spec): lo que el calendario del 3 incumple o aprieta, sin resolver | José y Edwar |
 | PA-51 (DOC-32 PA-18): a nombre de quién está la cuenta de AWS y con qué presupuesto. Antes del primer ensayo con datos reales | José |
-| PA-52: propuesta del arquitecto de no sacar el snapshot con una base temporal con datos reales creada. Antes de la noche del paso a `main` y de la del corte | José |
 | Q16: confirmar que la semana de CA-24 cuenta desde el ensayo real 1 (§4.1 bis) | José |
-| **PA-53:** ¿la noche del `down`/`up` cuenta como «noche que toca producción»? El plan propone que sí, con snapshot antes | José |
 | **PA-54:** los registros de la base en RDS (errores con su detalle, consultas lentas) frente a §10 de la spec. Propuesta: frena el primer ensayo con copia real | José, con quien administra AWS |
-| PA-50: ¿se acepta la identidad temporal sobre el bucket de pruebas en el ensayo (§4.1 ter)? Si no, cambia CA-53 | José |
 | PA-43: comparar `root` y `www-data` (§4.4) y decidir antes de instalar la pasada | José |
 | Fechas de las bases temporales respecto al jueves al mediodía (§3.1) y en qué zona horaria es | José |
 | Medir MariaDB por consulta y no por pantalla (§4.1 bis) | José |
@@ -927,7 +936,10 @@ de la entrega 4; COR-08 aparte, en `feature/doc39-cor08-main-aws`, que **no se f
 | CA-49: aceptar por escrito las altas de `krb5` y `sqlite3` cuando salga la lista de la imagen de producción (§4.2 bis) | José |
 | **PA-55:** alta nueva de la aplicación sin arreglo, o del sistema base con arreglo, la noche del corte. Mientras tanto, no se abre | José |
 | Propuesta: probar en la semana previa el puente, el túnel y el usuario de solo lectura del corte con `migrate:status` (§4.2) | José |
-| Propuesta: que la línea de una vulnerabilidad aceptada la noche del corte llegue a `main` en el PR de COR-08, como única excepción (§4.2 bis y §4.7) | José |
+| Día de la fusión de COR-08, y qué se hace si antes hay que correr `aws.yml` con una vulnerabilidad aceptada (§4.2 bis y §4.7) | José |
+| Día para probar §2.9 (`public/build/` a mano): sigue «sin probar» | José |
+| Si el despliegue del 30 da problemas: en qué noche va el `down` y `up`, antes del corte (CA-19) | José |
+| Si José debe estar presente cuando se use la identidad de PA-50 | José |
 | **PA-56:** quién comprueba antes del corte lo que CA-27 pide sobre componentes. Condición para fijar la fecha | José |
 | PA-37 (presupuesto, alerta, conexiones, ventanas y restauración con PQRSD): condición antes de abrir (§4.2 bis) | Edwar |
 | PA-39 (binlog), al cerrar la vuelta atrás | José |
