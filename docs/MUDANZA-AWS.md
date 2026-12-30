@@ -614,9 +614,9 @@ rm -rf /root/documenta-medicion
 | Respaldo semanal del proveedor del VPS (jueves al mediodía) | Si alguna base temporal existía un jueves al mediodía: queda allí, en Estados Unidos, unas dos semanas |
 | Snapshots manuales del VPS | Si se sacó alguno con una base temporal con datos reales creada |
 
-El respaldo semanal es del servidor completo y **no sirve como vuelta atrás**. Propuestas pendientes de
-José: crear las bases temporales después del jueves al mediodía y borrarlas antes del siguiente, y no
-sacar un snapshot mientras exista una (PA-52).
+El respaldo semanal es del servidor completo y **no sirve como vuelta atrás**. **No se saca snapshot mientras
+exista una base temporal con datos reales; se borran antes** (PA-52; decidido por José, 2026-12-29). Propuesta
+pendiente de José: crear las bases temporales después del jueves al mediodía y borrarlas antes del siguiente.
 
 ### 1.12 Rapidez (CA-13): cómo se mide
 
@@ -1735,9 +1735,9 @@ sin `entrypoint.sh` y el resultado se lee en los registros de AWS.
 | **CA-49**: ninguna vulnerabilidad alta o crítica sin atender o sin aceptar por escrito (Inspector; las altas las acepta José, con razón y fecha; las críticas, además Edwar). El ensayo 3 dio 0 críticas y 20 altas, de Debian y sin arreglo publicado (2026-12-28); la imagen de producción también trae `krb5` y `sqlite3`, así que se espera que el flujo se detenga hasta que se acepten, una línea cada una en `docker/produccion/vulnerabilidades-aceptadas.txt`, **ya en `main`** antes del flujo del día anterior. **Sin esto no se abre** | José (y Edwar) |
 | **PA-37**: cuánto del presupuesto es de Documenta, con alerta de gasto, y lo acordado con PQRSD (mantenimientos, conexiones, restauración). La pide J25-10. **Sin esto no se fija la fecha ni se abre** | Edwar |
 | **PA-54**: los registros de la base en RDS. Antes del primer ensayo con copia real | José, con AWS |
-| **PA-50**: identidad de lectura sobre el bucket de pruebas para ensayar la vuelta de los archivos | José |
+| **PA-50**, resuelta (José, 2026-12-29): identidad temporal de solo lectura sobre el bucket de pruebas, el sábado 2 (§2.3 d) | José y AWS |
 | **PA-43**: quién corre la pasada de archivos. Antes de fijar la fecha | José |
-| **PA-52** (propuesta: no sacar el snapshot con una base temporal con datos reales creada) y **PA-53** (propuesta: la noche del `down` y `up` lleva snapshot). Antes de la primera noche que toque producción | José |
+| **PA-52** y **PA-53**, resueltas (José, 2026-12-29): no se saca snapshot mientras exista una base temporal con datos reales, se borran antes; el `down` y `up` del miércoles 30 lleva snapshot (§2.4) | José |
 | Desde qué ensayo cuenta la semana de CA-24 (el plan propone el primer ensayo real) | José |
 | **PA-56**: quién comprueba antes del corte que los componentes eliminados siguen eliminados después de la copia (CA-13, §1.10) y lo demás que CA-27 pide sobre componentes. CA-27 está parcial. **Condición para fijar la fecha del corte** | José |
 | **PA-55**: qué se hace la noche del corte con una alta nueva de la aplicación sin arreglo, o del sistema base con arreglo. **Mientras esté abierta, si esa noche sale una alta nueva de ese tipo, no se abre** | José |
@@ -1776,13 +1776,15 @@ Esto es solo para **crear `documenta_vuelta`**. La copia del corte lee producci�
 
 Van antes del corte. Son cuatro y cada uno tiene su noche o su rato.
 
-**Corte del 3 de enero:** c) y d), el sábado 2; a), el sábado 2, sin noche propia; b), sin día en el calendario
-(el plan la propone el jueves 31). CAL-21, sin decidir.
+**Corte del 3 de enero:** a), el **miércoles 30**, con el snapshot de esa noche (§2.4; PA-53); c) y d), el
+sábado 2; b), sin día en el calendario (el plan la propone el jueves 31; CAL-21, sin decidir).
 
 #### a) Vuelta de antes de abrir: `down` y `up` en producción
 
-**Quién:** José, en el VPS, de noche y en una noche propia (CA-19). Antes, lo que se decida sobre el
-snapshot (PA-53) y las bases temporales (PA-52). **No se corre `bin/deploy.sh` y no se pone la marca.**
+**Quién:** José, en el VPS, de noche (CA-19): el **miércoles 30, después de comprobar el despliegue a `main`**,
+con **el mismo snapshot de esa noche** (§2.4) y sin bases temporales (PA-53, José, 2026-12-29). **Si el
+despliegue da problemas,** este ensayo pasa a otra noche **con su propio snapshot**, sacado y visible en la lista
+antes del `down`. **No se corre `bin/deploy.sh` y no se pone la marca.**
 
 Antes del `down`, que no haya un despliegue en curso (al terminar reabriría el sitio): en GitHub, ningún
 «Desplegar» corriendo ni en cola, y en el VPS no sale nada con:
@@ -1863,13 +1865,15 @@ segunda instalación y producción no se toca.
 
 #### d) Vuelta de los archivos, contra el bucket de pruebas (PA-50)
 
-**Solo si José acepta la identidad de lectura (PA-50).** Si no la acepta, CA-53 cambia y esta bajada queda
-sin probar contra S3. Incluye c): los inventados se crean antes de copiar.
+**El sábado 2** (PA-50; José acepta la identidad temporal de solo lectura, 2026-12-29). Incluye c): los
+inventados se crean antes de copiar.
 
 1. Terminada la copia de fotos al bucket de pruebas, anotar el **instante, en UTC**.
 2. En la aplicación del ensayo, crear unos documentos y fotos **inventados**.
 3. Correr c).
-4. AWS crea, **con José presente**, una identidad temporal de solo lectura sobre `<bucket_pruebas>`.
+4. AWS crea ese día, **con José presente**, una identidad temporal de solo lectura sobre `<bucket_pruebas>`. La
+   llave va **directo al VPS**: se teclea en la consola de «Correrlo», **nunca por el chat ni por correo**, y no
+   se escribe en ningún archivo.
 5. José crea las carpetas de abajo, copia `bin/bajar-archivos-s3.sh` desde su equipo a
    `/opt/documenta-vuelta/`, saca la lista y corre el guion como en el paso 6 de §2.8. El destino es
    `/opt/documenta-vuelta/archivos`, **nunca la carpeta del sitio**.
@@ -1887,14 +1891,67 @@ export AWS_BUCKET=<bucket_pruebas> AWS_DEFAULT_REGION=us-east-2
 echo "$AWS_BUCKET"
 ```
 
-**Sale:** «fin: bien», y los archivos en S3 desde el instante son tantos como los de la lista: los
-inventados. **Si no:** el guion dice cuál falta; revisar primero el instante.
+**Antes de correr el guion**, en esa misma consola, comprobar quién es la identidad, que solo lee y que solo lee
+ese bucket (**no se han probado** contra AWS). `<clave_de_un_archivo_real>` es la ruta, desde `private/`, de un
+archivo del VPS que AWS confirme que ya está en `<bucket>`; no se anota.
 
-Al terminar, AWS retira la identidad y José borra la carpeta y la base.
+```
+aws sts get-caller-identity
+aws s3 ls "s3://$AWS_BUCKET/documentos/"
+echo prueba | aws s3 cp - "s3://$AWS_BUCKET/documentos/comprobar-solo-lectura"
+aws s3 rm "s3://$AWS_BUCKET/documentos/comprobar-solo-lectura"
+aws s3 ls s3://<bucket>/documentos/
+aws s3api get-object --bucket <bucket> --key <clave_de_un_archivo_real> /dev/null
+```
+
+| Orden | Bien | Mal |
+|---|---|---|
+| `get-caller-identity` | La identidad temporal que AWS acaba de crear (la respuesta no se copia) | La de subida del VPS u otra |
+| `ls` del bucket de pruebas | Lista | Error: no puede leer |
+| `cp` (escribir) | Sale un error con «AccessDenied» | No sale ningún error: puede escribir |
+| `rm` (borrar) | «AccessDenied» | «delete:»: puede borrar |
+| `ls` de `<bucket>` | «AccessDenied» | Lista: ve el bucket real |
+| `get-object` de `<bucket>` | «AccessDenied» | Devuelve los datos del objeto: lee el bucket real |
+
+**Si no:** no se corre el guion; AWS corrige la identidad (y borra `documentos/comprobar-solo-lectura` si llegó a
+escribirse). **La identidad y la llave se borran hoy, salga como salga.**
+
+Después se corre el guion. **Sale:** «fin: bien», y los archivos en S3 desde el instante son tantos como los de
+la lista: los inventados. **Si no:** el guion dice cuál falta; revisar primero el instante. **La identidad y la
+llave se borran hoy, salga como salga.**
+
+**Al terminar, el mismo día.** El `exit` del bloque de «Correrlo» se deja para aquí. AWS **borra la identidad** y
+José, en la misma consola, pega **solo esta orden**:
+
+```
+aws s3 ls "s3://$AWS_BUCKET/documentos/"
+```
+
+**Sale:** «InvalidAccessKeyId» o «AccessDenied». **Si lista,** la identidad sigue viva: no se cierra el paso.
+Cualquier otro mensaje no prueba nada («Unable to locate credentials» es que esa consola ya no tiene la llave):
+entonces AWS confirma desde su consola que borró la identidad, y la constancia lo dice. Con una de las dos
+salidas o con esa confirmación, aparte:
+
+```
+exit
+```
+
+La llave solo estaba en esa consola y se va con el `exit`. Como `root`, que no quedó escrita:
+
+```
+ls ~www-data/.aws
+```
+
+**Sale:** «No such file or directory». **Si** hay un archivo con la llave, José lo borra. Después borra la
+carpeta, y la base como se dice abajo.
 
 ```
 rm -rf /opt/documenta-vuelta
 ```
+
+**La constancia anota** (con la de §1.11): el día; quién creó la identidad y quién la borró, y a qué hora; que
+leyó `<bucket_pruebas>` sin poder escribir ni borrar, y no pudo listar ni leer `<bucket>`; que borrada ya no listaba
+(o que AWS confirmó el borrado desde su consola), y que la llave no quedó en el VPS. **La llave no se anota.**
 
 **Cuidado: después de una vuelta de verdad, `documenta_vuelta` es producción.** Antes del `DROP`, comprobar
 qué base usa el VPS:
@@ -1913,8 +1970,92 @@ DROP DATABASE IF EXISTS documenta_vuelta;
 
 ### 2.4 La noche del paso a `main` (miércoles 30)
 
-**Antes de fusionar. Quién:** José, en el panel del proveedor. Sacar **a mano un snapshot del VPS** y
-**comprobar que aparece en la lista**. Sin verlo, no se fusiona. PA-52 decidida antes.
+**Quién:** José. En este orden. Nunca se muestra el `.env`.
+
+**1. Las dos condiciones de F-16** ([respuesta de Edwar](../documentacion/fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md)):
+DOC-35, con sus llaves en el `.env` de producción, y DOC-37. Sin las dos no se fusiona.
+
+**2. Que `develop` no traiga más migraciones.** En el equipo de José, solo lee:
+
+```
+git fetch origin
+git diff --name-only origin/main...origin/develop -- database/migrations
+```
+
+**Sale:** cuatro archivos, `2026_12_07_000001`, `2026_12_16_000001`, `2026_12_26_000001` y `2026_12_26_000002`.
+**Si sale alguno más,** lo de «las cuatro» de abajo ya no vale: **no se fusiona todavía** y decide José.
+
+**3. Que no quede ninguna base temporal.** En el VPS, como `root`:
+
+```
+mariadb -e "SHOW DATABASES LIKE 'documenta%'"
+```
+
+**Sale:** nada. **Si sale** `documenta_clon`, `documenta_vuelta` o `documenta_inventada`: se borra antes
+(§1.11). **Si sale otra:** mirar de qué es antes de seguir.
+
+**4. Antes de fusionar,** en el panel del proveedor, sacar **a mano un snapshot del VPS** y **comprobar que
+aparece en la lista**. Sin verlo, no se fusiona. **No se saca mientras exista una base temporal con datos
+reales; se borran antes** (PA-52).
+
+**5. Que no haya un respaldo corriendo** (José, 2026-12-29). Un respaldo que tenga tomada la tabla `users` deja
+la migración esperando con el sitio cerrado, y por defecto MariaDB espera **24 horas** (medido en local). Solo
+mira:
+
+```
+pgrep -l 'mysqldump|mariadb-dump|mariadb-backup|mariabackup'
+```
+
+**Sale:** nada. **Si** sale un proceso: esperar a que termine antes de fusionar.
+
+**6.** Fusionar `develop` a `main` y **comprobar el despliegue**, sin darlo por bueno antes de **mirar el registro
+de «Desplegar»** en GitHub (José, 2026-12-29). Esa noche corren cuatro migraciones, en un mismo lote (en local,
+0,13 s): `2026_12_07_000001`, `2026_12_16_000001`, `2026_12_26_000001` y `2026_12_26_000002`.
+
+**Sale:** «Desplegar» en verde, el registro termina en «==> Despliegue completado», las cuatro migraciones en
+«DONE» y el sitio abre. Si falta una de las cuatro cosas, no se pasa al paso 7.
+
+**Si el despliegue falla,** el sitio puede quedar **abierto a medias**: `bin/deploy.sh` hace `php artisan up` al
+salir aunque hayan fallado `composer` o `migrate`. **Primero cerrar, después mirar.**
+
+**a)** En «Desplegar», ver solo **en qué paso** falló. **Si fue antes de «Traer el codigo nuevo»,** en el servidor
+no cambió nada: **no se cierra** y aquí termina.
+
+**b) Cerrar ya** si falló en «Traer el codigo nuevo», «Subir los assets compilados», «Ejecutar el despliegue» o
+«Verificar que el sitio responde». También si salió en verde pero alguna de las cuatro no sale «Ran» o el sitio
+no abre.
+
+```
+cd <ruta>
+sudo -u www-data php artisan down
+```
+
+**Sale:** «Application is now in maintenance mode». **Si no:** con las dependencias a medias `artisan` no corre
+(carga `vendor/autoload.php` primero). No hay otra forma segura escrita de cerrar: **decide José**.
+
+**c)** Con el sitio cerrado, leer el resto del registro y mirar las migraciones:
+
+```
+cd <ruta>
+sudo -u www-data php artisan migrate:status
+```
+
+**No volver a correr «Desplegar»** sin que José lo decida: al salir hace `up` aunque falle y reabre el sitio. Con
+una migración a medias, además, vuelve a fallar.
+
+**A medias:** una migración puede salir «Pending» y haber dejado ya una columna creada. `migrate:rollback` no la
+quita, y volver a migrar falla con «Duplicate column name».
+
+**Decide José** qué se hace. `migrate:rollback` deshace **el último lote registrado**, sea cual sea:
+
+- Con las cuatro en «Pending», **nunca**: desharía un lote **anterior** de producción.
+- Solo si alguna de las cuatro salió «Ran», y si el número de lote más alto de `migrate:status` (entre
+  corchetes) lo tienen ellas y ninguna otra.
+- Se **pierden** las marcas de cambio de contraseña y quién creó o eliminó cada componente.
+- Deshace la base, no el código: **el sitio sigue cerrado** hasta que el código y la base correspondan.
+
+**7.** **Solo con el despliegue bien:** el `down` y `up` de §2.3 a), con ese mismo snapshot (PA-53). **Si el
+despliegue da problemas,** esa noche no se hace: pasa a otra noche con su propio snapshot.
 
 ### 2.5 La semana y el día antes
 
@@ -2064,8 +2205,8 @@ ha abierto, se vuelve (§2.7). Las horas son una previsión: se cambian por las 
 
 #### Antes de las 22:15: snapshot
 
-**Quién:** José, en el panel del proveedor. Snapshot manual del VPS, **visible en la lista**, sin bases
-temporales creadas (propuesta, PA-52). Va además del respaldo de las 23:02, no lo reemplaza.
+**Quién:** José, en el panel del proveedor. Snapshot manual del VPS, **visible en la lista**. **No se saca
+mientras exista una base temporal con datos reales; se borran antes** (PA-52). Va además del respaldo de las 23:02, no lo reemplaza.
 **Si no aparece: no se empieza.**
 
 #### 22:15: el servicio pasa a producción, en 0
@@ -2186,7 +2327,8 @@ una que no estaba aceptada, **«no se abre»** quiere decir: **antes de las 23:0
 | Cualquier otro caso | **No se abre** |
 
 Lo que se acepte esa noche se lleva después a `docker/produccion/vulnerabilidades-aceptadas.txt`: sin esa
-línea, el siguiente flujo se detiene.
+línea, el siguiente flujo se detiene. **Puede ir en el PR de COR-08** (José, 2026-12-29), que no se fusiona la
+noche del corte y todavía no tiene día: hasta que la línea llegue a `main`, un flujo de AWS se detiene por ella.
 
 #### 23:00: VPS en mantenimiento y marca
 
@@ -2734,6 +2876,12 @@ scp ../build-<commit>.tar.gz <usuario>@<servidor>:
 repetir; en el VPS no ha cambiado nada. El paquete se crea **fuera del repositorio** (`../`), para que
 `git status` siga sin decir nada; se puede borrar al terminar.
 
+> **SIN PROBAR** (José, 2026-12-29). El bloque del VPS de abajo no se ha corrido: un control negó sus `rm`, y
+> queda así hasta que José lo pruebe. «Probarlo antes del corte» comprueba la conexión, el usuario, la
+> compilación, la subida y que el paquete se descomprime en una carpeta aparte. **No pasa** por las líneas que
+> cambian `public/build` del sitio (los dos `rm`, el `mkdir` y la línea larga de `tar`, `mv` y `rm`), ni por
+> `git fetch`, `git reset`, `composer`, `chown`, `chmod`, `artisan` o la recarga.
+
 En el VPS, como `root`:
 
 ```
@@ -2792,7 +2940,7 @@ rm -rf /root/prueba-build <carpeta_usuario>/build-prueba.tar.gz
 
 | Cuándo | Quién | Qué | Si no |
 |---|---|---|---|
-| Confirmado que se sigue | José | **COR-08**: PR de su rama a `develop`, ver que el servidor de pruebas despliega, y PR de `develop` a `main`. Antes de abrirlo y de fusionarlo, la comprobación de abajo | No se fusiona; lo deciden José y Edwar |
+| El día que José decida, confirmado que se sigue; **no la noche del corte** | José | **COR-08**: PR de su rama a `develop`, ver que el servidor de pruebas despliega, y PR de `develop` a `main`. Antes de abrirlo y de fusionarlo, la comprobación de abajo. Si lleva la línea de una vulnerabilidad aceptada, el diff trae además `docker/produccion/vulnerabilidades-aceptadas.txt` | No se fusiona; lo deciden José y Edwar |
 | A la semana | José | Los conteos de §1.9 con `semana`, comparados con los del cierre (CA-18; orden abajo) | Algo escribió en la base original: saber qué antes de cerrar |
 | Terminadas las miniaturas | AWS | `programador:pendientes` (solo lee) | No se enciende el programador |
 | Después | José o Edwar | Avisar a Coordinación con esas cifras y revisar turnos y novedades desde el 11 de noviembre | No se enciende |

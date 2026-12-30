@@ -94,10 +94,29 @@ class GuionTest extends TestCase
             'install -d -o www-data -g www-data -m 700 /opt/documenta-vuelta/archivos',
             'export AWS_BUCKET=<bucket_pruebas> AWS_DEFAULT_REGION=us-east-2',
             'echo "$AWS_BUCKET"',
+            'aws sts get-caller-identity',
+            'aws s3 ls "s3://$AWS_BUCKET/documentos/"',
+            'echo prueba | aws s3 cp - "s3://$AWS_BUCKET/documentos/comprobar-solo-lectura"',
+            'aws s3 rm "s3://$AWS_BUCKET/documentos/comprobar-solo-lectura"',
+            'aws s3 ls s3://<bucket>/documentos/',
+            'aws s3api get-object --bucket <bucket> --key <clave_de_un_archivo_real> /dev/null',
+            'aws s3 ls "s3://$AWS_BUCKET/documentos/"',
+            'exit',
+            'ls ~www-data/.aws',
             'rm -rf /opt/documenta-vuelta',
             'cd <ruta>',
             'sudo -u www-data php artisan db:show',
             'DROP DATABASE IF EXISTS documenta_vuelta;',
+        ],
+        '2.4' => [
+            'git fetch origin',
+            'git diff --name-only origin/main...origin/develop -- database/migrations',
+            'mariadb -e "SHOW DATABASES LIKE \'documenta%\'"',
+            'pgrep -l \'mysqldump|mariadb-dump|mariadb-backup|mariabackup\'',
+            'cd <ruta>',
+            'sudo -u www-data php artisan down',
+            'cd <ruta>',
+            'sudo -u www-data php artisan migrate:status',
         ],
         'El domingo 3: el usuario de solo lectura entra' => [
             'php artisan config:show database.connections.copia.database',
@@ -1004,6 +1023,155 @@ class GuionTest extends TestCase
         $this->assertStringContainsString('**Propuesta, pendiente de José.**', $paso);
         $this->assertStringContainsString('**Si José dice que no**, este paso no se hace', $paso);
         $this->assertStringContainsString('antes solo se comprueba a las 22:15 que el secreto está puesto', $paso);
+    }
+
+    public function test_ca19_el_down_y_up_va_despues_de_comprobar_el_despliegue(): void
+    {
+        $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.4 '));
+        $this->assertMatchesRegularExpression('/snapshot del VPS\*\*.*\*\*comprobar el despliegue\*\*.*\*\*Solo con el despliegue bien:\*\* el `down` y `up` de §2\.3 a\), con ese mismo snapshot/u', $noche);
+        $this->assertStringContainsString('pasa a otra noche con su propio snapshot', $noche);
+
+        $ensayo = preg_replace('/\s+/', ' ', $this->seccion('#### a) '));
+        $this->assertStringContainsString('el **miércoles 30, después de comprobar el despliegue a `main`**', $ensayo);
+        $this->assertStringContainsString('**con su propio snapshot**', $ensayo);
+        $this->assertStringContainsString('**Corte del 3 de enero:** a), el **miércoles 30**', $this->seccion('### 2.3 '));
+    }
+
+    public function test_ca20_no_se_saca_snapshot_con_una_base_temporal_con_datos_reales(): void
+    {
+        foreach (['### 1.11 ', '### 2.4 ', '#### Antes de las 22:15'] as $titulo) {
+            $this->assertMatchesRegularExpression(
+                '/No se saca( snapshot| ninguno)? mientras exista una base temporal con datos reales; se borran antes/u',
+                preg_replace('/\s+/', ' ', $this->seccion($titulo)),
+                $titulo,
+            );
+        }
+        $this->assertDoesNotMatchRegularExpression('/propuesta:?,? (PA-5[023]|no sacar|la noche del)/iu', $this->guion());
+    }
+
+    public function test_ca53_la_identidad_de_lectura_se_comprueba_y_la_llave_se_borra(): void
+    {
+        $this->assertEnOrden($this->lineas('#### d) '), [
+            'export AWS_BUCKET=<bucket_pruebas> AWS_DEFAULT_REGION=us-east-2',
+            'aws sts get-caller-identity',
+            'echo prueba | aws s3 cp - "s3://$AWS_BUCKET/documentos/comprobar-solo-lectura"',
+            'aws s3 rm "s3://$AWS_BUCKET/documentos/comprobar-solo-lectura"',
+            'aws s3 ls s3://<bucket>/documentos/',
+            'aws s3api get-object --bucket <bucket> --key <clave_de_un_archivo_real> /dev/null',
+            'aws s3 ls "s3://$AWS_BUCKET/documentos/"',
+            'exit',
+            'ls ~www-data/.aws',
+        ]);
+        $paso = preg_replace('/\s+/', ' ', $this->seccion('#### d) '));
+        foreach ([
+            '**directo al VPS**',
+            '**nunca por el chat ni por correo**',
+            '| `get-caller-identity` | La identidad temporal que AWS acaba de crear (la respuesta no se copia) | La de subida del VPS u otra |',
+            '| `cp` (escribir) | Sale un error con «AccessDenied» | No sale ningún error: puede escribir |',
+            '| `rm` (borrar) | «AccessDenied» | «delete:»: puede borrar |',
+            '| `ls` de `<bucket>` | «AccessDenied» | Lista: ve el bucket real |',
+            '| `get-object` de `<bucket>` | «AccessDenied» | Devuelve los datos del objeto: lee el bucket real |',
+            '**Sale:** «InvalidAccessKeyId» o «AccessDenied». **Si lista,** la identidad sigue viva',
+            'Cualquier otro mensaje no prueba nada',
+            'AWS confirma desde su consola que borró la identidad, y la constancia lo dice',
+            '**Al terminar, el mismo día.**',
+            'AWS **borra la identidad**',
+            '**La constancia anota**',
+            '**La llave no se anota.**',
+        ] as $frase) {
+            $this->assertStringContainsString($frase, $paso);
+        }
+        // En las dos ramas «Si no»: se borran el mismo día aunque algo falle.
+        $this->assertSame(2, substr_count($paso, '**La identidad y la llave se borran hoy, salga como salga.**'));
+        // Pegado junto con el `exit`, el `ls` fallaría por falta de credenciales con la identidad viva.
+        $this->assertContains('aws s3 ls "s3://$AWS_BUCKET/documentos/"', $this->bloques());
+        $this->assertContains('exit', $this->bloques());
+    }
+
+    public function test_ca19_publicar_a_mano_avisa_que_esta_sin_probar_antes_del_bloque_del_vps(): void
+    {
+        $seccion = $this->seccion('### 2.9 ');
+        $aviso = strpos($seccion, '> **SIN PROBAR** (José, 2026-12-29)');
+        $bloque = strpos($seccion, 'git -C <ruta> reset --hard <commit>');
+        $this->assertNotFalse($aviso);
+        $this->assertNotFalse($bloque);
+        $this->assertLessThan($bloque, $aviso);
+
+        $texto = preg_replace('/\s*\n> ?/', ' ', substr($seccion, $aviso, $bloque - $aviso));
+        $this->assertStringContainsString('hasta que José lo pruebe', $texto);
+        $this->assertStringContainsString('**No pasa** por las líneas que cambian `public/build` del sitio', $texto);
+        $this->assertStringContainsString('`git fetch`, `git reset`', $texto);
+    }
+
+    public function test_ca49_cor08_no_se_fusiona_la_noche_del_corte(): void
+    {
+        $this->assertStringContainsString('**no la noche del corte** | José | **COR-08**', $this->seccion('### 2.10 '));
+        $this->assertStringContainsString('**Puede ir en el PR de COR-08**', $this->seccion('#### 22:45'));
+    }
+
+    public function test_ca19_el_miercoles_no_se_fusiona_sin_snapshot_ni_con_un_respaldo_corriendo(): void
+    {
+        $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.4 '));
+        $antes = strpos($noche, 'Fusionar `develop` a `main`');
+        $this->assertNotFalse($antes);
+
+        foreach ([
+            'DOC-35, con sus llaves en el `.env` de producción, y DOC-37. Sin las dos no se fusiona.',
+            "SHOW DATABASES LIKE 'documenta%'",
+            '**comprobar que aparece en la lista**. Sin verlo, no se fusiona.',
+            "pgrep -l 'mysqldump|mariadb-dump|mariadb-backup|mariabackup'",
+            '**24 horas**',
+            'git diff --name-only origin/main...origin/develop -- database/migrations',
+            '**Si sale alguno más,** lo de «las cuatro» de abajo ya no vale: **no se fusiona todavía** y decide José.',
+            'se borra antes (§1.11)',
+            '**Si** sale un proceso: esperar a que termine antes de fusionar.',
+        ] as $frase) {
+            $donde = strpos($noche, $frase);
+            $this->assertNotFalse($donde, $frase);
+            $this->assertLessThan($antes, $donde, $frase);
+        }
+        $this->assertStringContainsString('SHOW DATABASES LIKE \'documenta%\'" ``` **Sale:** nada. **Si sale** `documenta_clon`', $noche);
+        $this->assertStringContainsString('Nunca se muestra el `.env`.', $noche);
+        $this->assertFileExists(base_path('documentacion/fuentes/2026-12-28-respuesta-edwar-doc35-doc37.md'));
+    }
+
+    public function test_ca19_si_el_despliegue_del_miercoles_falla_se_mira_en_orden_y_decide_jose(): void
+    {
+        $noche = preg_replace('/\s+/', ' ', $this->seccion('### 2.4 '));
+        $this->assertMatchesRegularExpression('/\*\*abierto a medias\*\*.*\*\*Primero cerrar, después mirar\.\*\*.*\*\*a\)\*\*.*\*\*en qué paso\*\*.*\*\*b\) Cerrar ya\*\*.*artisan down.*\*\*c\)\*\* Con el sitio cerrado.*migrate:status.*\*\*Decide José\*\* qué se hace/u', $noche);
+        foreach ([
+            '**Sale:** «Desplegar» en verde, el registro termina en «==> Despliegue completado», las cuatro migraciones en «DONE» y el sitio abre.',
+            'Si falta una de las cuatro cosas, no se pasa al paso 7.',
+            '**mirar el registro de «Desplegar»**',
+            '**Si fue antes de «Traer el codigo nuevo»,** en el servidor no cambió nada: **no se cierra** y aquí termina.',
+            'También si salió en verde pero alguna de las cuatro no sale «Ran» o el sitio no abre.',
+            'No hay otra forma segura escrita de cerrar: **decide José**.',
+            '**No volver a correr «Desplegar»** sin que José lo decida: al salir hace `up` aunque falle y reabre el sitio.',
+            'Con una migración a medias, además, vuelve a fallar.',
+            'una migración puede salir «Pending» y haber dejado ya una columna creada. `migrate:rollback` no la quita, y volver a migrar falla con «Duplicate column name».',
+            '`migrate:rollback` deshace **el último lote registrado**',
+            'Con las cuatro en «Pending», **nunca**: desharía un lote **anterior** de producción.',
+            'Solo si alguna de las cuatro salió «Ran», y si el número de lote más alto de `migrate:status` (entre corchetes) lo tienen ellas y ninguna otra.',
+            'Se **pierden** las marcas de cambio de contraseña y quién creó o eliminó cada componente.',
+            'Deshace la base, no el código: **el sitio sigue cerrado** hasta que el código y la base correspondan.',
+        ] as $frase) {
+            $this->assertStringContainsString($frase, $noche);
+        }
+        // Los pasos que tocan el servidor son los del flujo de despliegue, con su nombre.
+        $flujo = file_get_contents(base_path('.github/workflows/deploy.yml'));
+        foreach (['Traer el codigo nuevo', 'Subir los assets compilados', 'Ejecutar el despliegue', 'Verificar que el sitio responde'] as $paso) {
+            $this->assertStringContainsString("- name: {$paso}\n", str_replace("\r", '', $flujo));
+            $this->assertStringContainsString("«{$paso}»", $noche);
+        }
+        $this->assertStringContainsString('==> Despliegue completado', file_get_contents(base_path('bin/deploy.sh')));
+        // Deshacer no es una orden del guion: lo decide José.
+        $this->assertSame([], preg_grep('/rollback/', $this->bloques()));
+
+        foreach (['2026_12_07_000001', '2026_12_16_000001', '2026_12_26_000001', '2026_12_26_000002'] as $migracion) {
+            $this->assertStringContainsString("`{$migracion}`", $noche);
+            $this->assertCount(1, glob(base_path("database/migrations/{$migracion}_*.php")), $migracion);
+        }
+        $this->assertStringContainsString("trap 'php artisan up", file_get_contents(base_path('bin/deploy.sh')));
     }
 
     /** @return list<string> las líneas de orden de una sección, sin lo que se puede añadir a una orden */
