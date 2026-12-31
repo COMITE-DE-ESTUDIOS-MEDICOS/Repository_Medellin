@@ -108,6 +108,19 @@ class ImagenTest extends TestCase
         $this->assertMatchesRegularExpression('/if command -v gcc; then [^\n]*exit 1; fi;/', $dockerfile);
     }
 
+    public function test_ca49_la_imagen_no_queda_con_los_encabezados_del_kernel(): void
+    {
+        $dockerfile = $this->sinComentarios('docker/produccion/Dockerfile');
+
+        // La imagen de PHP trae libc6-dev como «libc-dev», un nombre virtual: $PHPIZE_DEPS solo no lo quita.
+        $this->assertMatchesRegularExpression('/apt-get purge [^;\n]*\$PHPIZE_DEPS[^;\n]* libc6-dev[ ;]/', $dockerfile);
+        // La comprobación va después de la purga y detiene la construcción.
+        $this->assertMatchesRegularExpression(
+            '/apt-get purge .*?if dpkg -s linux-libc-dev [^\n]*then [^\n]*exit 1; fi;/s',
+            $dockerfile,
+        );
+    }
+
     public function test_ca48_el_css_se_compila_sin_rastrear_lo_que_git_ignora(): void
     {
         preg_match('/ AS assets$(.*?)^FROM /ms', $this->sinComentarios('docker/produccion/Dockerfile'), $etapa);
