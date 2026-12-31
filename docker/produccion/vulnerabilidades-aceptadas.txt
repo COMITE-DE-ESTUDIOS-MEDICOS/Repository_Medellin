@@ -17,11 +17,13 @@
 # ID |  | QUIÉN | AAAA-MM-DD
 
 # Imagen de producción, 2026-12-30. Las dos críticas de perl (CVE-2026-151128 y CVE-2026-151129)
-# esperan la respuesta escrita de Edwar: sin sus dos líneas, el flujo se detiene.
+# las aceptó Edwar por escrito el 2026-12-31: documentacion/fuentes/2026-12-31-respuesta-edwar-vulnerabilidades.md
 
 # --- perl
 CVE-2026-151128 | Perl, módulo Module::Load: exige pasarle nombres de módulo maliciosos. Documenta no ejecuta Perl; viene con Apache. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-151128 | Perl, módulo Module::Load: exige pasarle nombres de módulo maliciosos. Documenta no ejecuta Perl; viene con Apache. Sin arreglo en Debian 12 | Edwar | 2026-12-31
 CVE-2026-151129 | Perl, módulo Module::Load: carga archivos fuera de su ruta. Documenta no ejecuta Perl; viene con Apache. Sin arreglo en Debian 12 | José | 2026-12-30
+CVE-2026-151129 | Perl, módulo Module::Load: carga archivos fuera de su ruta. Documenta no ejecuta Perl; viene con Apache. Sin arreglo en Debian 12 | Edwar | 2026-12-31
 CVE-2026-148636 | Perl, lector de archivos de CPAN: se vuelve lento con un archivo preparado. Documenta no ejecuta Perl. Sin arreglo en Debian 12 | José | 2026-12-30
 
 # --- krb5 (Kerberos)
