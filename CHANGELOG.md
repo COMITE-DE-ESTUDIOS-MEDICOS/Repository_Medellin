@@ -18,6 +18,10 @@ Cada viñeta, corta y para quien no programa.
 
 ## Sin publicar
 
+Seguridad CCTV:
+
+- **Filtro «Registró» en Seguridad CCTV:** en la lista y en el reporte se puede ver solo los casos que registró una persona (se elige una a la vez, por su nombre). Las cifras, el Excel y el ZIP salen con ese mismo filtro.
+
 Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 
 - **Causa de fallecimiento en Usuarios HC:** al marcar a una persona como «Fallecida» en «Corregir» ahora se escribe la causa (si no se conoce, «No se conoce»). Se ve en la ficha solo para quienes pueden ver la caracterización (no para Lectura), no sale en la lista ni en Ingresos y egresos, y si se cambia queda en el historial.

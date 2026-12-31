@@ -83,6 +83,15 @@
         </select>
     </div>
     <div>
+        <label for="creador" class="block text-xs font-medium text-[var(--muted)]">Registró</label>
+        <select id="creador" name="creador" class="{{ $campo }}">
+            <option value="">Todos</option>
+            @foreach($opcionesCreador as $clave => $nombre)
+                <option value="{{ $clave }}" @selected((string) request('creador') === (string) $clave)>{{ $nombre }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div>
         <label for="desde" class="block text-xs font-medium text-[var(--muted)]">Desde</label>
         <input type="date" id="desde" name="desde" value="{{ $desde }}" class="{{ $campo }}">
     </div>

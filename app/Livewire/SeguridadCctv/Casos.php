@@ -91,6 +91,10 @@ class Casos extends Component implements HasActions, HasSchemas, HasTable
                 SelectFilter::make('nodo_id')
                     ->label('Nodo')
                     ->options(fn (): array => Nodo::whereHas('componente')->orderBy('orden')->pluck('nombre', 'id')->all()),
+                SelectFilter::make('creado_por')
+                    ->label('Registró')
+                    ->options(fn (): array => CasoCctv::opcionesCreador())
+                    ->query(fn (Builder $query, array $data): Builder => $query->registradoPor($data['value'] ?? null)),
                 Filter::make('requerimiento')
                     ->label('Fecha del requerimiento')
                     ->schema([

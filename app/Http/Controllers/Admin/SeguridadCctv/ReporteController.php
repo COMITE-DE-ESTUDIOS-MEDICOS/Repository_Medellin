@@ -64,6 +64,7 @@ class ReporteController
             'resumen' => ResumenCctv::de($this->sinAnulados($this->consulta($filtros)->get())),
             'nodos' => Nodo::whereHas('componente')->orderBy('orden')->pluck('nombre', 'id'),
             'estados' => self::ESTADOS,
+            'opcionesCreador' => CasoCctv::opcionesCreador(),
         ]);
     }
 
@@ -117,7 +118,7 @@ class ReporteController
     /**
      * Los filtros de §12, validados; fechas por defecto, el mes en curso.
      *
-     * @return array{desde: string, hasta: string, estado: ?string, entidad: ?string, comuna: ?string, nodo: ?int, q: ?string}
+     * @return array{desde: string, hasta: string, estado: ?string, entidad: ?string, comuna: ?string, nodo: ?int, q: ?string, creador: ?string}
      */
     private function filtros(Request $request): array
     {
@@ -129,6 +130,7 @@ class ReporteController
             'comuna' => ['nullable', Rule::in(['sin', ...array_map('strval', array_keys(config('repositorio.comunas')))])],
             'nodo' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:100'],
+            'creador' => ['nullable', Rule::in(array_map('strval', array_keys(CasoCctv::opcionesCreador())))],
         ]);
 
         return [
@@ -139,6 +141,7 @@ class ReporteController
             'comuna' => $datos['comuna'] ?? null,
             'nodo' => isset($datos['nodo']) ? (int) $datos['nodo'] : null,
             'q' => filled($datos['q'] ?? null) ? trim($datos['q']) : null,
+            'creador' => $datos['creador'] ?? null,
         ];
     }
 
@@ -156,6 +159,7 @@ class ReporteController
             ->when($filtros['comuna'] === 'sin', fn (Builder $q): Builder => $q->whereNull('comuna'))
             ->when(ctype_digit((string) $filtros['comuna']), fn (Builder $q): Builder => $q->where('comuna', (int) $filtros['comuna']))
             ->when($filtros['nodo'], fn (Builder $q, int $nodo): Builder => $q->where('nodo_id', $nodo))
+            ->registradoPor($filtros['creador'])
             ->when($filtros['q'], function (Builder $q, string $buscado): Builder {
                 $texto = '%'.$buscado.'%';
                 $numero = preg_match('/^(?:cctv\s*-?\s*)?0*(\d+)$/i', $buscado, $m) ? (int) $m[1] : null;
@@ -215,6 +219,7 @@ class ReporteController
                 default => null,
             },
             $nodo ? "Nodo: {$nodo}" : null,
+            $f['creador'] ? 'Registró: '.($f['creador'] === 'sin' ? 'sin usuario' : User::find($f['creador'])?->name) : null,
             $f['q'] ? "Búsqueda: «{$f['q']}»" : null,
         ])->filter()->join(' · ');
     }
