@@ -37,7 +37,8 @@ class Usuarios extends Component implements HasActions, HasSchemas, HasTable
     use InteractsWithSchemas;
     use InteractsWithTable;
 
-    public function mount(): void
+    /** En boot() y no en mount(): cubre también cada búsqueda, filtro o página, que son solicitudes nuevas. */
+    public function boot(): void
     {
         abort_unless(app(ContextoDependencia::class)->puedeGestionar(), 403, 'No tienes permiso para gestionar usuarios.');
     }
@@ -66,9 +67,9 @@ class Usuarios extends Component implements HasActions, HasSchemas, HasTable
                     ->description(fn (User $u) => collect([$u->documento ?? 'Sin usuario', $u->cargo])->filter()->join(' · '))
                     ->searchable(query: function (Builder $query, string $search) {
                         // El documento se busca normalizado: «1.234.567» desde una planilla también encuentra.
-                        $query->where(fn ($s) => $s->where('users.name', 'like', "%{$search}%")
-                            ->orWhere('users.email', 'like', "%{$search}%")
-                            ->orWhere('users.documento', 'like', '%'.User::normalizarDocumento($search).'%'));
+                        $query->where(fn ($s) => $s->whereTexto('users.name', "%{$search}%")
+                            ->orWhereTexto('users.email', "%{$search}%")
+                            ->orWhereTexto('users.documento', '%'.User::normalizarDocumento($search).'%'));
                     }),
                 TextColumn::make('rol_aqui')
                     ->label('Rol')
@@ -106,7 +107,10 @@ class Usuarios extends Component implements HasActions, HasSchemas, HasTable
                     ->label('Último acceso')
                     ->formatStateUsing(fn ($state) => $state?->fechaHora())
                     ->placeholder('Nunca')
-                    ->sortable()
+                    // Sin fecha: primero al subir y últimos al bajar, como en MariaDB (PostgreSQL lo hace al revés).
+                    ->sortable(query: fn (Builder $query, string $direction) => $query
+                        ->orderByRaw("users.ultimo_acceso_at is not null {$direction}")
+                        ->orderBy('users.ultimo_acceso_at', $direction))
                     ->toggleable(),
             ])
             ->filters([
@@ -170,6 +174,18 @@ class Usuarios extends Component implements HasActions, HasSchemas, HasTable
                     ->authorize(fn (User $u) => app(ContextoDependencia::class)->puedeGestionar() && $this->alcanza($u))
                     ->visible(fn (User $u) => $this->alcanza($u))
                     ->action(fn (User $u) => $this->sincronizar($u)),
+                // Sin cuenta en Authentik no podría cambiarla: no se ofrece.
+                Action::make('pedir-cambio-contrasena')
+                    ->label('Pedir cambio de contraseña')
+                    ->icon('heroicon-m-key')
+                    ->link()
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (User $u) => "¿Pedir a {$u->name} que cambie su contraseña?")
+                    ->modalDescription('Al entrar a Documenta tendrá que ponerse una contraseña propia antes de seguir. Úsalo cuando le entregues una contraseña temporal.')
+                    ->modalSubmitActionLabel('Sí, pedir el cambio')
+                    ->authorize(fn (User $u) => app(ContextoDependencia::class)->puedeGestionar() && $this->alcanza($u))
+                    ->visible(fn (User $u) => $this->alcanza($u) && filled($u->authentik_id) && ! $u->debe_cambiar_password)
+                    ->action(fn (User $u) => $this->pedirCambioDeContrasena($u)),
             ])
             ->emptyStateHeading('Aún no hay usuarios habilitados')
             ->emptyStateDescription('Con «Dar acceso» se crea la cuenta o se suma una que ya existe.');
@@ -252,6 +268,27 @@ class Usuarios extends Component implements HasActions, HasSchemas, HasTable
             ->title($usuario->activo
                 ? "Authentik: {$usuario->name} quedó en el grupo de Documenta."
                 : "Authentik: {$usuario->name} quedó fuera del grupo de Documenta. Su cuenta sigue activa para las demás aplicaciones.")
+            ->success()
+            ->send();
+    }
+
+    /** Marca la cuenta para que, al entrar, deba ponerse una contraseña propia. No llama a Authentik. */
+    protected function pedirCambioDeContrasena(User $usuario): void
+    {
+        abort_unless(app(ContextoDependencia::class)->puedeGestionar() && $this->alcanza($usuario), 403);
+
+        // Fuera de la tabla: el registro trae columnas del join que no son de users.
+        $usuario = User::findOrFail($usuario->id);
+        $usuario->forceFill(['debe_cambiar_password' => true])->save();
+
+        app(Auditor::class)->registrar(
+            AccionAuditoria::ContrasenaCambioPedido,
+            $usuario,
+            "Pidió a {$usuario->name} cambiar su contraseña al entrar",
+        );
+
+        Notification::make()
+            ->title("{$usuario->name} tendrá que cambiar su contraseña la próxima vez que entre.")
             ->success()
             ->send();
     }

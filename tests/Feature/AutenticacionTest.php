@@ -221,17 +221,17 @@ class AutenticacionTest extends TestCase
 
         $this->actingAs($usuario)
             ->put(route('perfil.password'), [
-                'password_actual' => 'la-que-no-es',
+                'current_password' => 'la-que-no-es',
                 'password' => 'ClaveNueva123',
                 'password_confirmation' => 'ClaveNueva123',
             ])
-            ->assertSessionHasErrors('password_actual');
+            ->assertSessionHasErrors('current_password');
 
         $this->assertTrue(Hash::check('password', $usuario->fresh()->password));
 
         $this->actingAs($usuario)
             ->put(route('perfil.password'), [
-                'password_actual' => 'password',
+                'current_password' => 'password',
                 'password' => 'ClaveNueva123',
                 'password_confirmation' => 'ClaveNueva123',
             ])

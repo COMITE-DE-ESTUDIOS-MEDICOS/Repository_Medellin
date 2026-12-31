@@ -7,5 +7,6 @@
     "Go to page :page": "Ir a la página :page",
     "Forbidden": "Sin permiso",
     "Not Found": "No encontrado",
+    "Page Expired": "La página venció. Vuelve a cargarla.",
     "This action is unauthorized.": "No tienes permiso para ver esto."
 }

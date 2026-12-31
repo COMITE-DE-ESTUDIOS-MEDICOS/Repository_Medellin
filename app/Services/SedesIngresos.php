@@ -22,7 +22,7 @@ class SedesIngresos
 {
     private const REPETIDA = 'Ya hay una sede con ese nombre en el componente';
 
-    public function __construct(private readonly ContextoDependencia $contexto, private readonly Auditor $auditor) {}
+    public function __construct(private readonly ContextoDependencia $contexto, private readonly Auditor $auditor, private readonly CierresDePeriodo $cierres) {}
 
     /** @param  array{nombre: string, capacidad: int|string, vigente_desde: string}  $datos */
     public function crear(array $datos): Sede
@@ -70,6 +70,15 @@ class SedesIngresos
                 ['capacidad', 'vigente_desde', 'motivo'],
             );
 
+            // Una vigencia que cambia algún día de un mes cerrado se rechaza, también al superadministrador
+            // (DOC-30, CA-10). Misma capacidad que la vigente: no cambia ningún día (P-01).
+            $desde = Carbon::parse($datos['vigente_desde'], config('repositorio.horario.zona'))->startOfDay();
+            if ($sede->capacidadEn($desde) !== (int) $datos['capacidad']) {
+                $siguiente = $sede->capacidades()->whereDate('vigente_desde', '>', $desde->toDateString())->min('vigente_desde');
+                $this->cierres->exigirAbiertos('capacidad', null, [[$sede->id, $desde,
+                    $siguiente ? Carbon::parse($siguiente, config('repositorio.horario.zona'))->startOfDay() : null]]);
+            }
+
             $this->escribirCapacidad($sede, $datos, $datos['motivo']);
             $this->auditar($sede, "Cambió la capacidad de {$sede->nombre}", [
                 'cambios' => 'capacidad', 'capacidad' => $this->texto($datos), 'motivo' => $datos['motivo'],
@@ -86,8 +95,11 @@ class SedesIngresos
             $sede = $this->bloquear($id);
 
             if (! $activa) {
-                // Lectura con bloqueo: ve lo último confirmado aunque la transacción ya hubiera leído antes.
-                $dentro = Estadia::where('sede_id', $sede->id)->where('estado', Estadia::ACTIVA)->lockForUpdate()->count();
+                // MariaDB: lectura con bloqueo, ve lo último confirmado aunque la transacción ya hubiera leído
+                // antes. PostgreSQL ya lo ve, y bloquear estadías daba bloqueo mutuo con un egreso (la sede
+                // ya está bloqueada: nadie puede ingresar en ella).
+                $dentro = Estadia::where('sede_id', $sede->id)->where('estado', Estadia::ACTIVA)
+                    ->when(DB::getDriverName() !== 'pgsql', fn ($q) => $q->lockForUpdate())->count();
                 if ($dentro > 0) {
                     throw ValidationException::withMessages([
                         'activa' => "{$sede->nombre} tiene {$dentro} ".($dentro === 1 ? 'persona dentro' : 'personas dentro').'; regístrales el egreso antes de desactivarla',

@@ -56,16 +56,21 @@ class AccesoPorComponenteComponentesTest extends TestCase
         return Componente::withoutGlobalScopes()->findOrFail($componente->id)->modulos ?? [];
     }
 
-    public function test_doc25_ca10_solo_el_superadministrador_crea_componentes(): void
+    public function test_doc25_ca10_administracion_y_coordinacion_crean_componentes_y_edicion_y_lectura_no(): void
     {
         $administracion = $this->usuarioCon(RolDependencia::Administracion, $this->dependencia);
         $coordinacion = $this->usuarioCon(RolDependencia::Coordinacion, $this->dependencia, $this->calle);
         $super = User::factory()->superadmin()->create();
 
         foreach ([$administracion, $coordinacion] as $usuario) {
-            $this->assertFalse($usuario->can('create', Componente::class));
             $this->como($usuario, $this->calle);
-            Livewire::test(Componentes::class)->assertActionHidden(TestAction::make(CreateAction::class)->table());
+            $this->assertTrue($usuario->can('create', Componente::class));
+            Livewire::test(Componentes::class)->assertActionVisible(TestAction::make(CreateAction::class)->table());
+        }
+
+        foreach ([RolDependencia::Edicion, RolDependencia::Lectura] as $rol) {
+            $this->como($this->usuarioCon($rol, $this->dependencia, $this->calle), $this->calle);
+            $this->assertFalse(auth()->user()->can('create', Componente::class));
         }
 
         $this->como($super, $this->calle);
@@ -94,7 +99,8 @@ class AccesoPorComponenteComponentesTest extends TestCase
 
         // Sigue parado en Calle.
         $this->assertSame($this->calle->id, app(ContextoDependencia::class)->componenteId());
-        $tabla->assertCanSeeTableRecords([$this->calle])->assertCanNotSeeTableRecords([$nuevo]);
+        // DOC-37 (CA-32): la lista trae todos los componentes; el nuevo también se ve.
+        $tabla->assertCanSeeTableRecords([$this->calle, $nuevo]);
     }
 
     /** Si los nodos no se pueden guardar, el nombre queda libre para volver a intentarlo. */
@@ -128,7 +134,7 @@ class AccesoPorComponenteComponentesTest extends TestCase
         $this->como(User::factory()->superadmin()->create(), $this->basica);
 
         Livewire::test(Componentes::class)
-            ->callAction(TestAction::make(EditAction::class)->table($this->basica), ['modulos' => ['turnos', 'derivaciones']])
+            ->callAction(TestAction::make('nombreModulos')->table($this->basica), ['nombre' => 'Básica', 'modulos' => ['turnos', 'derivaciones']])
             ->assertHasNoFormErrors();
 
         $this->assertSame(['turnos', 'derivaciones'], $this->modulos($this->basica));
@@ -148,6 +154,8 @@ class AccesoPorComponenteComponentesTest extends TestCase
             Livewire::test(Componentes::class)
                 ->mountAction(TestAction::make(EditAction::class)->table($this->basica))
                 ->set('mountedActions.0.data.modulos', ['documentos', 'turnos'])
+                ->set('mountedActions.0.data.nombre', 'Cambiado')
+                ->set('mountedActions.0.data.activo', false)
                 ->set('mountedActions.0.data.config.tolerancia_min', $tolerancia)
                 ->set('mountedActions.0.data.config.cargos', ['Educador'])
                 ->callMountedAction()
@@ -157,19 +165,21 @@ class AccesoPorComponenteComponentesTest extends TestCase
             $this->assertSame($tolerancia, $basica->regla('tolerancia_min'), 'Sus reglas sí se guardan.');
             $this->assertSame(['Educador'], $basica->cargos());
             $this->assertSame([], $basica->modulos, 'Los módulos no cambian.');
+            $this->assertSame(['Básica', true], [$basica->nombre, $basica->activo], 'Nombre y estado tampoco.');
         }
     }
 
-    public function test_doc25_ca10_el_campo_modulos_solo_lo_ve_el_superadministrador(): void
+    public function test_doc25_ca10_nombre_y_modulos_es_solo_para_el_superadministrador(): void
     {
         $this->como($this->usuarioCon(RolDependencia::Administracion, $this->dependencia), $this->calle);
         Livewire::test(Componentes::class)
+            ->assertActionHidden(TestAction::make('nombreModulos')->table($this->calle))
             ->mountAction(TestAction::make(EditAction::class)->table($this->calle))
-            ->assertFormFieldHidden('modulos');
+            ->assertFormFieldDoesNotExist('modulos');
 
         $this->como(User::factory()->superadmin()->create(), $this->calle);
         Livewire::test(Componentes::class)
-            ->mountAction(TestAction::make(EditAction::class)->table($this->calle))
+            ->mountAction(TestAction::make('nombreModulos')->table($this->calle))
             ->assertFormFieldVisible('modulos');
     }
 
@@ -187,7 +197,7 @@ class AccesoPorComponenteComponentesTest extends TestCase
         $this->como(User::factory()->superadmin()->create(), $this->basica);
 
         $prueba = Livewire::test(Componentes::class)
-            ->callAction(TestAction::make(EditAction::class)->table($this->basica), ['modulos' => ['documentos']])
+            ->callAction(TestAction::make('nombreModulos')->table($this->basica), ['nombre' => 'Básica', 'modulos' => ['documentos']])
             ->assertHasFormErrors(['modulos']);
         $this->assertSame('Documentos ya es de Calle: no se puede usar en dos componentes.', $prueba->errors()->first('mountedActions.0.data.modulos'));
 
@@ -208,13 +218,13 @@ class AccesoPorComponenteComponentesTest extends TestCase
 
         $this->como(User::factory()->superadmin()->create(), $this->basica);
         Livewire::test(Componentes::class)
-            ->callAction(TestAction::make(EditAction::class)->table($this->basica), ['modulos' => ['turnos']])
+            ->callAction(TestAction::make('nombreModulos')->table($this->basica), ['nombre' => 'Básica', 'modulos' => ['turnos']])
             ->assertHasNoFormErrors();
         $this->actingAs($editor)->get(route('admin.turnos.enlaces.index'))->assertOk();
 
         $this->como(User::factory()->superadmin()->create(), $this->basica);
         Livewire::test(Componentes::class)
-            ->callAction(TestAction::make(EditAction::class)->table($this->basica), ['modulos' => []])
+            ->callAction(TestAction::make('nombreModulos')->table($this->basica), ['nombre' => 'Básica', 'modulos' => []])
             ->assertHasNoFormErrors();
         $this->actingAs($editor)->get(route('admin.turnos.enlaces.index'))->assertForbidden();
     }
@@ -230,7 +240,7 @@ class AccesoPorComponenteComponentesTest extends TestCase
             ->assertHasNoFormErrors(['modulos']);
 
         Livewire::test(Componentes::class)
-            ->callAction(TestAction::make(EditAction::class)->table($this->basica), ['nombre' => 'Calle'])
+            ->callAction(TestAction::make('nombreModulos')->table($this->basica), ['nombre' => 'Calle', 'modulos' => []])
             ->assertHasFormErrors(['nombre']);
     }
 }

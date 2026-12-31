@@ -14,8 +14,10 @@ use App\Models\User;
 use App\Services\Auditor;
 use App\Services\AuthentikProvisioner;
 use App\Services\ContextoDependencia;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -57,31 +59,57 @@ class UsuarioController extends Controller
         // también a otras dependencias, y darle acceso aquí no autoriza a
         // tocarle el nombre, el cargo ni el estado. Si ya existe se devuelve
         // intacta —los valores de abajo se ignoran— y lo único que cambia es
-        // la pivote. Además resuelve solo la carrera de dos administradores
-        // dando de alta el mismo documento a la vez.
-        $usuario = User::firstOrCreate(['documento' => $request->string('documento')->toString()], [
-            'name' => $request->string('name')->toString(),
-            'email' => $request->input('email'),
-            'cargo' => $request->input('cargo'),
-            'activo' => $request->boolean('activo', true),
-            // Nadie la conoce: las personas entran por Authentik, donde
-            // definen la suya (DOC-22). La columna no admite nulo. El cast
-            // 'hashed' del modelo la cifra al asignarla.
-            'password' => Str::random(64),
-        ]);
+        // la pivote.
+        //
+        // Dos a la vez (DOC-39): quien llega segundo choca con un índice único
+        // o encuentra el acceso ya dado, y recibe el mensaje de la regla. Si no
+        // hay mensaje que dar (la cuenta la acaba de crear otra dependencia), se
+        // repite una vez: en MariaDB la transacción que chocó no llega a ver esa
+        // cuenta, y la nueva sí.
+        for ($intento = 1; ; $intento++) {
+            try {
+                $usuario = DB::transaction(function () use ($request, $dependencia, $rol, $componente) {
+                    $usuario = User::firstOrCreate(['documento' => $request->string('documento')->toString()], [
+                        'name' => $request->string('name')->toString(),
+                        'email' => $request->input('email'),
+                        'cargo' => $request->input('cargo'),
+                        'activo' => $request->boolean('activo', true),
+                        // Nadie la conoce: las personas entran por Authentik, donde
+                        // definen la suya (DOC-22). La columna no admite nulo. El cast
+                        // 'hashed' del modelo la cifra al asignarla.
+                        'password' => Str::random(64),
+                    ]);
+
+                    // Quien ya está en esta dependencia no pasa de GuardarUsuarioRequest,
+                    // salvo que se lo hayan dado mientras tanto.
+                    if (! $usuario->wasRecentlyCreated && $usuario->dependencias()->whereKey($dependencia->id)->exists()) {
+                        $request->revalidar();
+                    }
+
+                    // Un usuario puede pertenecer a varias dependencias con roles distintos.
+                    $usuario->dependencias()->syncWithoutDetaching([
+                        $dependencia->id => [
+                            'rol' => $rol->value,
+                            'aprueba_novedades' => $this->casilla($request, 'aprueba_novedades', 'turnos', $componente),
+                            'responsable_cctv' => $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente),
+                            'componente_id' => $componente?->id,
+                        ],
+                    ]);
+
+                    return $usuario;
+                });
+
+                break;
+            } catch (UniqueConstraintViolationException $e) {
+                $request->revalidar();
+
+                if ($intento > 1) {
+                    throw $e;
+                }
+            }
+        }
 
         $esCuentaNueva = $usuario->wasRecentlyCreated;
-
-        // Un usuario puede pertenecer a varias dependencias con roles distintos.
-        // Quien ya está en esta no llega aquí: GuardarUsuarioRequest lo rechaza.
-        $usuario->dependencias()->syncWithoutDetaching([
-            $dependencia->id => [
-                'rol' => $rol->value,
-                'aprueba_novedades' => $this->casilla($request, 'aprueba_novedades', 'turnos', $componente),
-                'responsable_cctv' => $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente),
-                'componente_id' => $componente?->id,
-            ],
-        ]);
         $this->sincronizarCustodiaCctv($usuario, $this->casilla($request, 'responsable_cctv', 'seguridad_cctv', $componente));
 
         $en = $componente ? " en {$componente->nombre}" : '';
@@ -151,7 +179,13 @@ class UsuarioController extends Controller
             $usuario->usuario = $request->filled('usuario') ? $request->string('usuario')->toString() : null;
         }
 
-        $usuario->save();
+        try {
+            DB::transaction(fn () => $usuario->save());
+        } catch (UniqueConstraintViolationException $e) {
+            $request->revalidar();
+
+            throw $e;
+        }
 
         $rol = RolDependencia::from($request->string('rol')->toString());
         $componente = $this->componenteElegido($request, $rol);

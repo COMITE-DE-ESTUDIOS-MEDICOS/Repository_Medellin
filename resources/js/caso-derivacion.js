@@ -72,7 +72,7 @@ function iniciar(form) {
             pdf.href = caso.soporte.url;
         }
 
-        if (!nodoElegido && caso.nodo_id && nodo.querySelector(`option[value="${Number(caso.nodo_id)}"]`)) {
+        if (nodo && !nodoElegido && caso.nodo_id && nodo.querySelector(`option[value="${Number(caso.nodo_id)}"]`)) {
             nodo.value = String(caso.nodo_id);
         }
 
@@ -148,7 +148,7 @@ function iniciar(form) {
         limpiar();
     });
 
-    nodo.addEventListener('change', () => { nodoElegido = true; });
+    nodo?.addEventListener('change', () => { nodoElegido = true; });
 
     // Con «No», la observación es obligatoria.
     form.querySelectorAll('[data-caso-cumplio]').forEach((radio) => {

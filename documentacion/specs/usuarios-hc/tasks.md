@@ -54,7 +54,7 @@ días, no 1).
 | Tarea | Qué | CA | Tipo | Quién | Est. | Depende | PA | Estado |
 |---|---|---|---|---|---|---|---|---|
 | UHC-19 | `conocidaPor` y `editablePor` con estadías válidas (activa o egresada; anulada no cuenta) | CA-24, CA-25 | Backend | Edwar (dentro de DOC-27) | 0,5 | DOC-27 (estadías), UHC-04 | PA-03 | Hecha (2026-11-30; `UsuarioHc::estadiasValidas()` (activa o egresada, por `entreComponentes()`, columnas mínimas) y `conocidaPor`/`editablePor` según CA-24 y CA-25: edita solo el componente de la estadía activa; sin estadías válidas, el de registro; solo egresadas, nadie salvo el líder y el superadministrador, que ya salían de `UsuarioHcPolicy::desdeEdicion` sin cambios. La lista carga `estadiasValidas` con `with()` para no hacer una consulta por fila. Pruebas en `UsuarioHcEstadiasAccesoTest`; las de `UsuarioHcPolicyTest` siguen igual) |
-| UHC-20 | Lista: «componente o estado» (estadía activa o «Inactivo») y filtro de estado (Todos, Activos, Inactivos) | CA-23 | Frontend | José (días de DOC-27) | 0,5 | DOC-27, UHC-06 | — | Espera DOC-27 |
+| UHC-20 | Lista: «componente o estado» (estadía activa o «Inactivo») y filtro de estado (Todos, Activos, Inactivos) | CA-23 | Frontend | José (días de DOC-27) | 0,5 | DOC-27, UHC-06 | — | **Hecha 2026-12-07.** Ver la fila UHC-20 de `ingresos-y-egresos-hc/tasks.md`. Columna «Componente o estado», filtro «Estado» y el filtro «Componente» ahora por donde está activa (§8). Pruebas en `UsuariosHcComponenteOEstadoTest` y `UsuariosHcComponenteOEstadoCasosTest` |
 | UHC-21 | Aviso por la campana al marcar «Fallecida» con estadía activa, a la Coordinación de ese componente y al líder (ACC-10, hecha); tipo nuevo en la campana; no egresa | CA-26 | Backend | Edwar (dentro de DOC-27) | 0,25 | DOC-27, UHC-12 | PA-16 | Hecha (2026-11-30; `Notifications\FallecidaConEstadiaActiva`, a la Coordinación del componente de la estadía y a Administración, canal `database`, `url` relativa a la lista (la ficha no tiene ruta); pestaña «Usuarios HC» en la campana. Se dispara en `FichasUsuariosHc::corregir()` (el formulario), no en `cambiarEstadoVital()`, así el egreso por fallecimiento de DOC-27 no avisa y no egresa. Pruebas en `UsuarioHcEstadiasAccesoTest`) |
 | UHC-22 | Acción «Registrar ingreso» en la lista, solo para quien puede y para personas vivas sin estadía activa | CA-27 | Frontend | José (días de DOC-27) | 0,25 | DOC-27, UHC-06 | — | **Hecha 2026-12-02.** Acción de fila «Registrar ingreso» en `Livewire\UsuariosHc\Listado` (enlace con `tableAction`, `tableActionArguments[usuario_hc]` y `actionComponent=estadias`; `aria-label` con el nombre), autorizada por módulo `ingresos_egresos` + `create` de `Estadia` (calculado una vez por petición) y visible solo para vivas sin activa en ningún componente (con `estadiasValidas` ya cargadas: sin consultas nuevas). En `Estadias.php`, `personaDeLaDireccion()`: solo dígitos (MySQL convertiría «1abc» en 1), si la persona no puede ingresar el campo queda vacío con el aviso «Elige la persona», y limpia los parámetros de la dirección (Filament no lo hace: recargar volvía a abrir la ventana y dejaba el ID a la vista). Pruebas en `UsuariosHcRegistrarIngresoTest` y `UsuariosHcRegistrarIngresoCasosTest` |
 
@@ -256,3 +256,22 @@ o sexo del CIE-10, solo el capítulo F en psiquiatría, fotos en la lista, fotos
 orientación de las fotos en el servidor, búsqueda fonética.
 
 De UHC-18: renombrar `test_doc26_ca16_otro_componente_y_lectura_no_ven_caracterizacion_ni_historial` (`UsuarioHcPolicyTest`), que hoy solo prueba la caracterización, cuando UHC-11 agregue el historial.
+
+## Verificación en PostgreSQL 18 (COR-06 de DOC-39, 2026-12-28)
+
+Informe de `qa` sobre el árbol de `feature/doc39-entregas-2-y-5` (`3d8e891` más cambios sin commit), en
+una base local de usar y tirar (`documenta_cor06`, ya borrada). Sin datos reales. Comprobaciones comunes:
+las 69 migraciones suben de cero, se revierten todas y vuelven a subir sin errores; los cuatro seeders de
+demostración corren en PostgreSQL; las pantallas por GET como superadministrador dan 200 (solo se miró el
+código de respuesta). **No es una verificación contra MySQL.** El estado de las tareas no cambia. Resumen en
+la fila COR-06 de [tasks-entregas-2-y-5.md](../migracion-postgresql/tasks-entregas-2-y-5.md).
+
+**Lo que pide UHC-17, en PostgreSQL:**
+
+- `php artisan test --filter=UsuariosHc`: 350 de 350. Incluye la búsqueda (CA-03), los índices únicos y el
+  choque de «F-120» con «F120» (CA-28, CA-29), la lista, las respuestas y el historial.
+- Migraciones de ida y vuelta, y GET de lista, nueva, ficha, editar, caracterización e historial.
+
+**Queda manual (Edwar):** recorrido en navegador y celular con cada rol en Básica, Estabilización y Calle;
+la cámara sin sello ni pedido de ubicación; encender el módulo en el servidor de pruebas; `memory_limit` de
+producción.

@@ -91,6 +91,7 @@
         </div>
 
         <div class="grid grid-cols-2 gap-3">
+            @if($componente->nodos->isNotEmpty())
             <div>
                 <label for="nodo_id" class="{{ $etiqueta }}">Nodo *</label>
                 <select id="nodo_id" name="nodo_id" required class="{{ $campo }}">
@@ -100,6 +101,7 @@
                     @endforeach
                 </select>
             </div>
+            @endif
             <div>
                 <label for="tipo_turno_id" class="{{ $etiqueta }}">Turno *</label>
                 <select id="tipo_turno_id" name="tipo_turno_id" required class="{{ $campo }}">
@@ -120,7 +122,7 @@
             <div>
                 <label for="hora_visita" class="{{ $etiqueta }}">Hora de la visita *</label>
                 <input id="hora_visita" name="hora_visita" type="time" required
-                       value="{{ old('hora_visita', now()->hora()) }}" class="{{ $campo }}">
+                       value="{{ old('hora_visita', now()->format('H:i')) }}" class="{{ $campo }}">
             </div>
         </div>
 

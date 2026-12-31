@@ -83,8 +83,8 @@
             </div>
 
             <div>
-                <label for="nodo_id" class="{{ $etiqueta }}">Nodo habitual *</label>
-                <select id="nodo_id" name="nodo_id" required data-depende-de="#componente_id" class="{{ $campo }}">
+                <label for="nodo_id" class="{{ $etiqueta }}">Nodo habitual <span data-nodo-obligatorio>*</span></label>
+                <select id="nodo_id" name="nodo_id" required data-depende-de="#componente_id" data-obligatorio-con-opciones class="{{ $campo }}">
                     <option value="">Selecciona…</option>
                     @foreach($componentes as $componente)
                         @foreach($componente->nodos as $nodo)

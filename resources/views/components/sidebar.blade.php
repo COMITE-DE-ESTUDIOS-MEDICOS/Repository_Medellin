@@ -84,6 +84,8 @@ $grupos = [
             'usuarios-hc.index' => $conUsuariosHc ? ['texto' => 'Usuarios HC', 'icono' => 'M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z'] : null,
             // EstadiaPolicy::viewAny ya mira el módulo, la dependencia y el componente.
             'ingresos-egresos.index' => auth()->user()?->can('viewAny', App\Models\Estadia::class) ? ['texto' => 'Ingresos y egresos', 'icono' => 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25'] : null,
+            // CIE-05: CierrePolicy::viewAny mira el módulo, la dependencia y el componente.
+            'ingresos-egresos.cierres' => auth()->user()?->can('viewAny', App\Models\Cierre::class) ? ['texto' => 'Cierres', 'icono' => 'M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z'] : null,
         ]),
     ],
     [

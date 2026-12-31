@@ -32,6 +32,16 @@ class Nodo extends Model
         ];
     }
 
+    /**
+     * DOC-37: los nodos no se borran, se desactivan (una marca perdería su nodo). Sin esto, el
+     * Repeater de Filament borra el nodo que falte en la petición. Devolver false cancela en
+     * silencio: el guardado sigue y el nodo queda.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(fn () => false);
+    }
+
     public function componente(): BelongsTo
     {
         return $this->belongsTo(Componente::class);

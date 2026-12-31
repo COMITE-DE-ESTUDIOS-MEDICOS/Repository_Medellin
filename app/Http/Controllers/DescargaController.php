@@ -13,6 +13,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -34,6 +35,9 @@ class DescargaController extends Controller
         $version = $documento->versionActual;
         abort_if($version === null, 404, 'El documento no tiene archivo asociado.');
 
+        // Primero se abre el archivo: lo que no se entrega no queda auditado (CA-44).
+        $respuesta = $this->almacenamiento->descargar($version);
+
         $this->auditor->registrar(
             AccionAuditoria::DocumentoDescargado,
             $documento,
@@ -41,13 +45,16 @@ class DescargaController extends Controller
             ['version' => $version->numero],
         );
 
-        return $this->almacenamiento->descargar($version);
+        return $respuesta;
     }
 
     public function descargarVersion(Documento $documento, DocumentoVersion $version): StreamedResponse
     {
         $this->authorize('verVersiones', $documento);
         abort_unless($version->documento_id === $documento->id, 404);
+
+        // Primero se abre el archivo: lo que no se entrega no queda auditado (CA-44).
+        $respuesta = $this->almacenamiento->descargar($version);
 
         $this->auditor->registrar(
             AccionAuditoria::DocumentoDescargado,
@@ -56,7 +63,7 @@ class DescargaController extends Controller
             ['version' => $version->numero],
         );
 
-        return $this->almacenamiento->descargar($version);
+        return $respuesta;
     }
 
     /**
@@ -69,59 +76,69 @@ class DescargaController extends Controller
     {
         $this->authorize('view', $carpeta);
         $usuario = $request->user();
+        set_time_limit(config('repositorio.zip_reportes.segundos'));
 
         $zip = new ZipArchive();
         $temporal = tempnam(sys_get_temp_dir(), 'carpeta');
         $zip->open($temporal, ZipArchive::OVERWRITE);
 
-        $total = 0;
-        $pendientes = [[$carpeta, $this->nombreSeguro($carpeta->nombre)]];
+        // Un ZIP que falla no deja su temporal: lleva contenido de documentos.
+        try {
+            $total = 0;
+            $pendientes = [[$carpeta, $this->nombreSeguro($carpeta->nombre)]];
 
-        // ponytail: una consulta por carpeta y addFile sobre el disco local;
-        // con árboles de cientos de carpetas, cargar el árbol de una vez, y
-        // si el disco pasa a S3, bajar cada archivo a un temporal primero.
-        while ($pendientes) {
-            [$actual, $prefijo] = array_shift($pendientes);
-            $zip->addEmptyDir($prefijo);
-            $usados = [];
+            // ponytail: una consulta por carpeta y, con S3, cada archivo baja a un
+            // temporal antes de armarse; con árboles de cientos de carpetas, cargar
+            // el árbol de una vez y armar el ZIP en una cola.
+            while ($pendientes) {
+                [$actual, $prefijo] = array_shift($pendientes);
+                $zip->addEmptyDir($prefijo);
+                $usados = [];
 
-            $documentos = Documento::visiblesPara($usuario)
-                ->activos()
-                ->where('carpeta_id', $actual->id)
-                ->with('versionActual')
-                ->get();
+                $documentos = Documento::visiblesPara($usuario)
+                    ->activos()
+                    ->where('carpeta_id', $actual->id)
+                    ->with('versionActual')
+                    ->get();
 
-            foreach ($documentos as $documento) {
-                $version = $documento->versionActual;
+                foreach ($documentos as $documento) {
+                    $version = $documento->versionActual;
 
-                if ($version === null || ! $this->almacenamiento->existe($version)) {
-                    continue;
+                    if ($version === null || ! $this->almacenamiento->existe($version)) {
+                        continue;
+                    }
+
+                    $nombre = $this->nombreUnico(
+                        $this->nombreSeguro($documento->nombre),
+                        $version->extension,
+                        $usados,
+                    );
+                    $zip->addFile($this->almacenamiento->rutaLocal($version), "{$prefijo}/{$nombre}");
+                    $total++;
                 }
 
-                $nombre = $this->nombreUnico(
-                    $this->nombreSeguro($documento->nombre),
-                    $version->extension,
-                    $usados,
-                );
-                $zip->addFile($this->almacenamiento->rutaLocal($version), "{$prefijo}/{$nombre}");
-                $total++;
+                $hijas = Carpeta::visiblesPara($usuario)->activas()->where('carpeta_id', $actual->id)->get();
+
+                foreach ($hijas as $hija) {
+                    $pendientes[] = [$hija, $prefijo.'/'.$this->nombreSeguro($hija->nombre)];
+                }
             }
 
-            $hijas = Carpeta::visiblesPara($usuario)->activas()->where('carpeta_id', $actual->id)->get();
+            // Un ZIP a medias no se entrega ni queda auditado como descargado.
+            abort_unless($zip->close(), 500, 'No se pudo terminar el ZIP.');
 
-            foreach ($hijas as $hija) {
-                $pendientes[] = [$hija, $prefijo.'/'.$this->nombreSeguro($hija->nombre)];
-            }
+            $this->auditor->registrar(
+                AccionAuditoria::CarpetaDescargada,
+                $carpeta,
+                "Descargó la carpeta «{$carpeta->nombre}» ({$total} documentos)",
+                ['documentos' => $total],
+            );
+        } catch (Throwable $e) {
+            unset($zip); // al soltarlo escribe lo que llevara: primero eso y después se borra
+            @unlink($temporal);
+
+            throw $e;
         }
-
-        $zip->close();
-
-        $this->auditor->registrar(
-            AccionAuditoria::CarpetaDescargada,
-            $carpeta,
-            "Descargó la carpeta «{$carpeta->nombre}» ({$total} documentos)",
-            ['documentos' => $total],
-        );
 
         return response()
             ->download($temporal, $this->nombreSeguro($carpeta->nombre).'.zip', ['Content-Type' => 'application/zip'])

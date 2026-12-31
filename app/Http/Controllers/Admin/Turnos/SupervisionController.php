@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 /**
  * DOC-11 · Supervisión territorial: consultar y descargar lo que registra el
@@ -67,7 +68,7 @@ class SupervisionController extends Controller
             'avg(calificacion_global) as global',
             "sum({$relevante}) as relevantes",
             "sum(case when incidencia = 'critica' then 1 else 0 end) as criticas",
-            'sum(case when casos_escalados = 1 then 1 else 0 end) as escalados',
+            'sum(case when casos_escalados is true then 1 else 0 end) as escalados',
             'sum(case when lat is null then 1 else 0 end) as sin_ubicacion',
             ...array_map(fn ($c) => "avg({$c}) as {$c}", array_keys(Supervision::CRITERIOS)),
         ]))->first();
@@ -80,7 +81,7 @@ class SupervisionController extends Controller
         $porDinamizador = collect(['dinamizador1_id', 'dinamizador2_id'])
             ->flatMap(fn ($columna) => $base()->whereNotNull($columna)
                 ->selectRaw("{$columna} as id, count(*) as visitas, sum({$promedio}) as suma, sum(calificacion_global) as suma_global, max(visita_at) as ultima")
-                ->groupBy($columna)->get())
+                ->groupBy($columna)->orderBy($columna)->get())
             ->groupBy('id')
             ->map(fn ($filas) => [
                 'visitas' => $filas->sum('visitas'),
@@ -95,13 +96,16 @@ class SupervisionController extends Controller
 
         $supervisores = $base()
             ->selectRaw("supervisor_nombre as nombre, count(*) as visitas, avg({$promedio}) as promedio, avg(calificacion_global) as global")
-            ->groupBy('supervisor_id', 'supervisor_nombre')->get()
+            ->groupBy('supervisor_id', 'supervisor_nombre')
+            ->orderBy('supervisor_nombre')->orderBy('supervisor_id')->get()
             ->sortByDesc('visitas')->values();
 
         $nombresNodo = Nodo::withoutGlobalScopes()->pluck('nombre', 'id');
         $nodos = $base()
             ->selectRaw("nodo_id, count(*) as visitas, avg({$promedio}) as promedio, sum({$relevante}) as relevantes")
-            ->groupBy('nodo_id')->get()
+            ->groupBy('nodo_id')
+            // «Sin nodo» primero, como lo deja MariaDB; PostgreSQL lo pondría al final.
+            ->orderByRaw('nodo_id is not null')->orderBy('nodo_id')->get()
             ->map(fn ($n) => ['nodo' => $nombresNodo[$n->nodo_id] ?? 'Sin nodo', 'visitas' => (int) $n->visitas, 'promedio' => round((float) $n->promedio, 2), 'relevantes' => (int) $n->relevantes])
             ->sortBy('promedio')->values();
 
@@ -163,25 +167,33 @@ class SupervisionController extends Controller
             ]);
 
         $a = $this->analitica($request);
-        $ruta = Xlsx::libro(tempnam(sys_get_temp_dir(), 'superv'), [
-            'Supervisiones' => [self::ENCABEZADOS, $filas],
-            'Por dinamizador' => [
-                ['Cédula', 'Dinamizador', 'Visitas', 'Promedio criterios', 'Promedio global', 'Última visita'],
-                $a['dinamizadores']->map(fn ($d) => [$d['documento'], $d['nombre'], $d['visitas'], $this->nota($d['promedio']), $this->nota($d['global']), substr((string) $d['ultima'], 0, 16)]),
-            ],
-            'Por criterio' => [
-                ['Criterio', 'Promedio'],
-                $a['criterios']->map(fn ($c) => [$c['criterio'], $this->nota($c['promedio'])]),
-            ],
-            'Por supervisor' => [
-                ['Supervisor', 'Visitas', 'Promedio que da', 'Global que da'],
-                $a['supervisores']->map(fn ($s) => [$s->nombre, (int) $s->visitas, round((float) $s->promedio, 2), round((float) $s->global, 2)]),
-            ],
-            'Por nodo' => [
-                ['Nodo', 'Visitas', 'Promedio', 'Con incidencia relevante o crítica'],
-                $a['nodos']->map(fn ($n) => [$n['nodo'], $n['visitas'], $this->nota($n['promedio']), $n['relevantes']]),
-            ],
-        ]);
+        $ruta = tempnam(sys_get_temp_dir(), 'superv');
+
+        try {
+            Xlsx::libro($ruta, [
+                'Supervisiones' => [self::ENCABEZADOS, $filas],
+                'Por dinamizador' => [
+                    ['Cédula', 'Dinamizador', 'Visitas', 'Promedio criterios', 'Promedio global', 'Última visita'],
+                    $a['dinamizadores']->map(fn ($d) => [$d['documento'], $d['nombre'], $d['visitas'], $this->nota($d['promedio']), $this->nota($d['global']), substr((string) $d['ultima'], 0, 16)]),
+                ],
+                'Por criterio' => [
+                    ['Criterio', 'Promedio'],
+                    $a['criterios']->map(fn ($c) => [$c['criterio'], $this->nota($c['promedio'])]),
+                ],
+                'Por supervisor' => [
+                    ['Supervisor', 'Visitas', 'Promedio que da', 'Global que da'],
+                    $a['supervisores']->map(fn ($s) => [$s->nombre, (int) $s->visitas, round((float) $s->promedio, 2), round((float) $s->global, 2)]),
+                ],
+                'Por nodo' => [
+                    ['Nodo', 'Visitas', 'Promedio', 'Con incidencia relevante o crítica'],
+                    $a['nodos']->map(fn ($n) => [$n['nodo'], $n['visitas'], $this->nota($n['promedio']), $n['relevantes']]),
+                ],
+            ]);
+        } catch (Throwable $e) {
+            @unlink($ruta);
+
+            throw $e;
+        }
         $rango = collect([$request->input('desde'), $request->input('hasta')])->filter()->join('_');
 
         return response()->download($ruta, 'supervisiones'.($rango ? '_'.$rango : '').'.xlsx')->deleteFileAfterSend();
@@ -210,12 +222,12 @@ class SupervisionController extends Controller
             ->when($request->filled('hasta'), fn ($q) => $q->whereDate('visita_at', '<=', $request->date('hasta')))
             ->when($request->filled('nodo'), fn ($q) => $q->where('nodo_id', $request->integer('nodo')))
             ->when($request->filled('punto'), fn ($q) => $q->where('punto_critico_id', $request->integer('punto')))
-            ->when($request->filled('supervisor'), fn ($q) => $q->where('supervisor_nombre', 'like', '%'.$request->string('supervisor').'%'))
+            ->when($request->filled('supervisor'), fn ($q) => $q->whereTexto('supervisor_nombre', '%'.$request->string('supervisor').'%'))
             ->when($request->filled('dinamizador'), function ($q) use ($request) {
                 $cc = User::normalizarDocumento($request->string('dinamizador'));
                 $q->where(fn ($q) => $q->whereHas('dinamizador1', fn ($d) => $d->where('documento', $cc))
                     ->orWhereHas('dinamizador2', fn ($d) => $d->where('documento', $cc)));
             })
-            ->latest('visita_at');
+            ->latest('visita_at')->latest('id');
     }
 }

@@ -18,15 +18,48 @@ Cada viñeta, corta y para quien no programa.
 
 ## Sin publicar
 
+Seguridad CCTV:
+
+- **Filtro «Registró» en Seguridad CCTV:** en la lista y en el reporte se puede ver solo los casos que registró una persona (se elige una a la vez, por su nombre). Las cifras, el Excel y el ZIP salen con ese mismo filtro.
+
 Usuarios HC (se publica cuando el superadministrador encienda el módulo):
 
 - **Causa de fallecimiento en Usuarios HC:** al marcar a una persona como «Fallecida» en «Corregir» ahora se escribe la causa (si no se conoce, «No se conoce»). Se ve en la ficha solo para quienes pueden ver la caracterización (no para Lectura), no sale en la lista ni en Ingresos y egresos, y si se cambia queda en el historial.
-- **Usuarios HC** (grupo «Personas atendidas» del menú): la ficha de cada habitante de calle atendido (pensado para Básica y Estabilización). El superadministrador enciende el módulo en cada componente desde «Componentes y nodos»; lo abren todos los roles, desde Lectura.
+- **Usuarios HC** (grupo «Personas atendidas» del menú): la ficha de cada habitante de calle atendido (en Estabilización, Resignificación y Atención y Cuidado; Básica no lo tiene). El superadministrador enciende el módulo en cada componente desde «Componentes y nodos»; lo abren todos los roles, desde Lectura.
 - **Lista y búsqueda:** se busca por nombre, alias, documento o número de ficha, con varias palabras, sin importar tildes ni mayúsculas. Si se corrigió un dato, buscar el anterior lleva a la ficha vigente. Se ven las fichas de todos los componentes que tienen el módulo, nunca las de otra dependencia, y solo con los datos de identificación (sin fotos).
 - **Nueva ficha:** se crea con tipo y número de documento (o «Sin documento» y un nombre provisional). Mientras se escribe, avisa si ya hay alguien parecido; un documento o un número de ficha repetido no deja guardar.
 - **Foto de la persona:** se toma con la cámara o se elige de la galería, sin sello ni ubicación. No sale en la lista: se ve dentro de la ficha, al corregirla, y cada vez queda registrado quién la vio. Cambiarla conserva la anterior.
 - **Corregir una ficha** (Edición en adelante del componente donde se creó, y Administración en cualquiera): cada corrección pide su motivo y queda en el historial con el dato anterior, quién y cuándo. Si otra persona cambió la ficha mientras se editaba, el sistema avisa y no pisa su cambio.
 - **Caracterización** (salud y situación social: EPS, sustancias, discapacidad, tiempo en calle y más): todo es opcional. Cambiar o quitar un dato que ya estaba pide motivo; llenar uno vacío, no. La ven solo Edición en adelante del componente que creó la ficha, y Administración. Lectura y el otro componente ven la identificación, no la caracterización.
+- **Componente o estado:** la lista de Usuarios HC dice en qué componente está activa cada persona (o «Inactivo» si no está dentro de ninguna sede). Se puede filtrar por **Estado** (Todos, Activos, Inactivos) y por **Componente** (donde está activa ahora).
+- **Registrar ingreso desde la lista:** cada persona viva que no está dentro de una sede tiene el enlace «Registrar ingreso», que abre la ventana de Ingresos y egresos con la persona ya elegida (para quien puede registrar ingresos).
+
+Ingresos y egresos (se publica cuando el superadministrador encienda el módulo, junto con Usuarios HC):
+
+- **Ingresos y egresos** (grupo «Personas atendidas» del menú): cada persona que entra a una sede y sale queda como una estadía, con su fecha y hora, su sede y sus datos. El superadministrador enciende el módulo en cada componente desde «Componentes y nodos». Lectura ve la lista; Edición en adelante registra, corrige y abre la estadía completa.
+- **Registrar ingreso y egreso** (Edición en adelante): la fecha y la hora se escriben a mano, vacías al abrir, sin segundos. No se aceptan fechas futuras ni de hace más de un mes (Coordinación en adelante sí puede pasar del mes), ni estadías que se crucen con otra de la misma persona. Una persona solo puede estar dentro de una sede a la vez; si ya está en otro componente, el aviso dice cuál. Si algo no se puede guardar, el aviso dice qué corregir y lo escrito se conserva.
+- **Aviso de capacidad:** al llegar o pasar la capacidad de la sede, el sistema avisa, pero deja guardar.
+- **Sedes y capacidad** (solo el superadministrador): crear sedes, cambiarles el nombre, activarlas o desactivarlas y cambiar su capacidad (de 1 a 99.999, con fecha desde la que vale y motivo). Una sede con personas dentro no se desactiva. Las capacidades anteriores quedan guardadas.
+- **Egreso por fallecimiento:** deja a la persona como «Fallecida» en su ficha. Si se quiere reabrir o anular, el sistema pregunta «¿La persona está viva?».
+- **Corregir, reabrir y anular** (corregir: Edición en adelante; reabrir y anular: Coordinación en adelante): todo con motivo y sin borrar nada. Cada cambio queda en el historial de la estadía con el dato anterior, el nuevo, quién y cuándo. Una estadía anulada no cuenta y solo se ve con el filtro «Anuladas».
+- **Ver estadía** (Edición en adelante): muestra el ingreso, el egreso, quién los registró y el historial completo. Cada vez que se abre, queda registrado en la auditoría.
+
+## v2.38
+
+- Cambiar mi contraseña: en «Mi perfil», sección «Contraseña», cada persona se pone una contraseña propia, sin salir de Documenta. Sirve para todas las aplicaciones del Comité. Por seguridad, si hace más de 10 minutos que escribiste tu contraseña, Authentik te la pide otra vez antes de dejarte cambiarla. Tiene mínimo 10 caracteres y no puede llevar tu cédula. Tras 5 intentos fallidos hay que esperar unos minutos.
+- Cambio obligatorio: quien entra por primera vez con una contraseña temporal tiene que ponerse una propia antes de seguir. Mientras no lo haga, solo ve esa pantalla y «Cerrar sesión».
+- Aviso en la campana: al cambiar tu contraseña llega un aviso con la fecha y la hora. Si no fuiste tú, avisa a tu coordinación.
+- Pedir cambio de contraseña (Coordinación en adelante, en Administración → Usuarios): cuando le entregas una contraseña temporal a alguien, esta opción hace que tenga que cambiarla al entrar. Queda en la auditoría.
+- Ayuda en el ingreso: la pantalla de ingreso dice a quién pedir ayuda si es tu primera vez o no recuerdas tu contraseña.
+- Contraseña de emergencia (superadministrador): ahora pide la contraseña actual, mínimo 12 caracteres, no puede ser igual a la actual y limita los intentos. Al cambiarla se cierran las demás sesiones abiertas. Solo la puede cambiar el superadministrador.
+- Componentes y nodos, crear un componente (Coordinación en adelante; antes, solo el superadministrador): basta con el nombre. Al crearlo se marcan los módulos que va a usar; después, solo los cambia el superadministrador. Crear un componente no da acceso a él: lo asigna Administración, en Usuarios.
+- Lista de componentes: Administración ve todos los de la dependencia, activos e inactivos, con sus módulos y su estado. Coordinación ve el suyo y los que creó. Ver la fila no abre los datos de otro componente.
+- Botones separados: «Reglas y nodos» para Coordinación, en su componente. «Nombre y módulos», «Activar» y «Desactivar», solo para el superadministrador. Desactivar pregunta antes y no borra nada.
+- Nodos opcionales: un componente puede no tener nodos. En ese caso Documenta no pide nodo en derivaciones, supervisión, Seguridad CCTV ni personas de campo. Donde hay nodos, como en Calle, todo sigue igual.
+- Aviso al marcar módulos: Derivaciones, Supervisión o Seguridad CCTV sin Turnos muestran un aviso, porque las personas de campo tienen que estar en turno para atender desde su enlace. Se puede guardar igual.
+- Auditoría de módulos: al cambiar los módulos de un componente queda cuáles se encendieron y cuáles se apagaron.
+- Supervisión, enlace público: la hora de la visita vuelve a salir llena con la hora actual. Antes el campo aparecía vacío.
+- Correos: si un correo tiene un espacio por dentro, Documenta avisa y no lo guarda.
 
 ## v2.6
 

@@ -36,20 +36,21 @@ class DocumentoController extends Controller
         $usuario = $request->user();
 
         $carpetaActual = $request->filled('carpeta')
-            ? Carpeta::where('uuid', $request->string('carpeta'))->firstOrFail()
+            ? Carpeta::conUuid(is_string($uuid = $request->input('carpeta')) ? $uuid : '')->firstOrFail()
             : null;
 
         if ($carpetaActual !== null) {
             $this->authorize('view', $carpetaActual);
         }
 
-        $busqueda = $request->string('q')->toString() ?: null;
+        // Un «q[]=» o «carpeta[]=» escrito a mano llega como lista: se trata como mal escrito, sin error.
+        $busqueda = is_string($q = $request->input('q')) ? ($q ?: null) : null;
 
         $carpetas = Carpeta::query()
             ->visiblesPara($usuario)
             ->when($busqueda === null,
                 fn ($q) => $q->where('carpeta_id', $carpetaActual?->id),
-                fn ($q) => $q->where('nombre', 'like', '%'.$busqueda.'%'),
+                fn ($q) => $q->whereTexto('nombre', '%'.$busqueda.'%'),
             )
             // El contador respeta lo que ese usuario puede ver: sin esto la
             // tarjeta prometía cinco documentos y dentro solo había dos, los
@@ -91,7 +92,7 @@ class DocumentoController extends Controller
 
         return view('documentos.create', [
             'carpetaActual' => $request->filled('carpeta')
-                ? Carpeta::where('uuid', $request->string('carpeta'))->first()
+                ? Carpeta::conUuid(is_string($uuid = $request->input('carpeta')) ? $uuid : '')->first()
                 : null,
             'carpetas' => Carpeta::visiblesPara(auth()->user())->activas()->orderBy('nombre')->get(),
             'tipos' => $this->tiposDisponibles(),

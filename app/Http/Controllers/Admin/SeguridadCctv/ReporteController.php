@@ -20,6 +20,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 /**
  * Reporte de Seguridad CCTV (DOC-33): cifras, Excel y ZIP con las imágenes. Los tres
@@ -64,6 +65,7 @@ class ReporteController
             'resumen' => ResumenCctv::de($this->sinAnulados($this->consulta($filtros)->get())),
             'nodos' => Nodo::whereHas('componente')->orderBy('orden')->pluck('nombre', 'id'),
             'estados' => self::ESTADOS,
+            'opcionesCreador' => CasoCctv::opcionesCreador(),
         ]);
     }
 
@@ -73,9 +75,17 @@ class ReporteController
         $filtros = $this->filtros($request);
         $casos = $this->consulta($filtros)->with(self::RELACIONES)->get();
 
-        return response()
-            ->download($this->excel($casos, $filtros, $request->user(), tempnam(sys_get_temp_dir(), 'cctv')), $this->nombre($filtros, 'xlsx'))
-            ->deleteFileAfterSend();
+        $excel = tempnam(sys_get_temp_dir(), 'cctv');
+
+        try {
+            $this->excel($casos, $filtros, $request->user(), $excel);
+        } catch (Throwable $e) {
+            @unlink($excel);
+
+            throw $e;
+        }
+
+        return response()->download($excel, $this->nombre($filtros, 'xlsx'))->deleteFileAfterSend();
     }
 
     /** CA-36 y CA-37: el Excel y una carpeta por caso con sus imágenes, si caben en el tope. */
@@ -100,16 +110,27 @@ class ReporteController
         }
 
         set_time_limit(config('repositorio.zip_reportes.segundos'));
-        $excel = $this->excel($casos, $filtros, $usuario, tempnam(sys_get_temp_dir(), 'cctv'), paraZip: true);
-        $zip = $paquete->guardar(tempnam(sys_get_temp_dir(), 'cctvzip'), $excel, $this->nombre($filtros, 'xlsx'));
-        @unlink($excel);
+        $excel = tempnam(sys_get_temp_dir(), 'cctv');
+        $zip = tempnam(sys_get_temp_dir(), 'cctvzip');
 
-        $this->auditor->registrar(
-            AccionAuditoria::CasoCctvImagenesDescargadas,
-            null,
-            "Descargó {$paquete->cantidad()} imágenes de {$casos->count()} casos de Seguridad CCTV ({$filtros['desde']} a {$filtros['hasta']})",
-            ['filtros' => $filtros, 'casos' => $casos->count(), 'archivos' => $paquete->cantidad(), 'mb' => $paquete->megas()],
-        );
+        // Un ZIP que falla no deja temporales: el Excel lleva nombres y cédulas.
+        try {
+            $this->excel($casos, $filtros, $usuario, $excel, paraZip: true);
+            $paquete->guardar($zip, $excel, $this->nombre($filtros, 'xlsx'));
+
+            $this->auditor->registrar(
+                AccionAuditoria::CasoCctvImagenesDescargadas,
+                null,
+                "Descargó {$paquete->cantidad()} imágenes de {$casos->count()} casos de Seguridad CCTV ({$filtros['desde']} a {$filtros['hasta']})",
+                ['filtros' => $filtros, 'casos' => $casos->count(), 'archivos' => $paquete->cantidad(), 'mb' => $paquete->megas()],
+            );
+        } catch (Throwable $e) {
+            @unlink($zip);
+
+            throw $e;
+        } finally {
+            @unlink($excel);
+        }
 
         return response()->download($zip, $this->nombre($filtros, 'zip'))->deleteFileAfterSend();
     }
@@ -117,7 +138,7 @@ class ReporteController
     /**
      * Los filtros de §12, validados; fechas por defecto, el mes en curso.
      *
-     * @return array{desde: string, hasta: string, estado: ?string, entidad: ?string, comuna: ?string, nodo: ?int, q: ?string}
+     * @return array{desde: string, hasta: string, estado: ?string, entidad: ?string, comuna: ?string, nodo: ?int, q: ?string, creador: ?string}
      */
     private function filtros(Request $request): array
     {
@@ -129,6 +150,7 @@ class ReporteController
             'comuna' => ['nullable', Rule::in(['sin', ...array_map('strval', array_keys(config('repositorio.comunas')))])],
             'nodo' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:100'],
+            'creador' => ['nullable', Rule::in(array_map('strval', array_keys(CasoCctv::opcionesCreador())))],
         ]);
 
         return [
@@ -139,6 +161,7 @@ class ReporteController
             'comuna' => $datos['comuna'] ?? null,
             'nodo' => isset($datos['nodo']) ? (int) $datos['nodo'] : null,
             'q' => filled($datos['q'] ?? null) ? trim($datos['q']) : null,
+            'creador' => $datos['creador'] ?? null,
         ];
     }
 
@@ -156,16 +179,17 @@ class ReporteController
             ->when($filtros['comuna'] === 'sin', fn (Builder $q): Builder => $q->whereNull('comuna'))
             ->when(ctype_digit((string) $filtros['comuna']), fn (Builder $q): Builder => $q->where('comuna', (int) $filtros['comuna']))
             ->when($filtros['nodo'], fn (Builder $q, int $nodo): Builder => $q->where('nodo_id', $nodo))
+            ->registradoPor($filtros['creador'])
             ->when($filtros['q'], function (Builder $q, string $buscado): Builder {
                 $texto = '%'.$buscado.'%';
                 $numero = preg_match('/^(?:cctv\s*-?\s*)?0*(\d+)$/i', $buscado, $m) ? (int) $m[1] : null;
 
-                return $q->where(fn (Builder $q): Builder => $q->where('nombre', 'like', $texto)->orWhere('cedula', 'like', $texto)
-                    ->orWhere('descripcion', 'like', $texto)->orWhere('ubicacion', 'like', $texto)
-                    ->orWhere('entidad_otra', 'like', $texto)->orWhere('punto_critico_otro', 'like', $texto)
+                return $q->where(fn (Builder $q): Builder => $q->whereTexto('nombre', $texto)->orWhereTexto('cedula', $texto)
+                    ->orWhereTexto('descripcion', $texto)->orWhereTexto('ubicacion', $texto)
+                    ->orWhereTexto('entidad_otra', $texto)->orWhereTexto('punto_critico_otro', $texto)
                     ->when($numero !== null, fn (Builder $q): Builder => $q->orWhere('numero', $numero)));
             })
-            ->orderBy('requerido_at');
+            ->orderBy('requerido_at')->orderBy('id');
     }
 
     /** Las cifras nunca cuentan los anulados, aunque el filtro los pida (§10). */
@@ -215,6 +239,7 @@ class ReporteController
                 default => null,
             },
             $nodo ? "Nodo: {$nodo}" : null,
+            $f['creador'] ? 'Registró: '.($f['creador'] === 'sin' ? 'sin usuario' : User::find($f['creador'])?->name) : null,
             $f['q'] ? "Búsqueda: «{$f['q']}»" : null,
         ])->filter()->join(' · ');
     }

@@ -11,6 +11,7 @@ use App\Models\Derivacion;
 use App\Models\Documento;
 use App\Models\Nodo;
 use App\Models\User;
+use App\Services\ContextoDependencia;
 use App\Support\Xlsx;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -201,6 +202,18 @@ class CargaMasivaCasosTest extends TestCase
             ->assertOk()->assertSee('Carga masiva')->assertSee('Atendido');
     }
 
+    public function test_doc37_ca18_un_caso_de_un_componente_sin_nodos_activos_se_carga_sin_nodo(): void
+    {
+        Nodo::query()->update(['activo' => false]);
+
+        $this->cargar($this->excel([$this->fila([8 => null])]))
+            ->assertSessionMissing('carga_errores')->assertSessionHas('exito', 'Se cargó 1 caso: DC-001.');
+
+        $caso = Derivacion::withoutGlobalScopes()->sole();
+        $this->assertSame(Derivacion::SOLUCIONADA, $caso->estado);
+        $this->assertNull($caso->nodo_id);
+    }
+
     public function test_doc24_ca05_tambien_lee_las_imagenes_flotantes_sobre_la_celda(): void
     {
         // La fecha de inicio es libre: vale un caso de meses atrás.
@@ -230,7 +243,7 @@ class CargaMasivaCasosTest extends TestCase
 
                 foreach ([
                     'Fila 3: el componente «Marte» no existe', 'Fila 4: el nodo «Nodo 9» no es de Calle', 'Fila 4: la cédula «999»',
-                    'Fila 5: la comuna no está en la lista','Fila 5: el cierre debe ser posterior al inicio',
+                    'Fila 5: la comuna no está en la lista', 'Fila 5: el cierre debe ser posterior al inicio',
                     'Fila 6: la fecha y hora de cierre es futura', 'Fila 7: si no se cumplió, falta la observación', 'Fila 7: el caso tardó más de 3 horas: falta la justificación',
                     'Fila 8: falta el mensaje para la atención', 'Fila 8: la atención o gestión realizada debe tener al menos 10 caracteres',
                     'Fila 8: «Quién lo envía» debe ser', 'Fila 8: la fecha y hora de inicio no se entiende', 'Fila 9: falta la imagen de la evidencia 2',
@@ -265,7 +278,7 @@ class CargaMasivaCasosTest extends TestCase
         $this->cargar($this->excel([$this->fila()]))->assertSessionHas('exito');
 
         // Básica, sembrado fuera de una petición (el contexto quedó en Calle).
-        app(\App\Services\ContextoDependencia::class)->establecer(null);
+        app(ContextoDependencia::class)->establecer(null);
         $basica = Componente::factory()->create(['dependencia_id' => $this->dependencia->id, 'nombre' => 'Básica']);
         $nodo = Nodo::factory()->create(['componente_id' => $basica->id, 'nombre' => 'Nodo 2']);
         Colaborador::factory()->en($basica, $nodo)->create(['documento' => '1017000222', 'cargo' => 'Monitor de ruta']);

@@ -113,6 +113,7 @@
                             @endforeach
                         </select>
                     </div>
+                    @if($usaNodos)
                     <div>
                         <label for="nodo_id" class="{{ $etiqueta }}">Nodo que atiende *</label>
                         <select id="nodo_id" name="nodo_id" required class="{{ $campo }}">
@@ -122,6 +123,7 @@
                             @endforeach
                         </select>
                     </div>
+                    @endif
                     <div>
                         <label for="atendida_at" class="{{ $etiqueta }}">Hora de cierre *</label>
                         <input id="atendida_at" name="atendida_at" type="datetime-local" required

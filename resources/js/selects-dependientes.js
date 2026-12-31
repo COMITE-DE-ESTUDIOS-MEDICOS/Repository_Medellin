@@ -28,6 +28,13 @@ function enlazar(hijo) {
             opcion.disabled = !visible;
         });
 
+        // data-obligatorio-con-opciones: sin nodos activos en el componente, el campo es opcional.
+        if (hijo.hasAttribute('data-obligatorio-con-opciones')) {
+            const pide = componente === '' || [...hijo.options].some((o) => o.dataset.componente && !o.disabled);
+            hijo.required = pide;
+            document.querySelectorAll(`label[for="${hijo.id}"] [data-nodo-obligatorio]`).forEach((m) => (m.hidden = !pide));
+        }
+
         if (hijo.selectedOptions[0]?.disabled) {
             hijo.value = '';
         }

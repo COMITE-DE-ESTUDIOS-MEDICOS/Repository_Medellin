@@ -57,7 +57,12 @@ return [
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
-            'report' => false,
+            // Sin esto un fallo al escribir o leer no deja rastro en los registros.
+            'report' => true,
+            // Copiar sin leer la ACL del original (no se pide s3:GetObjectAcl).
+            'retain_visibility' => false,
+            // Si S3 no responde, falla pronto. No limita lo que tarda en subir un archivo.
+            'http' => ['connect_timeout' => 5],
         ],
 
     ],

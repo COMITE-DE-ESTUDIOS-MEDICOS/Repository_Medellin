@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Calle, Básica, Estabilización… Una fila, no una rama del código: lo que
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Componente extends Model
 {
     use HasFactory;
+    use SoftDeletes; // DOC-37: solo se elimina uno creado por error, vacío y desactivado
 
     protected $table = 'componentes';
 
@@ -90,6 +92,12 @@ class Componente extends Model
         'ingresos_egresos' => ['Ingresos y egresos', 'ingresos-egresos.index'], // DOC-27 (plan D2)
     ];
 
+    /**
+     * DOC-37 (CA-04): módulos cuyas personas de campo atienden desde su enlace, y para eso
+     * tienen que estar en turno. Sin 'turnos' solo se avisa: la oficina sí puede registrar.
+     */
+    public const NECESITAN_TURNOS = ['derivaciones', 'seguridad_cctv', 'supervisiones'];
+
     // 'modulos' no va aquí a propósito: solo lo cambia el superadministrador (DOC-25, D9).
     protected $fillable = ['dependencia_id', 'nombre', 'slug', 'activo', 'config'];
 
@@ -111,6 +119,12 @@ class Componente extends Model
     public function tieneModulo(string $modulo): bool
     {
         return in_array($modulo, $this->modulos ?? [], true);
+    }
+
+    /** DOC-37 (CA-04): ¿esa lista de módulos trae alguno que necesita Turnos, sin Turnos? */
+    public static function faltaTurnos(array $modulos): bool
+    {
+        return ! in_array('turnos', $modulos, true) && array_intersect(self::NECESITAN_TURNOS, array_filter($modulos, 'is_string')) !== [];
     }
 
     /** Valor de una regla de este componente, o su defecto de REGLAS. */
@@ -187,6 +201,11 @@ class Componente extends Model
         return $cargo !== null && in_array($normal($cargo), array_map($normal, (array) $this->regla('cargos_supervision', [])), true);
     }
 
+    public function creadoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creado_por');
+    }
+
     public function dependencia(): BelongsTo
     {
         return $this->belongsTo(Dependencia::class);
@@ -195,6 +214,15 @@ class Componente extends Model
     public function nodos(): HasMany
     {
         return $this->hasMany(Nodo::class)->orderBy('orden');
+    }
+
+    /**
+     * DOC-37 (CA-18/19): ¿se pide el nodo? Solo si hay un nodo activo. Sin ComponenteScope:
+     * quien pregunta puede estar parado en otro componente (o ser la vía pública o la consola).
+     */
+    public function usaNodos(): bool
+    {
+        return $this->nodos()->withoutGlobalScope(ComponenteScope::class)->where('activo', true)->exists();
     }
 
     public function tiposTurno(): HasMany

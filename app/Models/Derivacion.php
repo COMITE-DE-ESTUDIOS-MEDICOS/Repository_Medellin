@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\DelComponente;
 use App\Models\Scopes\DependenciaScope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -70,19 +71,43 @@ class Derivacion extends Model
     }
 
     /**
+     * Las pendientes que pasaron la meta y no se han avisado, de todas las dependencias: las que
+     * avisa derivaciones:recordar y las que cuenta programador:pendientes.
+     *
+     * @return Collection<int, self>
+     */
+    public static function vencidasSinAviso(): Collection
+    {
+        return self::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('estado', self::PENDIENTE)
+            ->whereNull('ultimo_aviso_at')
+            ->get()
+            ->reject->cumplio();
+    }
+
+    /**
      * El requerimiento: lo que llena la persona de campo y lo que se corrige
      * en administración. La respuesta la da el líder (reglasRespuesta()).
      */
     public static function reglas(int $componenteId): array
     {
         return [
-            'nodo_id' => ['required', Rule::exists('nodos', 'id')->where('componente_id', $componenteId)->where('activo', true)],
+            'nodo_id' => self::reglaNodo($componenteId),
             'fecha_requerimiento' => ['required', 'date', 'before_or_equal:today'],
             'hora_requerimiento' => ['required', 'date_format:H:i'],
             'entidad' => ['required', 'string', 'max:255'],
             'descripcion' => ['required', 'string', 'max:5000'],
             'ubicacion' => ['required', 'string', 'max:500'],
         ];
+    }
+
+    /** DOC-37 (CA-18/19): el nodo es obligatorio solo si el componente tiene uno activo; sin nodos, `exclude` lo saca de lo validado (queda null). */
+    public static function reglaNodo(int $componenteId): array
+    {
+        return Componente::withoutGlobalScopes()->findOrFail($componenteId)->usaNodos()
+            ? ['required', Rule::exists('nodos', 'id')->where('componente_id', $componenteId)->where('activo', 1)]
+            : ['exclude'];
     }
 
     /** Corregir la hora de una ya solucionada. */

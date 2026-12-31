@@ -3,12 +3,15 @@
 namespace App\Providers;
 
 use App\Http\Middleware\EstablecerDependencia;
+use App\Http\Middleware\ExigirContrasenaPropia;
 use App\Http\Middleware\VerificarUsuarioActivo;
 use App\Models\User;
 use App\Services\ContextoDependencia;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
@@ -43,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         // DependenciaScope no filtraría y se verían datos de todas.
         Livewire::addPersistentMiddleware([
             VerificarUsuarioActivo::class,
+            ExigirContrasenaPropia::class,
             EstablecerDependencia::class,
         ]);
 
@@ -59,13 +63,62 @@ class AppServiceProvider extends ServiceProvider
             'warning' => Color::Amber,
         ]);
 
+        $this->confiarEnProxies();
         $this->limitarRecepcionExterna();
+        $this->busquedaDeTexto();
 
         // SocialiteProviders no se autodescubre: el driver 'authentik' solo
         // existe si se engancha aquí.
         Event::listen(function (SocialiteWasCalled $evento) {
             $evento->extendSocialite('authentik', AuthentikProvider::class);
         });
+    }
+
+    /**
+     * DOC-39 (CA-48): detrás de un balanceador todas las visitas llegarían con su IP y en http. Se
+     * cree en sus encabezados de IP, puerto y protocolo (no en el de dominio), y solo si la petición
+     * viene de la red de `PROXIES_CONFIABLES`.
+     */
+    protected function confiarEnProxies(): void
+    {
+        if ($red = config('repositorio.proxies_confiables')) {
+            TrustProxies::at($red);
+            TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
+        }
+    }
+
+    /**
+     * DOC-39 (PA-04): toda búsqueda de texto pasa por `whereTexto` y `orWhereTexto`, nunca por un
+     * «like» directo. En PostgreSQL la intercalación `documenta_ci_ai` lo haría muy lento, así que
+     * se compara sin tildes ni mayúsculas con la extensión `unaccent` (primero la tilde y después
+     * la mayúscula: no depende del idioma de la base). En los demás motores es la consulta de
+     * siempre. El patrón llega armado: aquí no se escapa lo que trae.
+     *
+     * `unaccent` también convierte signos en los de un patrón («¡» en «!», «﹪» en «%», «∖» en «\»).
+     * Por eso en PostgreSQL el patrón pasa por él letra a letra: `! % _ \`, que son los que puso
+     * quien llama, quedan como llegan, y lo que `unaccent` saque de cualquier otro carácter se
+     * escapa, para que se busque como texto. La subconsulta se calcula una vez, no en cada fila.
+     */
+    protected function busquedaDeTexto(): void
+    {
+        foreach (['whereTexto' => 'and', 'orWhereTexto' => 'or'] as $macro => $union) {
+            Builder::macro($macro, function (string $columna, string $patron, ?string $escape = null) use ($union) {
+                /** @var Builder $this */
+                $columna = $this->getGrammar()->wrap($columna);
+                $sql = "{$columna} like ?";
+
+                if ($this->getConnection()->getDriverName() === 'pgsql') {
+                    // chr(92) es «\», el escape de partida: escrito entre comillas confunde a PDO.
+                    $e = $escape === null ? 'chr(92)' : "'{$escape}'";
+                    $convertido = "replace(replace(replace(unaccent(s.c), {$e}, {$e} || {$e}), '%', {$e} || '%'), '_', {$e} || '_')";
+                    $patronSinTildes = "(select lower(string_agg(case when s.c in ('!', '%', '_', chr(92)) then s.c else {$convertido} end, '' order by s.n))"
+                        .' from unnest(string_to_array(?, null)) with ordinality as s(c, n))';
+                    $sql = "lower(unaccent({$columna}::text collate \"default\")) like {$patronSinTildes}";
+                }
+
+                return $this->whereRaw($escape === null ? $sql : "{$sql} escape '{$escape}'", [$patron], $union);
+            });
+        }
     }
 
     /**

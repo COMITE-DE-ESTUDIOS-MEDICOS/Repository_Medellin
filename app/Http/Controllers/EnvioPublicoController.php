@@ -11,6 +11,7 @@ use App\Models\Documento;
 use App\Models\EnlaceCarga;
 use App\Models\Recepcion;
 use App\Notifications\RecepcionRecibida;
+use App\Rules\CorreoSinEspacios;
 use App\Services\AlmacenamientoDocumentos;
 use App\Services\Auditor;
 use App\Services\CalendarioHabil;
@@ -407,7 +408,7 @@ class EnvioPublicoController extends Controller
         if ($componente === null) {
             return [
                 'remitente_nombre' => ['required', 'string', 'max:255'],
-                'remitente_email' => ['required', 'email', 'max:255'],
+                'remitente_email' => ['bail', 'required', 'email', new CorreoSinEspacios, 'max:255'],
                 'remitente_entidad' => ['required', 'string', 'max:255'],
                 'nodo' => ['required', 'integer', 'between:1,6'],
             ];

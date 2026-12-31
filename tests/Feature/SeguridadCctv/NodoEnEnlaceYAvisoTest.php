@@ -99,6 +99,7 @@ class NodoEnEnlaceYAvisoTest extends TestCase
     {
         $this->persona();
         $this->caso();
+        $this->nodo(); // con un nodo activo el nodo es obligatorio (CA-19)
         $inactivo = $this->nodo(['activo' => false]);
         $ajeno = $this->nodo([], Componente::factory()->create(['dependencia_id' => $this->dependencia->id]));
 
@@ -158,6 +159,7 @@ class NodoEnEnlaceYAvisoTest extends TestCase
         Notification::fake();
         $this->persona();
         $this->caso();
+        $this->nodo(); // con nodos activos el nodo es obligatorio (CA-19)
         $this->usuario(RolDependencia::Coordinacion);
 
         $this->atender()->assertSessionHasErrors('nodo_id');

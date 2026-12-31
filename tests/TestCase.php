@@ -38,6 +38,11 @@ abstract class TestCase extends BaseTestCase
 
         $this->temporales = [];
 
+        // Los Excel y ZIP llaman a set_time_limit(300). En Windows ese tope
+        // cuenta tiempo de reloj y vale para todo el proceso de PHPUnit: sin esto, la suite muere
+        // 300 s después de la primera prueba que descarga un Excel de derivaciones.
+        set_time_limit(0);
+
         parent::tearDown();
     }
 
@@ -176,6 +181,28 @@ abstract class TestCase extends BaseTestCase
     | Aserciones propias
     |--------------------------------------------------------------------------
     */
+
+    /**
+     * Igual que assertSame, pero sin depender del orden de las claves de un objeto JSON:
+     * MySQL las reordena al guardar una columna json y PostgreSQL no. El orden de las
+     * listas sí cuenta, y los tipos y valores se comparan estrictos (null solo es igual a null).
+     */
+    protected function assertMismosDatos(?array $esperado, ?array $real, string $mensaje = ''): void
+    {
+        $ordenar = function ($x) use (&$ordenar) {
+            if (! is_array($x)) {
+                return $x;
+            }
+            $x = array_map($ordenar, $x);
+            if (! array_is_list($x)) {
+                ksort($x, SORT_STRING);
+            }
+
+            return $x;
+        };
+
+        $this->assertSame($ordenar($esperado), $ordenar($real), $mensaje);
+    }
 
     /**
      * La garantía del aislamiento no es un código concreto sino que el

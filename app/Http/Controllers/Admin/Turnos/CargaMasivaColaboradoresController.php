@@ -99,6 +99,7 @@ class CargaMasivaColaboradoresController extends Controller
         $errores = [];
         $validos = [];
         $vistas = [];
+        $usanNodos = [];
 
         foreach ($filas as $numero => $celdas) {
             $datos = $this->aDatos($celdas, $componentes, $errores, $numero);
@@ -116,6 +117,7 @@ class CargaMasivaColaboradoresController extends Controller
 
             // Las mismas reglas que «Registrar persona».
             $reglas = GuardarColaboradorRequest::create('/', 'POST', $datos);
+            $reglas->usaNodos = $usanNodos[$datos['componente_id']] ??= $componentes->find($datos['componente_id'])->nodos->contains('activo', true);
             $validador = Validator::make($datos, $reglas->rules(), $reglas->messages(), $reglas->attributes());
 
             if ($validador->fails()) {
@@ -199,7 +201,7 @@ class CargaMasivaColaboradoresController extends Controller
         $punto = filled($texto(6)) ? $componente->puntosCriticos->first(fn ($x) => $igual($x->nombre, $texto(6))) : null;
 
         $faltan = array_filter([
-            $nodo === null ? "el nodo «{$texto(3)}» no es de {$componente->nombre}" : null,
+            $nodo === null && (filled($texto(3)) || $componente->nodos->contains('activo', true)) ? "el nodo «{$texto(3)}» no es de {$componente->nombre}" : null,
             filled($texto(5)) && $turno === null ? "el turno «{$texto(5)}» no es de {$componente->nombre}" : null,
             filled($texto(6)) && $punto === null ? "el punto crítico «{$texto(6)}» no es de {$componente->nombre}" : null,
         ]);
@@ -213,7 +215,7 @@ class CargaMasivaColaboradoresController extends Controller
             'documento' => User::normalizarDocumento($cedula),
             'nombre' => (string) $texto(1),
             'componente_id' => $componente->id,
-            'nodo_id' => $nodo->id,
+            'nodo_id' => $nodo?->id,
             'cargo' => $cargo,
             'tipo_turno_id' => $turno?->id,
             'punto_critico_id' => $punto?->id,

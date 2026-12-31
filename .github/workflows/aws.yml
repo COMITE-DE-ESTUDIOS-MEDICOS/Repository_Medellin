@@ -1,0 +1,329 @@
+name: Desplegar en AWS
+
+# DOC-39 (CA-49, PA-35). No reemplaza a deploy.yml, que sigue llevando main y develop al VPS.
+# GitHub asume un rol de AWS por OIDC: aquí no hay llaves. Los nombres de la cuenta son variables del
+# repositorio (Settings > Secrets and variables > Actions > Variables).
+# El disparo por main no está a propósito: llega con COR-08, junto al fin del despliegue al VPS.
+# Con la variable AWS_SOLO_CONSTRUIR=si construye, sube y revisa la imagen, y no despliega (P4-22).
+on:
+  workflow_dispatch:
+  push:
+    branches: [ensayo/aws-4]
+
+permissions:
+  contents: read
+  id-token: write
+
+# Uno a la vez, y sin cortar el que va por la mitad.
+concurrency:
+  group: despliegue-aws
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  desplegar:
+    name: Construir, revisar y desplegar
+    # Runner ARM. Si el plan de GitHub no lo da, AWS_RUNNER=ubuntu-latest y se construye con emulación.
+    runs-on: ${{ vars.AWS_RUNNER || 'ubuntu-24.04-arm' }}
+    # El peor caso pasa de dos horas: construir con emulación y subir (unos 45 min), Inspector (20), la
+    # migración (30), esperar los servicios (10) y el aviso (30). Si GitHub corta antes, la tarea suelta
+    # queda corriendo en AWS.
+    timeout-minutes: 150
+    env:
+      AWS_ROL: ${{ vars.AWS_ROL }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_REGISTRO: ${{ vars.AWS_REGISTRO }}
+      AWS_CLUSTER: ${{ vars.AWS_CLUSTER }}
+      AWS_SERVICIO_WEB: ${{ vars.AWS_SERVICIO_WEB }}
+      AWS_SERVICIO_PROGRAMADOR: ${{ vars.AWS_SERVICIO_PROGRAMADOR }}
+      AWS_CONTENEDOR: ${{ vars.AWS_CONTENEDOR }}
+      AWS_SUBREDES: ${{ vars.AWS_SUBREDES }}
+      AWS_GRUPO_SEGURIDAD: ${{ vars.AWS_GRUPO_SEGURIDAD }}
+      AWS_IP_PUBLICA: ${{ vars.AWS_IP_PUBLICA || 'DISABLED' }}
+      AWS_GRUPO_DESTINO: ${{ vars.AWS_GRUPO_DESTINO }}
+      AWS_URL_PUBLICA: ${{ vars.AWS_URL_PUBLICA }}
+      AWS_SOLO_CONSTRUIR: ${{ vars.AWS_SOLO_CONSTRUIR }}
+
+    steps:
+      - name: Comprobar las variables del repositorio
+        run: |
+          faltan=""
+          for v in AWS_ROL AWS_REGION AWS_REGISTRO AWS_CLUSTER AWS_SERVICIO_WEB AWS_SERVICIO_PROGRAMADOR \
+              AWS_CONTENEDOR AWS_SUBREDES AWS_GRUPO_SEGURIDAD AWS_GRUPO_DESTINO; do
+            [ -n "${!v}" ] || faltan="$faltan $v"
+          done
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan variables del repositorio:$faltan"
+            exit 1
+          fi
+          # Un valor mal escrito (true, sí) desplegaría cuando se quería solo construir: se detiene.
+          case "${AWS_SOLO_CONSTRUIR,,}" in
+            ''|si|no) ;;
+            *)
+              echo "::error::AWS_SOLO_CONSTRUIR solo admite «si» o «no» (o no ponerla)."
+              exit 1 ;;
+          esac
+
+      # Con toda la historia y las etiquetas: la versión se cuenta desde v2.0.
+      - name: Descargar el codigo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # La misma cuenta que bin/deploy.sh.
+      - name: Calcular la version
+        run: |
+          if git rev-parse -q --verify "refs/tags/v2.0" >/dev/null; then
+            N=$(git rev-list --count --merges v2.0..origin/main)
+            if [ "$GITHUB_REF_NAME" = "main" ]; then
+              VERSION="v2.$N"
+            else
+              K=$(git rev-list --count --merges origin/main..HEAD)
+              VERSION="v2.$((N + 1))-beta.$K"
+            fi
+          else
+            VERSION="v2.0"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "$VERSION"
+
+      # composer audit sale con error cuando encuentra algo: decide el guion, más abajo, que también
+      # se detiene si aquí no quedó un resultado. Sin las de desarrollo, que no van en la imagen.
+      # Con un Composer anterior a 2.10 no existe la lista `filter`: los programas maliciosos no se
+      # revisarían y nadie lo notaría. Una versión que no se puede leer también detiene.
+      - name: Revisar las dependencias de PHP
+        run: |
+          version=$(composer --version --no-ansi --no-plugins | sed -n 's/^Composer version \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p') || version=""
+          if [ -z "$version" ] || [ "$(printf '%s\n' 2.10 "$version" | sort -V | head -n 1)" != "2.10" ]; then
+            echo "::error::Se necesita Composer 2.10 o posterior para revisar los programas maliciosos; el runner tiene «${version:-una versión que no se pudo leer}»."
+            exit 1
+          fi
+          composer audit --locked --no-dev --no-plugins --no-interaction --format=json > "$RUNNER_TEMP/composer.json" || true
+
+      - name: Entrar a AWS con el rol
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROL }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+
+      # Las etiquetas son por commit y no se sobrescriben: si ya está, no se construye de nuevo.
+      - name: Buscar la imagen de este commit
+        run: |
+          uri=$(aws ecr describe-repositories --repository-names "$AWS_REGISTRO" \
+            --query 'repositories[0].repositoryUri' --output text)
+          echo "IMAGEN=$uri:$GITHUB_SHA" >> "$GITHUB_ENV"
+          if aws ecr describe-images --repository-name "$AWS_REGISTRO" --image-ids "imageTag=$GITHUB_SHA" \
+              > /dev/null 2> "$RUNNER_TEMP/buscar.txt"; then
+            echo "CONSTRUIR=no" >> "$GITHUB_ENV"
+          elif grep -q ImageNotFoundException "$RUNNER_TEMP/buscar.txt"; then
+            echo "CONSTRUIR=si" >> "$GITHUB_ENV"
+          else
+            cat "$RUNNER_TEMP/buscar.txt" >&2
+            exit 1
+          fi
+
+      - name: Construir la imagen ARM64
+        if: env.CONSTRUIR == 'si'
+        run: |
+          if [ "$(uname -m)" != "aarch64" ]; then
+            sudo apt-get update
+            sudo apt-get install -y qemu-user-static binfmt-support
+          fi
+          # Sin atestación: con ella se sube un índice y no una imagen, e Inspector no lo revisa.
+          docker buildx build --platform linux/arm64 --provenance=false --load \
+            --build-arg "VERSION=$VERSION" -f docker/produccion/Dockerfile -t "$IMAGEN" .
+
+      - name: Subir la imagen
+        if: env.CONSTRUIR == 'si'
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGEN%%/*}"
+          docker push "$IMAGEN"
+
+      # Con Inspector la revisión queda en ACTIVE, no en COMPLETE: no sirve `aws ecr wait`.
+      - name: Esperar a Inspector
+        run: |
+          for intento in $(seq 1 60); do
+            estado=$(aws ecr describe-image-scan-findings --repository-name "$AWS_REGISTRO" \
+              --image-id "imageTag=$GITHUB_SHA" --no-paginate --max-results 1 \
+              --query '[imageScanStatus.status, imageScanFindings.imageScanCompletedAt]' \
+              --output text 2> "$RUNNER_TEMP/inspector.txt") || estado="SIN_RESULTADO"
+            read -r situacion terminada <<< "$(echo $estado)"
+            if [ "$situacion" = "ACTIVE" ] && [ -n "$terminada" ] && [ "$terminada" != "None" ]; then
+              exit 0
+            fi
+            echo "Intento $intento: $situacion"
+            sleep 20
+          done
+          cat "$RUNNER_TEMP/inspector.txt" >&2
+          echo "::error::Inspector no dio resultado en 20 minutos: no se despliega."
+          exit 1
+
+      - name: Decidir sobre las vulnerabilidades
+        run: |
+          siguiente=""
+          pagina=0
+          while :; do
+            pagina=$((pagina + 1))
+            aws ecr describe-image-scan-findings --repository-name "$AWS_REGISTRO" \
+              --image-id "imageTag=$GITHUB_SHA" --max-results 1000 \
+              ${siguiente:+--next-token "$siguiente"} --output json > "$RUNNER_TEMP/inspector-$pagina.json"
+            siguiente=$(jq -r '.nextToken // empty' "$RUNNER_TEMP/inspector-$pagina.json")
+            [ -n "$siguiente" ] || break
+          done
+          php bin/revisar-vulnerabilidades.php docker/produccion/vulnerabilidades-aceptadas.txt \
+            "$RUNNER_TEMP/composer.json" "$RUNNER_TEMP"/inspector-*.json
+
+      # La sesión del rol dura una hora y hasta aquí puede haberse gastado casi toda: sin una nueva, la
+      # migración podría quedar corriendo sin que el flujo sepa cómo terminó.
+      - name: Renovar la sesion de AWS
+        if: vars.AWS_SOLO_CONSTRUIR != 'si'
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROL }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+
+      # Se parte de la última revisión de cada familia y cambia solo la imagen: variables y secretos
+      # los administra AWS. No se muestra la definición, que puede traer valores.
+      - name: Registrar las definiciones con la imagen nueva
+        if: vars.AWS_SOLO_CONSTRUIR != 'si'
+        run: |
+          # Dentro de $(...) no rige «set -e»: cada orden se comprueba a mano.
+          fallo() {
+            echo "::error::No se registró la definición del servicio $1: $2." >&2
+            return 1
+          }
+          registrar() {
+            actual=$(aws ecs describe-services --cluster "$AWS_CLUSTER" --services "$1" \
+              --query 'services[0].taskDefinition' --output text) || { fallo "$1" "no se pudo leer el servicio"; return 1; }
+            if [ -z "$actual" ] || [ "$actual" = "None" ]; then
+              fallo "$1" "el servicio no tiene definición"
+              return 1
+            fi
+            familia=${actual##*/}
+            familia=${familia%:*}
+            aws ecs describe-task-definition --task-definition "$familia" --query taskDefinition --output json \
+              | jq --arg nombre "$AWS_CONTENEDOR" --arg imagen "$IMAGEN" '
+                  if any(.containerDefinitions[]; .name == $nombre) then . else error("no está el contenedor") end
+                  | (.containerDefinitions[] | select(.name == $nombre) | .image) = $imagen
+                  | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities,
+                        .registeredAt, .registeredBy, .deregisteredAt)' > "$RUNNER_TEMP/definicion.json" \
+              || { fallo "$1" "no se pudo preparar"; return 1; }
+            if [ ! -s "$RUNNER_TEMP/definicion.json" ]; then
+              fallo "$1" "quedó vacía"
+              return 1
+            fi
+            nueva=$(aws ecs register-task-definition --cli-input-json "file://$RUNNER_TEMP/definicion.json" \
+              --query 'taskDefinition.taskDefinitionArn' --output text) || { fallo "$1" "AWS la rechazó"; return 1; }
+            if [ -z "$nueva" ] || [ "$nueva" = "None" ]; then
+              fallo "$1" "AWS no devolvió la revisión"
+              return 1
+            fi
+            echo "$nueva"
+          }
+          web=$(registrar "$AWS_SERVICIO_WEB")
+          programador=$(registrar "$AWS_SERVICIO_PROGRAMADOR")
+          echo "DEFINICION_WEB=$web" >> "$GITHUB_ENV"
+          echo "DEFINICION_PROGRAMADOR=$programador" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/definicion.json"
+
+      # tarea.sh corre una orden en una tarea suelta y sale con error si la orden no salió con 0.
+      - name: Preparar la tarea suelta
+        if: vars.AWS_SOLO_CONSTRUIR != 'si'
+        run: |
+          cat > "$RUNNER_TEMP/tarea.sh" <<'SH'
+          set -euo pipefail
+          cambios=$(printf '%s\n' "$@" | jq -cRn --arg nombre "$AWS_CONTENEDOR" '{containerOverrides: [{name: $nombre, command: [inputs]}]}')
+          tarea=$(aws ecs run-task --cluster "$AWS_CLUSTER" --task-definition "$DEFINICION_WEB" --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[$AWS_SUBREDES],securityGroups=[$AWS_GRUPO_SEGURIDAD],assignPublicIp=$AWS_IP_PUBLICA}" \
+            --overrides "$cambios" --query 'tasks[0].taskArn' --output text)
+          if [ -z "$tarea" ] || [ "$tarea" = "None" ]; then
+            echo "::error::AWS no arrancó la tarea suelta."
+            exit 1
+          fi
+          # Cada espera dura hasta 10 minutos.
+          for intento in 1 2 3; do
+            aws ecs wait tasks-stopped --cluster "$AWS_CLUSTER" --tasks "$tarea" && break
+          done
+          codigo=$(aws ecs describe-tasks --cluster "$AWS_CLUSTER" --tasks "$tarea" \
+            --query "tasks[0].containers[?name=='$AWS_CONTENEDOR'].exitCode | [0]" --output text)
+          if [ "$codigo" != "0" ]; then
+            motivo=$(aws ecs describe-tasks --cluster "$AWS_CLUSTER" --tasks "$tarea" --query 'tasks[0].stoppedReason' --output text)
+            echo "::error::«$*» no terminó bien (código $codigo; $motivo). El detalle está en los registros de AWS."
+            exit 1
+          fi
+          SH
+
+      # Corre con la versión anterior atendiendo (P4-22). Si falla, los servicios no se tocan.
+      - name: Migrar
+        if: vars.AWS_SOLO_CONSTRUIR != 'si'
+        run: bash "$RUNNER_TEMP/tarea.sh" php artisan migrate --force
+
+      # Cuántas tareas tiene cada servicio no se toca: el programador sigue en cero hasta que se encienda.
+      - name: Actualizar los servicios
+        if: vars.AWS_SOLO_CONSTRUIR != 'si'
+        run: |
+          aws ecs update-service --cluster "$AWS_CLUSTER" --service "$AWS_SERVICIO_WEB" \
+            --task-definition "$DEFINICION_WEB" > /dev/null
+          aws ecs update-service --cluster "$AWS_CLUSTER" --service "$AWS_SERVICIO_PROGRAMADOR" \
+            --task-definition "$DEFINICION_PROGRAMADOR" > /dev/null
+
+      - name: Esperar y comprobar la version en servicio
+        if: vars.AWS_SOLO_CONSTRUIR != 'si'
+        run: |
+          # CA-57: cuántas tareas pide el web. Sin saberlo, no se da nada por bueno.
+          leer_pedidas() {
+            pedidas=$(aws ecs describe-services --cluster "$AWS_CLUSTER" --services "$AWS_SERVICIO_WEB" \
+              --query 'services[0].desiredCount' --output text) || pedidas=""
+            if ! [[ "$pedidas" =~ ^[0-9]+$ ]]; then
+              echo "::error::No se pudo saber cuántas tareas pide el servicio web."
+              exit 1
+            fi
+          }
+          # Antes de esperar: si alguien lo baja a 0 durante la espera, el balanceador se mira igual.
+          leer_pedidas
+          antes=$pedidas
+          aws ecs wait services-stable --cluster "$AWS_CLUSTER" \
+            --services "$AWS_SERVICIO_WEB" "$AWS_SERVICIO_PROGRAMADOR"
+          # Si AWS revirtió un despliegue fallido, el servicio también queda «estable», con la anterior.
+          comprobar() {
+            actual=$(aws ecs describe-services --cluster "$AWS_CLUSTER" --services "$1" \
+              --query 'services[0].taskDefinition' --output text)
+            if [ "$actual" != "$2" ]; then
+              echo "::error::El servicio $1 no quedó con la versión nueva."
+              exit 1
+            fi
+          }
+          comprobar "$AWS_SERVICIO_WEB" "$DEFINICION_WEB"
+          comprobar "$AWS_SERVICIO_PROGRAMADOR" "$DEFINICION_PROGRAMADOR"
+          # Con el web en 0 antes y después no hay tareas que mirar.
+          leer_pedidas
+          if [ "$antes" = "0" ] && [ "$pedidas" = "0" ]; then
+            echo "::warning::El servicio web pide 0 tareas: no se mira el balanceador ni se pide /health. Quedó apuntando a la versión nueva, pero esto no prueba que la tarea arranque."
+            echo "WEB_EN_CERO=si" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          salud=$(aws elbv2 describe-target-health --target-group-arn "$AWS_GRUPO_DESTINO" \
+            --query 'TargetHealthDescriptions[].TargetHealth.State' --output text)
+          echo "Balanceador: $salud"
+          if ! grep -qw healthy <<< "$salud" || grep -qw unhealthy <<< "$salud"; then
+            echo "::error::El balanceador no ve sanas las tareas."
+            exit 1
+          fi
+
+      # Solo donde la entrada es pública: en el ensayo la variable se deja sin poner.
+      - name: Pedir /health desde fuera
+        if: env.AWS_URL_PUBLICA != '' && env.WEB_EN_CERO != 'si' && vars.AWS_SOLO_CONSTRUIR != 'si'
+        run: curl --fail --silent --show-error --max-time 30 --retry 3 "$AWS_URL_PUBLICA/health"
+
+      # Apagado hasta que la copia del corte esté verificada: la fila que crea en `avisos` haría que
+      # datos:copiar se negara. Que falle no tumba el despliegue, como en bin/deploy.sh.
+      - name: Anunciar la version
+        if: vars.AWS_ANUNCIAR_VERSION == 'si' && vars.AWS_SOLO_CONSTRUIR != 'si'
+        continue-on-error: true
+        run: bash "$RUNNER_TEMP/tarea.sh" php artisan avisos:version

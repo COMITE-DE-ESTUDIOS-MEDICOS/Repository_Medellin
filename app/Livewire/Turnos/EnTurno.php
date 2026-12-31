@@ -16,6 +16,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Livewire\Component;
 
@@ -29,6 +30,12 @@ class EnTurno extends Component implements HasActions, HasSchemas, HasTable
     use InteractsWithActions;
     use InteractsWithSchemas;
     use InteractsWithTable;
+
+    /** Cubre cada clic de la tabla, que no pasa por el controlador de la página. */
+    public function boot(): void
+    {
+        abort_unless(Gate::allows('viewAny', Marcacion::class), 403, 'No tienes permiso para ver quién está en turno.');
+    }
 
     public function table(Table $table): Table
     {
@@ -44,7 +51,7 @@ class EnTurno extends Component implements HasActions, HasSchemas, HasTable
                     ->description(fn (Marcacion $m) => 'CC '.$m->colaborador->documento.($m->colaborador->cargo ? ' · '.$m->colaborador->cargo : ''))
                     ->url(fn (Marcacion $m) => auth()->user()->can('view', $m->colaborador) ? route('admin.turnos.colaboradores.show', $m->colaborador) : null)
                     ->searchable(query: fn ($query, $search) => $query->whereHas('colaborador', fn ($q) => $q
-                        ->where('nombre', 'like', "%{$search}%")->orWhere('documento', 'like', "%{$search}%"))),
+                        ->whereTexto('nombre', "%{$search}%")->orWhereTexto('documento', "%{$search}%"))),
                 TextColumn::make('donde')
                     ->label('Dónde')
                     ->state(fn (Marcacion $m) => $m->componente->nombre.($m->nodo ? ' · '.$m->nodo->nombre : ''))

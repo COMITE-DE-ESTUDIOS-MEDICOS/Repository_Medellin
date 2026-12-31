@@ -113,6 +113,7 @@
     <section data-paso data-titulo="Atención" class="{{ $seccion }}">
         <h2 class="{{ $tituloSeccion }}">La atención</h2>
 
+        @if($componente->nodos->isNotEmpty())
         <div>
             <label for="nodo_id" class="{{ $etiqueta }}">Nodo que atiende *</label>
             <select id="nodo_id" name="nodo_id" required class="{{ $campo }}" data-caso-nodo>
@@ -122,6 +123,7 @@
                 @endforeach
             </select>
         </div>
+        @endif
 
         <div>
             <label for="gestion_realizada" class="{{ $etiqueta }}">Atención o gestión realizada *</label>

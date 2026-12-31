@@ -78,21 +78,30 @@
 
 @include('partials.cargando')
 
+{{-- Con la sección «sin_menu» (cambio obligatorio de contraseña) no hay menú: solo lo que la página ponga. --}}
+@php $sinMenu = $__env->hasSection('sin_menu'); @endphp
+
 <div class="flex min-h-full">
 
-    <x-sidebar />
+    @unless($sinMenu)<x-sidebar />@endunless
 
     <div class="flex min-w-0 flex-1 flex-col">
 
-        <x-navbar />
+        @unless($sinMenu)<x-navbar />@endunless
 
         <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+            @if(!empty($contrasenaTemporal))
+                <div class="liquid-alert liquid-alert-warning mb-4 text-sm" role="alert">
+                    Tu contraseña es temporal y todavía no puedes cambiarla desde aquí. Comunícate con tu coordinación.
+                </div>
+            @endif
             @include('partials.alertas')
             @yield('contenido')
         </main>
     </div>
 </div>
 
+@unless($sinMenu)
 <script>
 (function () {
     const raiz = document.documentElement;
@@ -227,6 +236,7 @@
     }
 })();
 </script>
+@endunless
 
 <script>
 (function () {

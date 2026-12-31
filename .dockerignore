@@ -1,0 +1,41 @@
+# Lo que no entra en la imagen de producción (docker/produccion/Dockerfile).
+.git
+.github
+.claude
+.vscode
+.idea
+**/.env
+**/.env.*
+auth.json
+vendor
+node_modules
+public/build
+public/hot
+public/storage
+public/css/filament
+public/js/filament
+public/fonts/filament
+storage
+bootstrap/cache/*.php
+database/*.sqlite
+tests
+documentacion
+phpunit.xml
+.phpunit.cache
+.phpunit.result.cache
+**/*.log
+# La versión llega con --build-arg VERSION, no de un archivo del equipo.
+VERSION
+# Salidas de trabajo en la raíz.
+Claude outputs
+# Hojas, documentos, volcados y comprimidos, en cualquier carpeta y con cualquier mayúscula: los de
+# Nómina y Talento Humano traen datos personales. La aplicación no necesita ninguno.
+**/*.[xX][lL][sS]
+**/*.[xX][lL][sS][xXmMbB]
+**/*.[oO][dD][sS]
+**/*.[cC][sS][vV]
+**/*.[pP][dD][fF]
+**/*.[dD][oO][cC]
+**/*.[dD][oO][cC][xXmM]
+**/*.[sS][qQ][lL]
+**/*.[zZ][iI][pP]

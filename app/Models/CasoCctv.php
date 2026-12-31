@@ -108,6 +108,30 @@ class CasoCctv extends Model
             ->when($hasta, fn (Builder $q, string $h): Builder => $q->where('requerido_at', '<=', Carbon::parse($h)->endOfDay()));
     }
 
+    /**
+     * Quienes registraron casos que quien consulta ya puede ver (con sus scopes), por nombre;
+     * al final 'sin' si hay casos cuya cuenta se eliminó.
+     *
+     * @return array<int|string, string>
+     */
+    public static function opcionesCreador(): array
+    {
+        $ids = static::query()->reorder()->distinct()->pluck('creado_por');
+        $opciones = User::whereIn('id', $ids->filter())->orderBy('name')->pluck('name', 'id')->all();
+
+        return $ids->contains(null) ? $opciones + ['sin' => 'Sin usuario (cuenta eliminada)'] : $opciones;
+    }
+
+    /** Filtra por quien registró: un id o 'sin'. */
+    public function scopeRegistradoPor(Builder $query, int|string|null $creador): Builder
+    {
+        return match (true) {
+            blank($creador) => $query,
+            $creador === 'sin' => $query->whereNull('creado_por'),
+            default => $query->where('creado_por', (int) $creador),
+        };
+    }
+
     /** Minutos enteros entre el requerimiento y la atención (nunca negativos). */
     public static function minutosEntre(Carbon $requerido, Carbon $atendido): int
     {

@@ -4,7 +4,7 @@ Repositorio documental centralizado para la dependencia de **Inclusión Social**
 (Comité de Estudios Médicos), diseñado desde el inicio para replicarse a otras
 dependencias como Salud Mental sin abrir la plataforma a todo el Comité.
 
-**Stack:** Laravel 12 · Blade · Tailwind 4 (Vite) · MySQL · almacenamiento local abstraído
+**Stack:** Laravel 12 · Blade · Tailwind 4 (Vite) · MariaDB/MySQL o PostgreSQL · almacenamiento local abstraído
 
 Las fotos que entran por un enlace de carga llevan hora y lugar estampados:
 cómo funciona, qué se guarda y hasta dónde sirve como prueba está en
@@ -15,16 +15,44 @@ cómo funciona, qué se guarda y hasta dónde sirve como prueba está en
 
 ## Puesta en marcha
 
-### 1. Configurar el entorno
+Para armar Documenta de cero en un equipo de desarrollo (Windows con Laragon).
+Las órdenes se escriben en la terminal de Laragon (o en `cmd`), dentro de la
+carpeta del proyecto y en este orden.
+
+**La base de datos tiene dos caminos.** Lo publicado hoy usa MariaDB y se está
+pasando a PostgreSQL (DOC-39). Mientras dure el cambio, sirven los dos: escoge
+uno en el paso 3. Todo lo demás es igual.
+
+### 0. Qué tener instalado
+
+- PHP 8.3 con las extensiones `intl`, `zip`, `gd` y `xmlreader`, y la de tu base
+  de datos: `pdo_mysql` (camino A) o `pdo_pgsql` (camino B).
+- Composer y Node.js (20.19 o posterior, o 22.12 o posterior).
+- MariaDB o MySQL (camino A), o PostgreSQL 18 (camino B).
+
+Las extensiones se activan en el `php.ini` (en Laragon: menú → PHP → php.ini),
+quitando el `;` de la línea `extension=…`. `php -m` muestra las que están activas.
+
+### 1. Bajar las librerías de PHP
+
+```bash
+composer install
+```
+
+### 2. Configurar el entorno
 
 ```bash
 copy /Y .env.example .env
 php artisan key:generate
 ```
 
-Ajusta `DB_USERNAME` y `DB_PASSWORD` en `.env` según tu MySQL.
+`.env` es la configuración de tu equipo, con tus claves: no se sube al repositorio.
 
-### 2. Crear la base de datos
+### 3. Crear la base de datos
+
+Sigue **solo uno** de los dos caminos.
+
+#### Camino A: MariaDB o MySQL
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE repository_medellin CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
@@ -33,7 +61,59 @@ php -m | findstr pdo_mysql
 
 Si `pdo_mysql` no aparece, descoméntalo en tu `php.ini` y reinicia.
 
-### 3. Migrar, sembrar y compilar
+Ajusta `DB_USERNAME` y `DB_PASSWORD` en `.env` según tu MySQL.
+
+#### Camino B: PostgreSQL
+
+Comprueba la extensión de PHP:
+
+```bash
+php -m | findstr pdo_pgsql
+```
+
+Si no aparece, quita el `;` de `extension=pdo_pgsql` en tu `php.ini` y abre una
+terminal nueva.
+
+Entra a PostgreSQL con su administrador (pide la clave que pusiste al instalarlo).
+Si la terminal no encuentra `psql`, usa «SQL Shell (psql)» del menú de inicio:
+
+```bash
+psql -h 127.0.0.1 -U postgres
+```
+
+Y ahí crea una cuenta para Documenta y su base, con una clave tuya (sin espacios, comillas ni `#`) en lugar de
+`escribe-tu-clave` (para salir: `\q`):
+
+```sql
+CREATE ROLE documenta LOGIN PASSWORD 'escribe-tu-clave';
+CREATE DATABASE documenta OWNER documenta ENCODING 'UTF8' TEMPLATE template0;
+```
+
+La cuenta **no** necesita ser administradora: le basta con ser dueña de su base.
+
+En `.env`, **reemplaza** estas líneas (no las repitas):
+
+```
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=documenta
+DB_USERNAME=documenta
+DB_PASSWORD=escribe-tu-clave
+```
+
+**La extensión `unaccent`** (hace que las búsquedas ignoren las tildes) la crea
+sola la migración del paso 4: con la base creada como arriba no hay que hacer
+nada. Solo si la base ya existía y es de **otra** cuenta, la migración se detiene
+(«No se pudo crear la extensión «unaccent»», o antes, «permission denied for
+schema public»). Entonces corre esto con el administrador y repite el paso 4:
+
+```bash
+psql -h 127.0.0.1 -U postgres -d documenta -c "GRANT CREATE, USAGE ON SCHEMA public TO documenta;"
+psql -h 127.0.0.1 -U postgres -d documenta -c "CREATE EXTENSION IF NOT EXISTS unaccent;"
+```
+
+### 4. Migrar, sembrar y compilar
 
 ```bash
 php artisan migrate --seed
@@ -43,21 +123,46 @@ npm run build
 ```
 
 El seeder crea la dependencia Inclusión Social, cuatro carpetas base,
-los tipos de documento generales y el usuario inicial:
+los tipos de documento generales y el usuario inicial. Se entra con el
+documento, no con el correo:
 
 ```
-admin@menteplena.com.co / Cambiar2026
+Documento: 1234567890 / Contraseña: Cambiar2026
 ```
 
 > Cambia esa contraseña antes de exponer la plataforma.
 
-### 4. Levantar
+**Solo en el camino B**, comprueba que la migración dejó apagado el «JIT» (una
+opción de PostgreSQL que aquí hace lentas las búsquedas):
+
+```bash
+psql -h 127.0.0.1 -U documenta -d documenta -c "show jit;"
+```
+
+Debe responder `off`. Si responde `on`, mira
+[`COMPATIBILIDAD-MOTORES.md`](COMPATIBILIDAD-MOTORES.md), sección «El JIT».
+
+### 5. Datos de demostración (opcional)
+
+Personas y marcaciones inventadas, en el componente «DEMO · Calle», para ver los
+turnos con contenido. **Nunca en producción.**
+
+```bash
+php artisan db:seed --class=DemoTurnosSeeder
+php artisan turnos:simular-dia 2026-10-20 --personas=400
+```
+
+La primera llena septiembre de 2026; la segunda simula el 20 de octubre de 2026
+con 400 personas y termina con una tabla de lo que pasó. Puede tardar varios
+minutos. Si vuelves a correr la primera, borra lo que hizo la segunda.
+
+### 6. Levantar
 
 ```bash
 composer run dev
 ```
 
-http://localhost:8000
+http://localhost:8000 (para detenerlo: `Ctrl + C`).
 
 ---
 

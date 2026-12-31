@@ -36,6 +36,22 @@ Desde ahora:
 
 ## Agentes (`.claude/agents/`)
 
+**La sesión principal orquesta; no hace el trabajo de los agentes.** No escribe specs, planes,
+tareas, código ni pruebas: los delega.
+
+- **Spec nueva o cambio de comportamiento:** `especificador`, y después la aprobación de Edwar.
+- **Plan y tareas:** `arquitecto`, y después la aprobación de Edwar.
+- **Cada tarea:** `backend` o `frontend`, una tarea por agente. Dos tareas que no tocan los
+  mismos archivos pueden ir en paralelo.
+- **Antes de cada commit o PR de una funcionalidad:** `qa`, con la spec y la lista de archivos
+  cambiados, nunca con el informe de quien construyó. Si encuentra fallos, vuelven al agente
+  que construyó; la sesión principal no los corrige.
+- **La sesión principal sí hace:** leer para decidir a quién delegar, git (rama, commit, push y
+  PR, solo cuando Edwar lo pide), correr la suite y Pint, resumir y detenerse.
+- **Excepción:** los ajustes triviales (un texto o un estilo que no cambian una regla) los puede
+  hacer directo. Si duda, delega.
+- Al terminar cada paso, el resumen dice **qué agente hizo qué**.
+
 El flujo SDD repartido, cada uno con lo suyo y en este orden:
 
 | Agente | Qué hace | Escribe |
@@ -46,8 +62,7 @@ El flujo SDD repartido, cada uno con lo suyo y en este orden:
 | `frontend` | Una tarea: vistas Blade, Filament, estilos, manual | vistas |
 | `qa` | Revisa contra la spec y las reglas; no corrige, reporta | pruebas que demuestran fallos |
 
-Entre `especificador` y `arquitecto` va la aprobación de Edwar. A `qa` se le pasa la spec y
-los archivos cambiados, no el informe de quien construyó. Ninguno hace commit ni PR.
+Ningún agente hace commit ni PR.
 
 ## Git y seguridad (no negociable)
 
@@ -126,7 +141,7 @@ los archivos cambiados, no el informe de quien construyó. Ninguno hace commit n
 
 ## Producción (checklist antes de fusionar a `main`)
 
-- Extensiones de PHP: `intl`, `xmlreader`, `zip`, `gd`, `pdo_mysql`.
+- Extensiones de PHP: `intl`, `xmlreader`, `zip`, `gd`, `pdo_mysql`, `pdo_pgsql`.
 - Cron: `* * * * * cd <ruta> && php artisan schedule:run` (cierre de turnos, «no registró
   entrada», recordatorios de derivaciones).
 - `php.ini`: `max_file_uploads = 50`, límites de subida acordes, parche de seguridad al día.
@@ -142,6 +157,7 @@ los archivos cambiados, no el informe de quien construyó. Ninguno hace commit n
 | Puesta en marcha y decisiones iniciales | `docs/INICIO.md` |
 | Turnos (uso, despliegue, técnica) | `docs/turnos/README.md` |
 | Filament dentro de Documenta | `docs/FILAMENT.md` |
+| Compatibilidad con MariaDB y PostgreSQL (búsquedas, desempates, pruebas en los dos) | `docs/COMPATIBILIDAD-MOTORES.md` |
 | Fotos con sello y geolocalización | `docs/GEOLOCALIZACION.md`, `docs/RESOLUCION-FOTOS.md` |
 | Interfaz | `docs/INTERFAZ.md` |
 | Cambios publicados | `CHANGELOG.md` |

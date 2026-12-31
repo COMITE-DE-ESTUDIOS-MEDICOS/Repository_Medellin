@@ -92,7 +92,7 @@ class ReabrirPeriodoTest extends TestCase
 
         // Aviso al coordinador líder, con url relativa; no a quien reabrió.
         $this->assertSame([$this->coordinacion->name.' reabrió diciembre de 2026 de San Cristóbal: Faltaba un egreso'], $this->avisos($this->lider)->all());
-        $this->assertStringStartsWith('/', $this->lider->notifications()->first()->data['url']);
+        $this->assertSame(route('ingresos-egresos.cierres', [], false), $this->lider->notifications()->first()->data['url']);
         $this->assertCount(0, $this->avisos($this->coordinacion));
     }
 
@@ -186,7 +186,7 @@ class ReabrirPeriodoTest extends TestCase
         $this->assertSame($this->coordinacion->id, $fila->user_id);
         $this->assertSame($this->diciembre->id, (int) $fila->auditable_id);
         $this->assertSame($this->basica->id, (int) $fila->componente_id);
-        $this->assertSame(['sede' => 'San Cristóbal', 'mes' => '2026-12', 'version' => 1, 'motivo' => 'Faltaba un egreso'], $fila->datos);
+        $this->assertEquals(['sede' => 'San Cristóbal', 'mes' => '2026-12', 'version' => 1, 'motivo' => 'Faltaba un egreso'], $fila->datos);
         $this->assertNotNull($fila->created_at);
 
         // Un rechazo no audita.

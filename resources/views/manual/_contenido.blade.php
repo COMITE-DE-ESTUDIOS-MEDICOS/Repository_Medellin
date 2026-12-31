@@ -70,14 +70,26 @@
         <li>Te lleva a la página de acceso del Comité (Authentik). Es la <strong>misma cuenta</strong> de MedTech y de las otras aplicaciones: escribe tu <strong>usuario</strong> (por norma interna, tu cédula, sin puntos ni espacios), tu contraseña y, si te lo pide, tu segundo factor.</li>
         <li>Al entrar llegas a la primera parte que usa tu componente (en Calle, <strong>Documentos</strong>). Si tu componente todavía no usa ninguna, llegas a una pantalla de bienvenida (ver <strong>Tu componente</strong>, más abajo).</li>
     </ol>
-    <p>La <strong>contraseña la defines tú en Authentik</strong>; Documenta no la conoce ni la cambia. La primera vez, quien administra los usuarios te entrega un enlace para crearla (ver <span class="ruta">Administración → Usuarios</span>).</p>
+    <p>La primera vez entras con una <strong>contraseña temporal</strong> que te entrega Coordinación. Documenta te pide ponerte una propia antes de seguir (ver <strong>Cambiar mi contraseña</strong>, abajo). Si no recuerdas la tuya, pídele a tu coordinación que te ayude a ponerla.</p>
     <div class="nota">
         <span class="nota-titulo">¿No puedes entrar?</span>
         Las cuentas las crea Coordinación o Administración. Si dice que tu usuario no está registrado o que tu cuenta está desactivada, comunícate con ellos. El <strong>Acceso de emergencia (administración)</strong> de la pantalla de ingreso es solo para el superadministrador, por si Authentik no responde.
     </div>
 
     <h3>Mi perfil</h3>
-    <p>En el menú de tu cuenta → <strong>Mi perfil</strong>: tu nombre y cargo, la apariencia (claro, oscuro o la del sistema, que te acompaña en cualquier equipo) y un enlace a tu cuenta de Authentik, que es donde se cambia la contraseña. El usuario y el rol los cambia quien administra los usuarios.</p>
+    <p>En el menú de tu cuenta → <strong>Mi perfil</strong>: tu nombre y cargo, la apariencia (claro, oscuro o la del sistema, que te acompaña en cualquier equipo) y el botón para cambiar tu contraseña. El usuario y el rol los cambia quien administra los usuarios.</p>
+
+    <h3>Cambiar mi contraseña</h3>
+    <ol class="pasos">
+        <li>En <span class="ruta">Mi perfil → Contraseña</span> toca <strong>Cambiar mi contraseña</strong>. Por seguridad, puede que el Comité te pida escribir otra vez tu contraseña actual.</li>
+        <li>Escribe la contraseña nueva dos veces: mínimo <strong>10 caracteres</strong> y que no sea tu cédula.</li>
+        <li>Toca <strong>Cambiar contraseña</strong>. Te avisamos en pantalla y en la campana.</li>
+    </ol>
+    <p>La nueva contraseña sirve también en MedTech y en las otras aplicaciones del Comité. Si en <strong>Mi perfil</strong> no ves el botón, sino un aviso, en ese mismo aviso dice a quién acudir.</p>
+    <div class="nota">
+        <span class="nota-titulo">Contraseña temporal</span>
+        Si Coordinación te dio una contraseña temporal, al entrar solo verás la pantalla para cambiarla (con <strong>Cerrar sesión</strong>); el resto de Documenta se abre cuando la cambies. Si la pantalla muestra «Tu contraseña es temporal y todavía no puedes cambiarla desde aquí», comunícate con tu coordinación.
+    </div>
 
     <h3>La pantalla</h3>
     <ul>
@@ -330,7 +342,7 @@
     <ol class="pasos">
         <li>La cédula: tiene que estar registrada y <strong>en turno</strong>, con su entrada marcada.</li>
         <li>El <strong>número del caso</strong>: solo los dígitos, porque el «DC-» ya está puesto. Aparece lo que subió la oficina: mensaje, quién lo envía, comuna, ubicación y soporte.</li>
-        <li>El <strong>nodo que atiende</strong> (sale su nodo habitual), la <strong>atención o gestión realizada</strong> (qué se hizo en el sitio, obligatoria), <strong>¿Se cumplió con el requerimiento?</strong> Sí o No (con No, la observación es obligatoria) y, si pasaron más de 3 horas, la justificación.</li>
+        <li>El <strong>nodo que atiende</strong> (sale su nodo habitual; si el componente no tiene nodos, no se pide), la <strong>atención o gestión realizada</strong> (qué se hizo en el sitio, obligatoria), <strong>¿Se cumplió con el requerimiento?</strong> Sí o No (con No, la observación es obligatoria) y, si pasaron más de 3 horas, la justificación.</li>
         <li>Las <strong>tres evidencias</strong>: una foto con la cámara, que lleva el sello de hora y lugar, o una imagen del celular.</li>
         <li><strong>Enviar atención.</strong> Ahí se detiene el tiempo.</li>
     </ol>
@@ -425,7 +437,7 @@
 
     <h3>5. Reporte</h3>
     <ul>
-        <li><span class="ruta">Atención territorial → Seguridad CCTV → Reporte</span>: se elige el rango de fechas del requerimiento (por defecto, el mes en curso) y, si se quiere, se filtra por estado, entidad, comuna, nodo o se busca por número de caso («CCTV-12»), cédula, nombre o texto. Las cifras, el Excel y el ZIP salen con los mismos filtros. Las cifras nunca cuentan los anulados; para verlos en el Excel, elige el estado «Anulados».</li>
+        <li><span class="ruta">Atención territorial → Seguridad CCTV → Reporte</span>: se elige el rango de fechas del requerimiento (por defecto, el mes en curso) y, si se quiere, se filtra por estado, entidad, comuna, nodo, la persona que registró el caso («Registró») o se busca por número de caso («CCTV-12»), cédula, nombre o texto. Las cifras, el Excel y el ZIP salen con los mismos filtros. Las cifras nunca cuentan los anulados; para verlos en el Excel, elige el estado «Anulados».</li>
         <li>Muestra los casos abiertos, atendidos y cerrados con su total; el tiempo de respuesta (promedio, mediana, mínimo y máximo); y la cantidad de casos y el tiempo promedio por entidad y por comuna.</li>
         <li><strong>Descargar Excel:</strong> la hoja «Casos» trae una fila por caso, con quién lo registró, quién lo cerró o lo anuló y por qué, y en la última columna «¿Se hizo la derivación?»; la hoja «Resumen», las cifras de la pantalla y los filtros usados. El soporte y las evidencias van como enlace «Ver imagen»: abre la imagen en Documenta solo si iniciaste sesión y puedes ver imágenes, y cada apertura queda en la auditoría. Quien no puede ver imágenes ve «Con archivo».</li>
         <li><strong>Excel + imágenes (ZIP)</strong> (responsable de Seguridad CCTV, Coordinación y Administración): el Excel y una carpeta por caso («CCTV-007 2026-12-03») con su soporte y sus evidencias. En ese Excel cada imagen se ve en pequeño y su «Ver imagen» abre la imagen de la carpeta, sin internet: descomprime el ZIP antes de abrir el Excel. Con muchas imágenes tarda unos minutos: espera a que empiece la descarga. Si el rango pesa demasiado, la pantalla lo dice: acorta las fechas o filtra y descarga por partes.</li>
@@ -438,7 +450,21 @@
     <div class="roles">{!! $roles('Coordinación', 'Administración') !!}</div>
 
     <h3>Componentes y nodos</h3>
-    <p>Crear componentes (Calle, Básica…), sus nodos y la lista de cargos, y ajustar sus reglas: jornada, tolerancia, tolerancia de horas extra (40 a 60 min), duración máxima por cargo, descanso, foto u ubicación obligatoria, autorregistro, turnos por día y cuándo reconocer el turno o avisar «no registró entrada». Todo en un panel lateral: <strong>Nuevo componente</strong> o <strong>Editar</strong> en su fila. Los nodos se agregan, se ordenan arrastrando y se desactivan ahí mismo (no se borran). Coordinación ve solo su componente; Administración, el que tenga elegido en el menú. Crear un componente y marcar sus <strong>Módulos</strong> (las partes de Documenta que usa, como Documentos, Turnos o Derivaciones) lo hace solo el superadministrador; los demás roles no ven ese campo. Documentos solo puede estar en un componente (hoy, Calle).</p>
+    <p>Aquí se crean los componentes (Calle, Básica…) y se ajustan sus nodos, sus cargos y sus reglas: jornada, tolerancia, tolerancia de horas extra (40 a 60 min), duración máxima por cargo, descanso, foto u ubicación obligatoria, autorregistro, turnos por día y cuándo reconocer el turno o avisar «no registró entrada». Todo en un panel lateral.</p>
+    <p><strong>Qué ves en la lista:</strong> Coordinación, su componente y los que creó; Administración, todos los de la dependencia, activos e inactivos. Ver la fila de otro componente no abre sus datos.</p>
+    <h4>Crear un componente <span class="rol si">Coordinación</span> <span class="rol si">Administración</span></h4>
+    <ol class="pasos">
+        <li>Toca <strong>Nuevo componente</strong> y escribe el nombre. Es lo único obligatorio.</li>
+        <li>Si quieres, marca sus <strong>Módulos</strong>: las partes de Documenta que usa, como Turnos o Derivaciones. Después de crearlo, solo los cambia el superadministrador. Documentos solo puede estar en un componente (hoy, Calle).</li>
+        <li>Si marcas Derivaciones, Supervisión o Seguridad CCTV sin Turnos, sale un aviso: las personas de campo no podrán atender desde su enlace, porque tienen que estar en turno. Puedes guardar igual.</li>
+        <li>Guarda. Sale «Componente «…» creado.» y aparece en la lista. En el menú lo ves al abrir la siguiente página.</li>
+    </ol>
+    <p>Crear un componente no te da acceso a él: lo asigna Administración, en <strong>Usuarios</strong>.</p>
+    <h4>Reglas y nodos <span class="rol si">Coordinación</span> <span class="rol si">Administración</span></h4>
+    <p>Con <strong>Reglas y nodos</strong>, en la fila del componente en el que estás. Para cambiar las de otro, Administración lo elige primero en el menú.</p>
+    <p><strong>Los nodos son opcionales.</strong> Si el componente no tiene nodos activos, Documenta no pide nodo en derivaciones, supervisión, Seguridad CCTV ni personas de campo. Se agregan y se ordenan arrastrando. Uno que acabas de agregar se puede <strong>Quitar</strong> antes de guardar; uno ya guardado no se borra: se desactiva con su interruptor <strong>Activo</strong>.</p>
+    <p><strong>Solo el superadministrador</strong> cambia el nombre y los módulos (<strong>Nombre y módulos</strong>), y activa o desactiva un componente. Al desactivarlo, Documenta pregunta «¿Estás seguro…?»: sus usuarios dejan de entrar a él, pero no se borra nada, y al activarlo vuelve con todos sus datos.</p>
+    <p>Las reglas, una por una:</p>
     <ul>
         <li><strong>Cargos que supervisan:</strong> los cargos que pueden registrar supervisiones (en Calle, «Apoyo al control territorial»). Tiene que estar escrito igual que en «Cargos».</li>
         <li><strong>Salida mínima (minutos):</strong> volver a marcar antes de esto, después de la última marca, es un reintento: no cambia de entrada a salida ni al revés (30 de fábrica).</li>
@@ -460,9 +486,10 @@
         <li>En tu propia ficha corriges tus datos, pero no cambias tu rol ni tu componente, ni desactivas tu cuenta: eso lo hace otra persona. Si el componente de alguien quedó inactivo, al editarlo Documenta te pide elegir otro.</li>
         <li>Para un usuario de Edición, marca <strong>Aprueba novedades de turno</strong> si debe aprobarlas (Coordinación y Administración siempre pueden).</li>
     </ol>
-    <p>Dar acceso le abre Documenta con su <strong>cuenta institucional de Authentik</strong> (la misma de MedTech). Si ya la tenía por otra aplicación, se usa esa. Documenta <strong>no pone ni cambia contraseñas</strong>: cada persona define la suya en Authentik.</p>
+    <p>Dar acceso le abre Documenta con su <strong>cuenta institucional de Authentik</strong> (la misma de MedTech). Si ya la tenía por otra aplicación, se usa esa. Cada persona cambia su propia contraseña desde <strong>Mi perfil</strong>; Documenta no la conoce.</p>
 
     <h4>Para que una persona nueva cree su contraseña</h4>
+    <p>Si la cuenta es nueva, Documenta le marca que debe ponerse una contraseña propia al entrar. Para una cuenta que ya existía, usa <strong>Pedir cambio de contraseña</strong> en su fila de la lista (pide confirmar): la próxima vez que entre, solo podrá cambiarla. Para entregar la contraseña temporal:</p>
     <ol class="pasos">
         <li>En Authentik: <span class="ruta">Directorio → Usuarios</span> → la persona → <strong>Crear enlace de recuperación</strong>.</li>
         <li>Entrégale esa URL, que sirve <strong>una sola vez</strong>: impresa, en persona o por mensaje.</li>

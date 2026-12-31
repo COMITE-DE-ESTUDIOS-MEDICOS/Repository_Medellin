@@ -73,7 +73,10 @@ class Casos extends Component implements HasActions, HasSchemas, HasTable
                 TextColumn::make('comuna')
                     ->label('Comuna')
                     ->state(fn (CasoCctv $record): string => $record->nombreComuna())
-                    ->sortable(),
+                    // Sin comuna: primero al subir y últimos al bajar, como en MariaDB.
+                    ->sortable(query: fn (Builder $query, string $direction) => $query
+                        ->orderByRaw("comuna is not null {$direction}")
+                        ->orderBy('comuna', $direction)),
                 TextColumn::make('nodo.nombre')->label('Nodo')->placeholder('Sin nodo'),
                 TextColumn::make('asignado.nombre')->label('Se le pasó a')->placeholder('Sin asignar'),
                 TextColumn::make('tiempo_respuesta_min')
@@ -91,6 +94,10 @@ class Casos extends Component implements HasActions, HasSchemas, HasTable
                 SelectFilter::make('nodo_id')
                     ->label('Nodo')
                     ->options(fn (): array => Nodo::whereHas('componente')->orderBy('orden')->pluck('nombre', 'id')->all()),
+                SelectFilter::make('creado_por')
+                    ->label('Registró')
+                    ->options(fn (): array => CasoCctv::opcionesCreador())
+                    ->query(fn (Builder $query, array $data): Builder => $query->registradoPor($data['value'] ?? null)),
                 Filter::make('requerimiento')
                     ->label('Fecha del requerimiento')
                     ->schema([

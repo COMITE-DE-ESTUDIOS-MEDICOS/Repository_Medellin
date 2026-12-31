@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Carpeta;
 use App\Models\Colaborador;
 use App\Models\Componente;
+use App\Models\Dependencia;
 use App\Models\Derivacion;
 use App\Models\Documento;
 use App\Services\AlmacenamientoDocumentos;
@@ -184,8 +185,12 @@ class CargaMasivaCasosController extends Controller
 
         try {
             return DB::transaction(function () use ($casos, $dependenciaId, $usuarioId, $archivo, &$rutas) {
+                // Si un bloqueo mutuo repite la transacción, los archivos del intento deshecho sobran.
+                array_map(fn ($ruta) => $this->almacenamiento->eliminar($ruta), $rutas);
+                $rutas = [];
+
                 // Como en «Nuevo caso»: las eliminadas cuentan, el código nunca se repite.
-                $numero = (int) Derivacion::withoutGlobalScopes()->where('dependencia_id', $dependenciaId)->lockForUpdate()->max('numero');
+                $numero = Dependencia::ultimoNumero($dependenciaId, Derivacion::class);
                 $codigos = [];
 
                 foreach ($casos as $fila => $d) {
@@ -211,7 +216,7 @@ class CargaMasivaCasosController extends Controller
                         'cedula' => $persona->documento,
                         'nombre' => $persona->nombre,
                         'cargo' => $persona->cargo,
-                        'nodo_id' => $d['nodo']->id,
+                        'nodo_id' => $d['nodo']?->id,
                         'cumplio_requerimiento' => $d['cumplio'],
                         'observacion' => $d['observacion'],
                         'gestion_realizada' => $d['gestion_realizada'],
@@ -249,7 +254,7 @@ class CargaMasivaCasosController extends Controller
                 }
 
                 return $codigos;
-            });
+            }, 3);
         } catch (Throwable $e) {
             // Los documentos se deshacen con la transacción; los archivos físicos, aquí.
             array_map(fn ($ruta) => $this->almacenamiento->eliminar($ruta), $rutas);
@@ -361,7 +366,7 @@ class CargaMasivaCasosController extends Controller
 
         array_push($problemas, ...$validador->errors()->all(), ...array_filter([
             $componente === null ? "el componente «{$texto(0)}» no existe o no está activo" : null,
-            $componente !== null && $nodo === null ? "el nodo «{$texto(8)}» no es de {$componente->nombre}" : null,
+            $componente !== null && $nodo === null && ($texto(8) !== '' || $componente->nodos->contains('activo', true)) ? "el nodo «{$texto(8)}» no es de {$componente->nombre}" : null,
             $persona === null ? "la cédula «{$texto(9)}» no es de una persona de campo registrada" : null,
             $datos['remitente'] === null ? "«Quién lo envía» debe ser Alcaldía, Autoridades locales del sector u Otra (dice «{$texto(2)}»)" : null,
             $datos['remitente'] === 'otra' && $datos['remitente_otra'] === '' ? 'con «Otra» hay que escribir «¿Cuál?»' : null,

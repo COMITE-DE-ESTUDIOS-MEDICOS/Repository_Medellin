@@ -4,6 +4,7 @@ namespace Tests\Feature\Turnos;
 
 use App\Enums\OrigenMarcacion;
 use App\Enums\RolDependencia;
+use App\Livewire\Turnos\EnTurno;
 use App\Models\Colaborador;
 use App\Models\Componente;
 use App\Models\Dependencia;
@@ -11,13 +12,18 @@ use App\Models\EnlaceTurno;
 use App\Models\Marcacion;
 use App\Models\Nodo;
 use App\Models\User;
+use App\Services\ContextoDependencia;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
+use Tests\SolicitudesDeLivewire;
 use Tests\TestCase;
 
 /** Fase 2b: enlaces de turno (link + QR) y «En turno ahora». */
 class AdminEnlacesYEnTurnoTest extends TestCase
 {
     use RefreshDatabase;
+    use SolicitudesDeLivewire;
 
     private Dependencia $dependencia;
 
@@ -190,5 +196,87 @@ class AdminEnlacesYEnTurnoTest extends TestCase
         $deBeta = Colaborador::factory()->en(Componente::factory()->create())->create(['nombre' => 'Persona Beta']);
         Marcacion::factory()->de($deBeta)->create();
         $this->actingAs($this->coordinador)->get(route('admin.turnos.en-turno'))->assertDontSee('Persona Beta');
+    }
+
+    private function personaEnTurno(Componente $componente): void
+    {
+        $ana = Colaborador::factory()->en($componente)->create(['nombre' => 'Ana Reservada', 'documento' => '1017234567']);
+        Marcacion::factory()->de($ana)->create(['marcada_at' => now()->subHours(2)]);
+    }
+
+    private function estadoDeEnTurno(User $usuario): string
+    {
+        return $this->estadoDeLaPagina($usuario, route('admin.turnos.en-turno'), 'turnos.en-turno');
+    }
+
+    private function assertNegadaSinDatos(TestResponse $respuesta): void
+    {
+        $respuesta->assertForbidden()->assertDontSee('Ana Reservada')->assertDontSee('1017234567');
+    }
+
+    public function test_quien_baja_a_lectura_con_en_turno_abierta_recibe_403_sin_datos(): void
+    {
+        $this->personaEnTurno($this->calle);
+        $editor = $this->usuarioCon(RolDependencia::Edicion, $this->dependencia);
+        $estado = $this->estadoDeEnTurno($editor);
+
+        // Con permiso, la misma solicitud sí trae la fila: el 403 de abajo no es por otra cosa.
+        $this->actualizarTabla($editor, $estado, 'Reservada')->assertOk()->assertSee('Ana Reservada')->assertSee('1017234567');
+
+        $this->darRol($editor, RolDependencia::Lectura, $this->dependencia);
+
+        $this->assertNegadaSinDatos($this->actualizarTabla($editor, $estado, 'Reservada'));
+    }
+
+    public function test_lectura_no_puede_usar_el_estado_de_en_turno_de_otra_persona(): void
+    {
+        $this->personaEnTurno($this->calle);
+        $lector = $this->usuarioCon(RolDependencia::Lectura, $this->dependencia);
+        $estado = $this->estadoDeEnTurno($this->coordinador);
+
+        $this->assertNegadaSinDatos($this->actualizarTabla($lector, $estado, 'Reservada'));
+    }
+
+    public function test_quien_pierde_la_dependencia_con_en_turno_abierta_recibe_403_sin_datos(): void
+    {
+        // Le queda otra dependencia donde solo lee: el sistema lo pasa a esa.
+        $otra = Dependencia::factory()->create();
+        $componente = Componente::factory()->create(['dependencia_id' => $otra->id]);
+        $this->personaEnTurno($componente);
+        $this->darRol($this->coordinador, RolDependencia::Lectura, $otra, $componente);
+        $this->withSession(['dependencia_id' => $this->dependencia->id]);
+        $estado = $this->estadoDeEnTurno($this->coordinador);
+
+        $this->coordinador->dependencias()->detach($this->dependencia->id);
+
+        $this->assertNegadaSinDatos($this->actualizarTabla($this->coordinador, $estado, 'Reservada'));
+    }
+
+    public function test_edicion_y_coordinacion_siguen_buscando_filtrando_y_paginando_en_turno(): void
+    {
+        $editor = $this->usuarioCon(RolDependencia::Edicion, $this->dependencia);
+        $nodo = Nodo::factory()->create(['componente_id' => $this->calle->id]);
+        $marcas = collect(range(1, 30))->map(fn ($n) => Marcacion::factory()
+            ->de(Colaborador::factory()->en($this->calle)->create(['nombre' => "Persona {$n}", 'documento' => (string) (1017000000 + $n)]))
+            ->create(['marcada_at' => now()->subMinutes(400 - $n), 'nodo_id' => $n === 30 ? $nodo->id : null]));
+
+        foreach ([$editor, $this->coordinador] as $usuario) {
+            // Livewire::test no pasa por los middlewares: la dependencia se pone a mano.
+            $this->actingAs($usuario);
+            app(ContextoDependencia::class)->establecer($this->dependencia);
+
+            Livewire::test(EnTurno::class)
+                ->call('gotoPage', 2)
+                ->assertOk()
+                ->assertCanSeeTableRecords($marcas->skip(25))
+                ->searchTable('1017000028')
+                ->assertCanSeeTableRecords([$marcas[27]])
+                ->assertCanNotSeeTableRecords([$marcas[0]])
+                ->searchTable('')
+                ->filterTable('nodo_id', $nodo->id)
+                ->assertOk()
+                ->assertCanSeeTableRecords([$marcas[29]])
+                ->assertCanNotSeeTableRecords([$marcas[0]]);
+        }
     }
 }

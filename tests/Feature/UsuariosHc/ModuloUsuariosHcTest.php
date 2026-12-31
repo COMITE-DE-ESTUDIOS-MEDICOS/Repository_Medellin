@@ -9,7 +9,6 @@ use App\Models\Dependencia;
 use App\Models\User;
 use App\Services\ContextoDependencia;
 use Database\Seeders\AccesoPorComponenteSeeder;
-use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -79,7 +78,7 @@ class ModuloUsuariosHcTest extends TestCase
         app(ContextoDependencia::class)->establecer($this->dependencia);
         app(ContextoDependencia::class)->establecerComponente($basica);
         Livewire::test(Componentes::class)
-            ->callAction(TestAction::make(EditAction::class)->table($basica), ['modulos' => ['usuarios_hc']])
+            ->callAction(TestAction::make('nombreModulos')->table($basica), ['nombre' => $basica->nombre, 'modulos' => ['usuarios_hc']])
             ->assertHasNoFormErrors();
 
         $this->assertSame(['usuarios_hc'], Componente::withoutGlobalScopes()->findOrFail($basica->id)->modulos);
